@@ -456,7 +456,8 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                     {
                         show = section.id === 'transform'
                             && !!field.numberKey
-                            && MULTI_TRANSFORM_KEYS.has(field.numberKey);
+                            && MULTI_TRANSFORM_KEYS.has(field.numberKey)
+                            && show;
                     }
 
                     field.root.style.display = show ? 'flex' : 'none';
