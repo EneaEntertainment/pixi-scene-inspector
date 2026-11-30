@@ -1,4 +1,4 @@
-import { D as DOMAdapter } from "./index-AnBouf7p.js";
+import { D as DOMAdapter } from "./index-BwyMDgcy.js";
 function isSafari() {
   const { userAgent } = DOMAdapter.get().getNavigator();
   return /^((?!chrome|android).)*safari/i.test(userAgent);
