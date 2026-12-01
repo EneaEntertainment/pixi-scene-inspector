@@ -1,4 +1,11 @@
+import { listInstalledBitmapFonts } from '../../page-ops/bitmap-fonts';
+
 import type { SelectOption } from '../fields';
+
+export function bitmapFontSelectOptions(): Array<SelectOption>
+{
+    return listInstalledBitmapFonts().map((name) => ({ value: name, label: name }));
+}
 
 export const EVENT_MODE_OPTIONS: Array<SelectOption> = [
     { value: 'none', label: 'None' },
@@ -176,6 +183,11 @@ export const ALPHA_MODE_OPTIONS: Array<SelectOption> = [
     { value: 'opaque', label: 'opaque' },
     { value: 'mask', label: 'mask' },
     { value: 'blend', label: 'blend' },
+];
+
+export const MASK_CHANNEL_OPTIONS: Array<SelectOption> = [
+    { value: 'red', label: 'red' },
+    { value: 'alpha', label: 'alpha' },
 ];
 
 export const CULL_MODE_OPTIONS: Array<SelectOption> = [

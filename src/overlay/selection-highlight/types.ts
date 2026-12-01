@@ -32,6 +32,18 @@ export type OverlayRoot = {
     root: HTMLDivElement;
     box: HTMLDivElement;
     outline: SVGRectElement;
+    maskSvg: SVGSVGElement;
+    maskGroup: SVGGElement;
+    maskCircle: SVGCircleElement;
+    maskEllipse: SVGEllipseElement;
+    maskRect: SVGRectElement;
+    maskPath: SVGPathElement;
+    hitSvg: SVGSVGElement;
+    hitGroup: SVGGElement;
+    hitCircle: SVGCircleElement;
+    hitEllipse: SVGEllipseElement;
+    hitRect: SVGRectElement;
+    hitPath: SVGPathElement;
     guideLines: Array<SVGLineElement>;
     guidesSvg: SVGSVGElement;
     pivotMark: HTMLDivElement;

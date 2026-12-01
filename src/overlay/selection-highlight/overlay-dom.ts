@@ -4,9 +4,26 @@ import {
     highlightStroke,
     MARK_FILL,
 } from '../../highlight-colors';
-import { ANCHOR_SIZE, HANDLE_SIZE, OVERLAY_ID, ROTATE_STALK } from './constants';
+import { hitAreaStroke } from '../../hit-area-settings';
+import { maskOutlineStroke } from '../../mask-outline-settings';
+import {
+    ANCHOR_SIZE,
+    HANDLE_SIZE,
+    OVERLAY_ID,
+    ROTATE_STALK,
+} from './constants';
 import { localToRoot, localToScreen, normalize2, outwardEdgeSegments } from './math';
+import {
+    createShapeLayer,
+    hideShapeLayer,
+    layoutShapeLayer,
+    type OverlayShapeElements,
+    shapePaintTargets,
+} from './shape-layer';
 
+import type { MatrixLike } from '../../page-ops/geometry';
+import type { ParsedHitArea } from '../../page-ops/hit-area';
+import type { MaskOutlineShape } from '../../page-ops/mask-outline-shape';
 import type { BoxPaint, OverlayRoot } from './types';
 
 function placeAtRoot(el: HTMLElement, x: number, y: number, half = HANDLE_SIZE / 2)
@@ -31,6 +48,50 @@ function styleHandle(el: HTMLDivElement, cursor: string)
     });
 }
 
+function maskShapeElements(overlay: OverlayRoot): OverlayShapeElements
+{
+    return {
+        svg     : overlay.maskSvg,
+        group   : overlay.maskGroup,
+        circle  : overlay.maskCircle,
+        ellipse : overlay.maskEllipse,
+        rect    : overlay.maskRect,
+        path    : overlay.maskPath,
+    };
+}
+
+function hitShapeElements(overlay: OverlayRoot): OverlayShapeElements
+{
+    return {
+        svg     : overlay.hitSvg,
+        group   : overlay.hitGroup,
+        circle  : overlay.hitCircle,
+        ellipse : overlay.hitEllipse,
+        rect    : overlay.hitRect,
+        path    : overlay.hitPath,
+    };
+}
+
+export function applyMaskOutlinePaint(overlay: OverlayRoot)
+{
+    const stroke = maskOutlineStroke();
+
+    for (const shape of shapePaintTargets(maskShapeElements(overlay)))
+    {
+        shape.setAttribute('stroke', stroke);
+    }
+}
+
+export function applyHitAreaPaint(overlay: OverlayRoot)
+{
+    const stroke = hitAreaStroke();
+
+    for (const shape of shapePaintTargets(hitShapeElements(overlay)))
+    {
+        shape.setAttribute('stroke', stroke);
+    }
+}
+
 export function applyHighlightPaint(overlay: OverlayRoot)
 {
     const fill = highlightFill();
@@ -40,6 +101,8 @@ export function applyHighlightPaint(overlay: OverlayRoot)
     overlay.box.style.background = fill;
     overlay.outline.setAttribute('stroke', stroke);
     overlay.rotateStalk.style.background = stroke;
+    applyHitAreaPaint(overlay);
+    applyMaskOutlinePaint(overlay);
 
     const border = `1px solid ${stroke}`;
 
@@ -110,6 +173,44 @@ export function createOverlayRoot(): OverlayRoot
     outline.setAttribute('stroke-width', '1');
     outline.setAttribute('vector-effect', 'non-scaling-stroke');
     outlineSvg.appendChild(outline);
+
+    const maskShapes = createShapeLayer((el) =>
+    {
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', maskOutlineStroke());
+        el.setAttribute('stroke-width', '1.5');
+        el.setAttribute('stroke-dasharray', '5 4');
+        el.setAttribute('vector-effect', 'non-scaling-stroke');
+        el.setAttribute('visibility', 'hidden');
+    }, { zIndex: '2' });
+
+    const hitShapes = createShapeLayer((el) =>
+    {
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', hitAreaStroke());
+        el.setAttribute('stroke-width', '1.5');
+        el.setAttribute('stroke-dasharray', '5 4');
+        el.setAttribute('vector-effect', 'non-scaling-stroke');
+        el.setAttribute('visibility', 'hidden');
+    }, { zIndex: '3' });
+
+    const {
+        svg     : maskSvg,
+        group   : maskGroup,
+        circle  : maskCircle,
+        ellipse : maskEllipse,
+        rect    : maskRect,
+        path    : maskPath,
+    } = maskShapes;
+
+    const {
+        svg     : hitSvg,
+        group   : hitGroup,
+        circle  : hitCircle,
+        ellipse : hitEllipse,
+        rect    : hitRect,
+        path    : hitPath,
+    } = hitShapes;
 
     const guidesSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
@@ -205,6 +306,8 @@ export function createOverlayRoot(): OverlayRoot
 
     root.appendChild(box);
     root.appendChild(outlineSvg);
+    root.appendChild(maskSvg);
+    root.appendChild(hitSvg);
     root.appendChild(guidesSvg);
     root.appendChild(rotateStalk);
     root.appendChild(rotateHandle);
@@ -220,6 +323,18 @@ export function createOverlayRoot(): OverlayRoot
         root,
         box,
         outline,
+        maskSvg,
+        maskGroup,
+        maskCircle,
+        maskEllipse,
+        maskRect,
+        maskPath,
+        hitSvg,
+        hitGroup,
+        hitCircle,
+        hitEllipse,
+        hitRect,
+        hitPath,
         guideLines,
         guidesSvg,
         pivotMark,
@@ -230,6 +345,51 @@ export function createOverlayRoot(): OverlayRoot
         scaleYHandle,
         uniformHandle,
     };
+}
+
+export function hideMaskOutline(overlay: OverlayRoot)
+{
+    hideShapeLayer(maskShapeElements(overlay));
+}
+
+export function layoutMaskOutline(
+    overlay: OverlayRoot,
+    shape: MaskOutlineShape,
+    matrix: MatrixLike,
+    scaleX: number,
+    scaleY: number,
+)
+{
+    if (!layoutShapeLayer(maskShapeElements(overlay), shape, matrix, scaleX, scaleY))
+    {
+        hideMaskOutline(overlay);
+    }
+}
+
+export function hideHitArea(overlay: OverlayRoot)
+{
+    hideShapeLayer(hitShapeElements(overlay));
+}
+
+export function layoutHitArea(
+    overlay: OverlayRoot,
+    hitArea: ParsedHitArea,
+    matrix: MatrixLike,
+    scaleX: number,
+    scaleY: number,
+)
+{
+    if (hitArea.kind === 'custom')
+    {
+        hideHitArea(overlay);
+
+        return;
+    }
+
+    if (!layoutShapeLayer(hitShapeElements(overlay), hitArea, matrix, scaleX, scaleY))
+    {
+        hideHitArea(overlay);
+    }
 }
 
 export function setGuidesVisible(overlay: OverlayRoot, visible: boolean)

@@ -1,4 +1,4 @@
-import { AnimatedSprite, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
+import { AnimatedSprite, Circle, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
 import { GifSource, GifSprite } from 'pixi.js/gif';
 import { labeledSection } from './layout';
 
@@ -69,7 +69,18 @@ export function buildSpritesSection(textures: DemoTextures): Container
     gif.width = 32;
     gif.height = 32;
 
-    section.addChild(sprite, anim, tiling, nine, gif);
+    const hitCircleBtn = new Sprite(textures.solid);
+
+    hitCircleBtn.label = 'HitCircleBtn';
+    hitCircleBtn.width = 48;
+    hitCircleBtn.height = 48;
+    hitCircleBtn.position.set(46, 44);
+    hitCircleBtn.tint = 0x64748b;
+    hitCircleBtn.eventMode = 'static';
+    hitCircleBtn.cursor = 'pointer';
+    hitCircleBtn.hitArea = new Circle(24, 24, 16);
+
+    section.addChild(sprite, anim, tiling, nine, gif, hitCircleBtn);
 
     return section;
 }

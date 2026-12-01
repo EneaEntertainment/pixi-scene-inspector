@@ -23,13 +23,14 @@ export type BooleanFieldSpec = {
 export type SelectFieldSpec = {
     key: FieldStringKey;
     label: string;
-    options: Array<SelectOption>;
+    options: Array<SelectOption> | (() => Array<SelectOption>);
     allowEmpty?: boolean;
 };
 
 export type TextFieldSpec = {
     key: FieldStringKey;
     label: string;
+    readOnly?: boolean;
 };
 
 export type ColorFieldSpec = {

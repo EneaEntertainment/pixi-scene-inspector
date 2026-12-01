@@ -1,4 +1,23 @@
 import {
+    hitAreaTypeLabel,
+    readHitArea,
+    writeHitAreaNumber,
+} from '../../page-ops/hit-area';
+import {
+    maskTargetLabel,
+    readMaskInfo,
+    setMaskChannel,
+    setMaskClipping,
+    setMaskInverse,
+} from '../../page-ops/mask';
+import {
+    animatedSpritePlaybackInfo,
+    animatedSpriteSetFrame,
+    animatedSpriteSetLoop,
+    animatedSpriteSetSpeed,
+    isAnimatedSpriteLike,
+} from '../../page-ops/animated-sprite';
+import {
     model3dAnimationNames,
     model3dAnimationSelection,
     model3dPlay,
@@ -284,7 +303,7 @@ function blendModeMaps(node: PixiNode): Array<PropertyMapping<string>>
 
 function pointAxis(
     node: PixiNode,
-    nested: 'position' | 'scale' | 'anchor' | 'pivot' | 'skew' | 'rotation' | 'angle',
+    nested: 'position' | 'scale' | 'anchor' | 'pivot' | 'skew' | 'rotation' | 'angle' | 'tilePosition' | 'tileScale',
     axis: 'x' | 'y' | 'z',
     key: NumberPropertyKey,
     fallbackGet?: () => number | undefined,
@@ -409,6 +428,7 @@ function appendAnimationMaps(
     allow: (key: string) => boolean,
     strings: Array<PropertyMapping<string>>,
     booleans: Array<PropertyMapping<boolean>>,
+    numbers: Array<PropertyMapping<number>>,
 )
 {
     if (isSpineLike(node))
@@ -509,60 +529,105 @@ function appendAnimationMaps(
 
     const host = resolveModel3DPlayerHost(node);
 
-    if (!host)
+    if (host)
     {
+        const names = model3dAnimationNames(host);
+
+        if (names.length === 0)
+        {
+            return;
+        }
+
+        if (allow('animation.name'))
+        {
+            strings.push({
+                key: 'animation.name',
+
+                get: () =>
+                {
+                    const selection = model3dAnimationSelection(host);
+
+                    if (selection)
+                    {
+                        return selection.name;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+
+                    if (info.animationName && names.includes(info.animationName))
+                    {
+                        return info.animationName;
+                    }
+
+                    return names[0];
+                },
+
+                set: (value) =>
+                {
+                    if (!names.includes(value))
+                    {
+                        return;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+                    const selection = model3dAnimationSelection(host);
+                    const loop = selection?.loop ?? (info.animationName ? info.loop : true);
+
+                    model3dSetAnimationSelection(host, value, loop);
+                    model3dPlay(host, value, loop, () =>
+                    {
+                        void 0;
+                    });
+                },
+            });
+        }
+
+        if (allow('animation.loop'))
+        {
+            booleans.push({
+                key: 'animation.loop',
+
+                get: () =>
+                {
+                    const selection = model3dAnimationSelection(host);
+
+                    if (selection)
+                    {
+                        return selection.loop;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+
+                    return info.animationName ? info.loop : true;
+                },
+
+                set: (value) =>
+                {
+                    const info = model3dPlaybackInfo(host);
+                    const selection = model3dAnimationSelection(host);
+
+                    const name = selection?.name
+                        ?? (info.animationName && names.includes(info.animationName)
+                            ? info.animationName
+                            : names[0]);
+
+                    if (!name)
+                    {
+                        return;
+                    }
+
+                    model3dSetAnimationSelection(host, name, value);
+                    model3dSetLoop(host, value);
+                },
+            });
+        }
+
         return;
     }
 
-    const names = model3dAnimationNames(host);
-
-    if (names.length === 0)
+    if (!isAnimatedSpriteLike(node))
     {
         return;
-    }
-
-    if (allow('animation.name'))
-    {
-        strings.push({
-            key: 'animation.name',
-
-            get: () =>
-            {
-                const selection = model3dAnimationSelection(host);
-
-                if (selection)
-                {
-                    return selection.name;
-                }
-
-                const info = model3dPlaybackInfo(host);
-
-                if (info.animationName && names.includes(info.animationName))
-                {
-                    return info.animationName;
-                }
-
-                return names[0];
-            },
-
-            set: (value) =>
-            {
-                if (!names.includes(value))
-                {
-                    return;
-                }
-
-                const info = model3dPlaybackInfo(host);
-                const selection = model3dAnimationSelection(host);
-                const loop = selection?.loop ?? (info.animationName ? info.loop : true);
-
-                model3dSetAnimationSelection(host, value, loop);
-                model3dPlay(host, value, loop, () =>
-                {
-                    void 0;
-                });
-            },
-        });
     }
 
     if (allow('animation.loop'))
@@ -570,37 +635,39 @@ function appendAnimationMaps(
         booleans.push({
             key: 'animation.loop',
 
-            get: () =>
-            {
-                const selection = model3dAnimationSelection(host);
-
-                if (selection)
-                {
-                    return selection.loop;
-                }
-
-                const info = model3dPlaybackInfo(host);
-
-                return info.animationName ? info.loop : true;
-            },
+            get: () => animatedSpritePlaybackInfo(node).loop,
 
             set: (value) =>
             {
-                const info = model3dPlaybackInfo(host);
-                const selection = model3dAnimationSelection(host);
+                animatedSpriteSetLoop(node, value);
+            },
+        });
+    }
 
-                const name = selection?.name
-                    ?? (info.animationName && names.includes(info.animationName)
-                        ? info.animationName
-                        : names[0]);
+    if (allow('animation.speed'))
+    {
+        numbers.push({
+            key: 'animation.speed',
 
-                if (!name)
-                {
-                    return;
-                }
+            get: () => animatedSpritePlaybackInfo(node).speed,
 
-                model3dSetAnimationSelection(host, name, value);
-                model3dSetLoop(host, value);
+            set: (value) =>
+            {
+                animatedSpriteSetSpeed(node, value);
+            },
+        });
+    }
+
+    if (allow('animation.frame'))
+    {
+        numbers.push({
+            key: 'animation.frame',
+
+            get: () => animatedSpritePlaybackInfo(node).frame,
+
+            set: (value) =>
+            {
+                animatedSpriteSetFrame(node, value);
             },
         });
     }
@@ -636,7 +703,7 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
         });
     }
 
-    appendAnimationMaps(node, allow, strings, booleans);
+    appendAnimationMaps(node, allow, strings, booleans, numbers);
 
     numbers.push(
         ...takeMaps(
@@ -712,6 +779,62 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
                 (value) =>
                 {
                     node.height = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'leftWidth',
+                () => node.leftWidth,
+                (value) =>
+                {
+                    node.leftWidth = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'rightWidth',
+                () => node.rightWidth,
+                (value) =>
+                {
+                    node.rightWidth = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'topHeight',
+                () => node.topHeight,
+                (value) =>
+                {
+                    node.topHeight = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'bottomHeight',
+                () => node.bottomHeight,
+                (value) =>
+                {
+                    node.bottomHeight = value;
                 },
             ),
         ),
@@ -860,6 +983,69 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
     numbers.push(...takeMaps(allow, pointAxis(node, 'skew', 'x', 'skew.x')));
     numbers.push(...takeMaps(allow, pointAxis(node, 'skew', 'y', 'skew.y')));
 
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tilePosition', 'x', 'tilePosition.x')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tilePosition', 'y', 'tilePosition.y')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tileScale', 'x', 'tileScale.x')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tileScale', 'y', 'tileScale.y')));
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'tileRotation',
+                () => node.tileRotation,
+                (value) =>
+                {
+                    node.tileRotation = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'clampMargin',
+                () => node.clampMargin,
+                (value) =>
+                {
+                    node.clampMargin = value;
+                },
+            ),
+        ),
+    );
+
+    if (allow('applyAnchorToTexture'))
+    {
+        if (typeof node.applyAnchorToTexture === 'boolean')
+        {
+            booleans.push({
+                key: 'applyAnchorToTexture',
+
+                get: () => node.applyAnchorToTexture,
+
+                set: (value) =>
+                {
+                    node.applyAnchorToTexture = value;
+                },
+            });
+        }
+        else if (typeof node.uvRespectAnchor === 'boolean')
+        {
+            booleans.push({
+                key: 'applyAnchorToTexture',
+
+                get: () => node.uvRespectAnchor,
+
+                set: (value) =>
+                {
+                    node.uvRespectAnchor = value;
+                },
+            });
+        }
+    }
+
     numbers.push(
         ...takeMaps(
             allow,
@@ -951,6 +1137,34 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
                 (value) =>
                 {
                     node.cullable = value;
+                },
+            ),
+        ),
+    );
+
+    booleans.push(
+        ...takeMaps(
+            allow,
+            directBoolean(
+                'renderable',
+                () => node.renderable,
+                (value) =>
+                {
+                    node.renderable = value;
+                },
+            ),
+        ),
+    );
+
+    booleans.push(
+        ...takeMaps(
+            allow,
+            directBoolean(
+                'roundPixels',
+                () => node.roundPixels,
+                (value) =>
+                {
+                    node.roundPixels = value;
                 },
             ),
         ),
@@ -1057,6 +1271,253 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
                 ),
             ),
         );
+    }
+
+    const hitArea = readHitArea(node);
+
+    if (hitArea && allow('hitArea.type'))
+    {
+        strings.push({
+            key: 'hitArea.type',
+
+            get: () =>
+            {
+                const next = readHitArea(node);
+
+                return next ? hitAreaTypeLabel(next) : undefined;
+            },
+
+            set: () =>
+            {
+                void 0;
+            },
+        });
+
+        if (hitArea.kind === 'circle')
+        {
+            if (allow('hitArea.x'))
+            {
+                numbers.push({
+                    key: 'hitArea.x',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.x : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'x', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.y'))
+            {
+                numbers.push({
+                    key: 'hitArea.y',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.y : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'y', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.radius'))
+            {
+                numbers.push({
+                    key: 'hitArea.radius',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.radius : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'radius', value);
+                    },
+                });
+            }
+        }
+        else if (hitArea.kind === 'rectangle')
+        {
+            if (allow('hitArea.x'))
+            {
+                numbers.push({
+                    key: 'hitArea.x',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.x : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'x', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.y'))
+            {
+                numbers.push({
+                    key: 'hitArea.y',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.y : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'y', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.width'))
+            {
+                numbers.push({
+                    key: 'hitArea.width',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.width : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'width', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.height'))
+            {
+                numbers.push({
+                    key: 'hitArea.height',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.height : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'height', value);
+                    },
+                });
+            }
+        }
+    }
+
+    const maskInfo = readMaskInfo(node);
+
+    if (maskInfo.present)
+    {
+        if (allow('mask.enabled'))
+        {
+            booleans.push({
+                key: 'mask.enabled',
+
+                get: () => readMaskInfo(node).clipping,
+
+                set: (value) =>
+                {
+                    setMaskClipping(node, value);
+                },
+            });
+        }
+
+        if (allow('mask.type'))
+        {
+            strings.push({
+                key: 'mask.type',
+
+                get: () => readMaskInfo(node).kind,
+
+                set: () =>
+                {
+                    void 0;
+                },
+            });
+        }
+
+        if (allow('mask.target'))
+        {
+            strings.push({
+                key: 'mask.target',
+
+                get: () => maskTargetLabel(node),
+
+                set: () =>
+                {
+                    void 0;
+                },
+            });
+        }
+
+        if (maskInfo.inverse !== null && allow('mask.inverse'))
+        {
+            booleans.push({
+                key: 'mask.inverse',
+
+                get: () =>
+                {
+                    const next = readMaskInfo(node).inverse;
+
+                    return next === null ? undefined : next;
+                },
+
+                set: (value) =>
+                {
+                    setMaskInverse(node, value);
+                },
+            });
+        }
+
+        if (maskInfo.channel !== null && allow('mask.channel'))
+        {
+            strings.push({
+                key: 'mask.channel',
+
+                get: () =>
+                {
+                    const next = readMaskInfo(node).channel;
+
+                    return next === null ? undefined : next;
+                },
+
+                set: (value) =>
+                {
+                    if (value === 'red' || value === 'alpha')
+                    {
+                        setMaskChannel(node, value);
+                    }
+                },
+            });
+        }
     }
 
     appendThreeDPropertyMaps(node, allow, numbers, booleans, strings);

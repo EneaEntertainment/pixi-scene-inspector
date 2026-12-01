@@ -5,12 +5,16 @@ import {
     nodeTextureName,
     setNodeTextureByName,
 } from '../../page-ops/texture';
+import { createNumberField } from '../fields';
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
 import { createSection } from '../fields/section';
 import { BUTTON_BG } from './constants';
 import { openTexturePickerDialog } from './texture-picker';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
+import type { NumberCommitInfo } from '../fields/number';
+import type { NumberField, NumberFieldSpec } from '../fields/types';
+import type { NumberPropertyKey } from './property-keys';
 import type { TexturePickerDialog } from './texture-picker';
 
 export type TextureSection = {
@@ -19,7 +23,71 @@ export type TextureSection = {
     destroy: () => void;
 };
 
-export function createTextureSection(onExportClick: () => void): TextureSection
+const NINE_SLICE_FIELDS: Array<NumberFieldSpec> = [
+    { key: 'leftWidth', label: 'left', step: 1, dragAccel: 2, min: 0 },
+    { key: 'rightWidth', label: 'right', step: 1, dragAccel: 2, min: 0 },
+    { key: 'topHeight', label: 'top', step: 1, dragAccel: 2, min: 0 },
+    { key: 'bottomHeight', label: 'bottom', step: 1, dragAccel: 2, min: 0 },
+];
+
+function readNineSliceValue(node: PixiNode, key: NumberPropertyKey): number | undefined
+{
+    if (key === 'leftWidth')
+    {
+        return typeof node.leftWidth === 'number' ? node.leftWidth : undefined;
+    }
+
+    if (key === 'rightWidth')
+    {
+        return typeof node.rightWidth === 'number' ? node.rightWidth : undefined;
+    }
+
+    if (key === 'topHeight')
+    {
+        return typeof node.topHeight === 'number' ? node.topHeight : undefined;
+    }
+
+    if (key === 'bottomHeight')
+    {
+        return typeof node.bottomHeight === 'number' ? node.bottomHeight : undefined;
+    }
+
+    return undefined;
+}
+
+function writeNineSliceValue(node: PixiNode, key: NumberPropertyKey, value: number)
+{
+    if (key === 'leftWidth')
+    {
+        node.leftWidth = value;
+
+        return;
+    }
+
+    if (key === 'rightWidth')
+    {
+        node.rightWidth = value;
+
+        return;
+    }
+
+    if (key === 'topHeight')
+    {
+        node.topHeight = value;
+
+        return;
+    }
+
+    if (key === 'bottomHeight')
+    {
+        node.bottomHeight = value;
+    }
+}
+
+export function createTextureSection(
+    onExportClick: () => void,
+    onCommitNumber?: (key: NumberPropertyKey, value: number, info: NumberCommitInfo) => void,
+): TextureSection
 {
     const ui = createSection('Texture', true, onExportClick);
 
@@ -96,6 +164,33 @@ export function createTextureSection(onExportClick: () => void): TextureSection
     let focused = false;
     let activePicker: TexturePickerDialog | null = null;
 
+    const nineSliceFields: Array<NumberField> = NINE_SLICE_FIELDS.map((spec) =>
+    {
+        const field = createNumberField(spec, (key, value, info) =>
+        {
+            if (!isNodeAlive(boundNode))
+            {
+                return;
+            }
+
+            const propKey = key as NumberPropertyKey;
+
+            if (onCommitNumber)
+            {
+                onCommitNumber(propKey, value, info);
+
+                return;
+            }
+
+            writeNineSliceValue(boundNode, propKey, value);
+        });
+
+        field.root.style.display = 'none';
+        ui.body.appendChild(field.root);
+
+        return field;
+    });
+
     function syncChrome()
     {
         textureInput.style.background = focused ? '#222' : '#545454';
@@ -115,6 +210,30 @@ export function createTextureSection(onExportClick: () => void): TextureSection
         }
     }
 
+    function syncNineSliceFields(node: PixiNode | null)
+    {
+        for (let i = 0; i < nineSliceFields.length; i++)
+        {
+            const field = nineSliceFields[i];
+            const key = NINE_SLICE_FIELDS[i].key as NumberPropertyKey;
+            const value = node ? readNineSliceValue(node, key) : undefined;
+
+            if (typeof value !== 'number')
+            {
+                field.root.style.display = 'none';
+
+                continue;
+            }
+
+            field.root.style.display = 'flex';
+
+            if (!field.isBusy())
+            {
+                field.setDisplay(value);
+            }
+        }
+    }
+
     function hide()
     {
         boundNode = null;
@@ -125,6 +244,7 @@ export function createTextureSection(onExportClick: () => void): TextureSection
         syncChrome();
 
         browseBtn.style.display = 'none';
+        syncNineSliceFields(null);
         ui.root.style.display = 'none';
     }
 
@@ -171,6 +291,7 @@ export function createTextureSection(onExportClick: () => void): TextureSection
         boundNode = node;
 
         syncBrowseVisibility();
+        syncNineSliceFields(node);
 
         if (focused)
         {
@@ -288,6 +409,11 @@ export function createTextureSection(onExportClick: () => void): TextureSection
         {
             activePicker?.close();
             activePicker = null;
+
+            for (const field of nineSliceFields)
+            {
+                field.destroy();
+            }
 
             hide();
             ui.root.remove();

@@ -55,6 +55,10 @@ export type PixiNode = {
     width?: number;
     height?: number;
     depth?: number;
+    leftWidth?: number;
+    rightWidth?: number;
+    topHeight?: number;
+    bottomHeight?: number;
     rotation?: number | PixiPoint;
     angle?: number | PixiPoint;
     quaternion?: { x?: number; y?: number; z?: number; w?: number };
@@ -62,8 +66,31 @@ export type PixiNode = {
     zIndex?: number;
     sortableChildren?: boolean;
     cullable?: boolean;
+    renderable?: boolean;
+    includeInBuild?: boolean;
+    cacheAsBitmap?: boolean;
+    isCachedAsTexture?: boolean;
+    roundPixels?: boolean;
     eventMode?: string;
+    hitArea?: unknown;
     hitVolume?: unknown;
+    mask?: unknown;
+    _mask?: unknown;
+    _maskOptions?: {
+        inverse?: boolean;
+        channel?: string;
+    };
+    _maskEffect?: {
+        mask?: unknown;
+        pipe?: string;
+    };
+    isMask?: boolean;
+    measurable?: boolean;
+    setMask?: (options: {
+        mask?: unknown;
+        inverse?: boolean;
+        channel?: string;
+    }) => void;
     cursor?: string;
     interactive?: boolean;
     buttonMode?: boolean;
@@ -81,6 +108,12 @@ export type PixiNode = {
     origin?: PixiPoint;
     _origin?: PixiPoint | null;
     skew?: PixiPoint;
+    tilePosition?: PixiPoint;
+    tileScale?: PixiPoint;
+    tileRotation?: number;
+    clampMargin?: number;
+    applyAnchorToTexture?: boolean;
+    uvRespectAnchor?: boolean;
     billboardMode?: string;
     type?: string;
     label?: unknown;
@@ -102,6 +135,9 @@ export type PixiNode = {
     removeChild?: (...children: Array<PixiNode>) => unknown;
     getLocalBounds?: () => unknown;
     getBounds?: (...args: Array<unknown>) => unknown;
+    _didViewChangeTick?: number;
+    _localBoundsCacheData?: unknown;
+    _boundsID?: number;
     toGlobal?: (position: { x: number; y: number; z?: number }, out?: unknown, skipUpdate?: boolean) => unknown;
     toLocal?: (
         position: { x: number; y: number; z?: number },

@@ -7,6 +7,7 @@ import {
 } from './catalog-3d';
 import {
     ALIGN_OPTIONS,
+    bitmapFontSelectOptions,
     BLEND_MODE_OPTIONS,
     CURSOR_OPTIONS,
     EVENT_MODE_OPTIONS,
@@ -15,6 +16,7 @@ import {
     FONT_VARIANT_OPTIONS,
     FONT_WEIGHT_OPTIONS,
     HIT_VOLUME_OPTIONS,
+    MASK_CHANNEL_OPTIONS,
     STROKE_JOIN_OPTIONS,
     TEXT_BASELINE_OPTIONS,
     WHITE_SPACE_OPTIONS,
@@ -68,6 +70,9 @@ export const PROPERTY_SECTION_IDS: Array<PropertyExportSectionId> = [
     'visibility',
     'rendering',
     'interactivity',
+    'hitArea',
+    'mask',
+    'tiling',
     'textContent',
     'textFont',
     'textFill',
@@ -81,6 +86,7 @@ export const PROPERTY_SECTION_TITLES: Record<PropertyExportSectionId, string> = 
     animation            : 'Animation',
     texture              : 'Texture',
     transform            : 'Transform',
+    tiling               : 'Tiling',
     mesh                 : 'Mesh',
     light                : 'Light',
     lightShadow          : 'Shadow',
@@ -105,6 +111,8 @@ export const PROPERTY_SECTION_TITLES: Record<PropertyExportSectionId, string> = 
     visibility           : 'Visibility',
     rendering            : 'Rendering',
     interactivity        : 'Interactivity',
+    hitArea              : 'Hit Area',
+    mask                 : 'Mask',
     textContent          : 'Content',
     textFont             : 'Font',
     textFill             : 'Fill',
@@ -280,6 +288,8 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
             { kind: 'number', key: 'zIndex', label: 'zIndex', step: 1, dragAccel: 1 },
             { kind: 'boolean', key: 'sortableChildren', label: 'sortableChildren' },
             { kind: 'boolean', key: 'cullable', label: 'cullable' },
+            { kind: 'boolean', key: 'renderable', label: 'renderable' },
+            { kind: 'boolean', key: 'roundPixels', label: 'roundPixels' },
         ],
     },
     {
@@ -310,6 +320,77 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
             { kind: 'boolean', key: 'interactiveChildren', label: 'interactiveChildren' },
         ],
     },
+    {
+        id     : 'hitArea',
+        title  : 'Hit Area',
+        fields : [
+            { kind: 'text', key: 'hitArea.type', label: 'type', readOnly: true },
+            { kind: 'number', key: 'hitArea.x', label: 'x', step: 1, dragAccel: 2 },
+            { kind: 'number', key: 'hitArea.y', label: 'y', step: 1, dragAccel: 2 },
+            { kind: 'number', key: 'hitArea.radius', label: 'radius', step: 1, dragAccel: 2 },
+            { kind: 'number', key: 'hitArea.width', label: 'width', step: 1, dragAccel: 2 },
+            { kind: 'number', key: 'hitArea.height', label: 'height', step: 1, dragAccel: 2 },
+        ],
+    },
+    {
+        id     : 'mask',
+        title  : 'Mask',
+        fields : [
+            { kind: 'boolean', key: 'mask.enabled', label: 'enabled' },
+            { kind: 'text', key: 'mask.type', label: 'type', readOnly: true },
+            { kind: 'text', key: 'mask.target', label: 'target', readOnly: true },
+            { kind: 'boolean', key: 'mask.inverse', label: 'inverse' },
+            {
+                kind    : 'select',
+                key     : 'mask.channel',
+                label   : 'channel',
+                options : MASK_CHANNEL_OPTIONS,
+            },
+        ],
+    },
+    {
+        id     : 'tiling',
+        title  : 'Tiling',
+        fields : [
+            {
+                kind      : 'point',
+                id        : 'tilePosition',
+                xKey      : 'tilePosition.x',
+                yKey      : 'tilePosition.y',
+                label     : 'tilePosition',
+                step      : 1,
+                dragAccel : 5,
+            },
+            {
+                kind      : 'point',
+                id        : 'tileScale',
+                xKey      : 'tileScale.x',
+                yKey      : 'tileScale.y',
+                label     : 'tileScale',
+                step      : 0.01,
+                dragAccel : 0.1,
+            },
+            {
+                kind      : 'number',
+                key       : 'tileRotation',
+                label     : 'tileRotation',
+                step      : 0.025,
+                dragAccel : 0.25,
+            },
+            {
+                kind      : 'number',
+                key       : 'clampMargin',
+                label     : 'clampMargin',
+                step      : 0.1,
+                dragAccel : 0.5,
+            },
+            {
+                kind  : 'boolean',
+                key   : 'applyAnchorToTexture',
+                label : 'applyAnchorToTexture',
+            },
+        ],
+    },
 ];
 
 const TEXT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
@@ -325,7 +406,12 @@ const TEXT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
         title  : 'Font',
         fields : [
             { kind: 'text', key: 'style.fontFamily', label: 'fontFamily' },
-            { kind: 'text', key: 'style.fontName', label: 'fontName' },
+            {
+                kind    : 'select',
+                key     : 'style.fontName',
+                label   : 'fontFamily',
+                options : bitmapFontSelectOptions,
+            },
             { kind: 'number', key: 'style.fontSize', label: 'fontSize', step: 1, dragAccel: 2 },
             {
                 kind    : 'select',
@@ -613,10 +699,16 @@ export const VIEW_FORM_SECTIONS: Array<SectionSpec> = formSectionsFromCatalog(VI
 
 const TEXTURE_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'string', id: 'texture', key: 'texture' },
+    { kind: 'number', id: 'leftWidth', key: 'leftWidth' },
+    { kind: 'number', id: 'rightWidth', key: 'rightWidth' },
+    { kind: 'number', id: 'topHeight', key: 'topHeight' },
+    { kind: 'number', id: 'bottomHeight', key: 'bottomHeight' },
 ];
 
 const ANIMATION_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'animation', id: 'animation' },
+    { kind: 'number', id: 'animation.speed', key: 'animation.speed' },
+    { kind: 'number', id: 'animation.frame', key: 'animation.frame' },
 ];
 
 const EXPORT_PROPS_BY_SECTION: Record<

@@ -4,6 +4,11 @@ export type TreeNodeData = {
     label: string;
     typeName: string;
     visible: boolean;
+    cullable: boolean;
+    renderable: boolean;
+    cachedAsTexture: boolean;
+    hasMask: boolean;
+    isMask: boolean;
     hideBlocked: boolean;
     children: Array<TreeNodeData>;
     filterMatch?: boolean;
@@ -18,6 +23,11 @@ export type LaidOutNode = {
     label: string;
     typeName: string;
     visible: boolean;
+    cullable: boolean;
+    renderable: boolean;
+    cachedAsTexture: boolean;
+    hasMask: boolean;
+    isMask: boolean;
     filterMatch?: boolean;
     x: number;
     y: number;

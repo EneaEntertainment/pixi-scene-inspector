@@ -260,6 +260,40 @@
       </div>
     </div>
     <div class="field">
+      <div class="label">Hit area</div>
+      <p class="hint">Dashed outline of the hitArea when a node with hitArea is selected.</p>
+      <div class="toggle-row">
+        <label>
+          <input id="hit-area-enabled" type="checkbox" checked aria-label="Show hit area" />
+          Show hit area
+        </label>
+      </div>
+      <div class="color-row">
+        <span>Stroke</span>
+        <input id="hit-area-stroke" type="color" value="#22d3ee" aria-label="Hit area stroke color" />
+      </div>
+      <div class="row">
+        <button id="reset-hit-area" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">Mask outline</div>
+      <p class="hint">Dashed outline of the mask target when a masked node is selected.</p>
+      <div class="toggle-row">
+        <label>
+          <input id="mask-outline-enabled" type="checkbox" checked aria-label="Show mask outline" />
+          Show mask outline
+        </label>
+      </div>
+      <div class="color-row">
+        <span>Stroke</span>
+        <input id="mask-outline-stroke" type="color" value="#a855f7" aria-label="Mask outline stroke color" />
+      </div>
+      <div class="row">
+        <button id="reset-mask-outline" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="field">
       <div class="label">Canvas pick</div>
       <p class="hint">⌘+⌥+click on macOS, or Ctrl+Alt+click on Windows/Linux, selects the node under the cursor without firing game input. Click again without moving to cycle overlapping nodes. (On macOS, Control+click is the browser context menu — use Command, not Control.)</p>
       <div class="toggle-row">

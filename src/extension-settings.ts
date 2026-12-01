@@ -7,6 +7,12 @@ import {
 } from './highlight-colors';
 import { HIGHLIGHT_GUIDES_STORAGE_KEY, normalizeHighlightGuides } from './highlight-guides';
 import {
+    DEFAULT_HIT_AREA,
+    HIT_AREA_LEGACY_COLORS_STORAGE_KEY,
+    HIT_AREA_STORAGE_KEY,
+    normalizeHitArea,
+} from './hit-area-settings';
+import {
     applyInspectorSettings,
     defaultInspectorSettings,
     parseInspectorSettingsRecord,
@@ -16,12 +22,19 @@ import {
     TOGGLE_HOTKEY_STORAGE_KEY,
 } from './inspector-settings';
 import { LIVE_REFRESH_INTERVAL_STORAGE_KEY, normalizeLiveRefreshInterval } from './live-refresh';
+import {
+    DEFAULT_MASK_OUTLINE,
+    MASK_OUTLINE_STORAGE_KEY,
+    normalizeMaskOutline,
+} from './mask-outline-settings';
 import { normalizePickIncludeHidden, PICK_INCLUDE_HIDDEN_STORAGE_KEY } from './pick-settings';
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
+import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
 import type { InspectorSettings } from './inspector-settings';
+import type { MaskOutlineSettings } from './mask-outline-settings';
 
 export {
     resolveLiveRefreshInterval,
@@ -38,6 +51,9 @@ export const EXTENSION_SETTINGS_STORAGE_KEYS = [
     HIGHLIGHT_FILL_STORAGE_KEY,
     HIGHLIGHT_STROKE_STORAGE_KEY,
     HIGHLIGHT_GUIDES_STORAGE_KEY,
+    HIT_AREA_STORAGE_KEY,
+    HIT_AREA_LEGACY_COLORS_STORAGE_KEY,
+    MASK_OUTLINE_STORAGE_KEY,
     LIVE_REFRESH_INTERVAL_STORAGE_KEY,
     PICK_INCLUDE_HIDDEN_STORAGE_KEY,
 ] as const;
@@ -93,6 +109,46 @@ export async function writeHighlightGuides(settings: HighlightGuidesSettings): P
     await writeSync({
         [HIGHLIGHT_GUIDES_STORAGE_KEY]: next,
     });
+
+    return next;
+}
+
+export async function writeHitArea(settings: HitAreaSettings): Promise<HitAreaSettings>
+{
+    const next = normalizeHitArea(settings);
+
+    await writeSync({
+        [HIT_AREA_STORAGE_KEY]: next,
+    });
+
+    return next;
+}
+
+export async function resetHitArea(): Promise<HitAreaSettings>
+{
+    const next = { ...DEFAULT_HIT_AREA };
+
+    await writeHitArea(next);
+
+    return next;
+}
+
+export async function writeMaskOutline(settings: MaskOutlineSettings): Promise<MaskOutlineSettings>
+{
+    const next = normalizeMaskOutline(settings);
+
+    await writeSync({
+        [MASK_OUTLINE_STORAGE_KEY]: next,
+    });
+
+    return next;
+}
+
+export async function resetMaskOutline(): Promise<MaskOutlineSettings>
+{
+    const next = { ...DEFAULT_MASK_OUTLINE };
+
+    await writeMaskOutline(next);
 
     return next;
 }

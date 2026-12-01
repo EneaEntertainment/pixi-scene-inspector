@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { LaidOutNode } from '../types';
+  import type { LaidOutNode } from "../types";
 
   type Props = {
     node: LaidOutNode;
@@ -16,29 +16,69 @@
   };
 
   const {
-      node,
-      display,
-      color,
-      selected,
-      isDropNode,
-      isSource,
-      onclick,
-      onpointerdown,
-      onpointerenter,
-      onpointerleave,
-      onkeydown,
+    node,
+    display,
+    color,
+    selected,
+    isDropNode,
+    isSource,
+    onclick,
+    onpointerdown,
+    onpointerenter,
+    onpointerleave,
+    onkeydown,
   }: Props = $props();
 
-  const fill = $derived.by(() =>
-  {
-      if (node.filterMatch)
-      {
-          return node.visible ? '#d8f5d0' : 'rgba(216,245,208,0.45)';
-      }
+  const fill = $derived.by(() => {
+    if (node.filterMatch) {
+      return node.visible ? "#d8f5d0" : "rgba(216,245,208,0.45)";
+    }
 
-      return node.visible ? '#ffffff' : 'rgba(255,255,255,0.45)';
+    return node.visible ? "#ffffff" : "rgba(255,255,255,0.45)";
   });
 
+  const indicatorR = 2;
+  const indicatorPad = 2;
+  const boxStrokeInset = 1;
+  const indicatorInset = indicatorPad + boxStrokeInset + indicatorR;
+  const indicatorGap = 2;
+
+  const rightIndicators = $derived.by(() => {
+    const dots: Array<{ cx: number; fill: string }> = [];
+    let cx = node.width - indicatorInset;
+
+    if (!node.renderable) {
+      dots.push({ cx, fill: "#ef4444" });
+      cx -= indicatorR * 2 + indicatorGap;
+    }
+
+    if (node.cullable) {
+      dots.push({ cx, fill: "#22c55e" });
+      cx -= indicatorR * 2 + indicatorGap;
+    }
+
+    if (node.hasMask) {
+      dots.push({ cx, fill: "#a855f7" });
+    }
+
+    return dots;
+  });
+
+  const leftIndicators = $derived.by(() => {
+    const dots: Array<{ cx: number; cy: number; fill: string }> = [];
+    let cy = indicatorInset;
+
+    if (node.cachedAsTexture) {
+      dots.push({ cx: indicatorInset, cy, fill: "#06b6d4" });
+      cy += indicatorR * 2 + indicatorGap;
+    }
+
+    if (node.isMask) {
+      dots.push({ cx: indicatorInset, cy, fill: "#3b82f6" });
+    }
+
+    return dots;
+  });
 </script>
 
 <g
@@ -49,15 +89,13 @@
   role="button"
   tabindex="-1"
   {onclick}
-  onmousedown={(e) =>
-  {
-      e.preventDefault();
-      const active = document.activeElement;
+  onmousedown={(e) => {
+    e.preventDefault();
+    const active = document.activeElement;
 
-      if (active instanceof HTMLElement)
-      {
-          active.blur();
-      }
+    if (active instanceof HTMLElement) {
+      active.blur();
+    }
   }}
   {onpointerdown}
   {onkeydown}
@@ -78,7 +116,7 @@
     y="0"
     width={node.width}
     height={node.height}
-    fill={fill}
+    {fill}
     stroke="#111111"
     stroke-width="1.5"
   />
@@ -115,7 +153,7 @@
   <text
     class="label"
     x={node.width / 2}
-    y={(node.height / 2) + 1}
+    y={node.height / 2 + 1}
     text-anchor="middle"
     dominant-baseline="middle"
     fill={color}
@@ -126,6 +164,24 @@
   >
     {display}
   </text>
+  {#each leftIndicators as dot (`${dot.fill}-${dot.cy}`)}
+    <circle
+      cx={dot.cx}
+      cy={dot.cy}
+      r={indicatorR}
+      fill={dot.fill}
+      pointer-events="none"
+    />
+  {/each}
+  {#each rightIndicators as dot (`${dot.fill}-${dot.cx}`)}
+    <circle
+      cx={dot.cx}
+      cy={indicatorInset}
+      r={indicatorR}
+      fill={dot.fill}
+      pointer-events="none"
+    />
+  {/each}
 </g>
 
 <style>
