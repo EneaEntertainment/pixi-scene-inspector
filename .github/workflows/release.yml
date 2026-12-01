@@ -253,6 +253,7 @@ jobs:
         if: steps.state.outputs.mode != 'tag'
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
@@ -265,8 +266,16 @@ jobs:
             echo "Commit 'chore: release v${VERSION}' was not found on main"
             exit 1
           fi
-          git tag "v${VERSION}" "$RELEASE_COMMIT"
-          git push origin "v${VERSION}"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${VERSION} already exists on remote"
+            exit 0
+          fi
+          gh api \
+            --method POST \
+            "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/tags/v${VERSION}" \
+            -f sha="${RELEASE_COMMIT}"
+          echo "Created v${VERSION} at ${RELEASE_COMMIT}"
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
