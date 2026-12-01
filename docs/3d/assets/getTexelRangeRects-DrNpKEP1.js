@@ -1,4 +1,4 @@
-import { w as warn, o as getAttributeInfoFromFormat, p as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, q as BufferUsage, s as uniformParsers } from "./index-HSgXyHK_.js";
+import { w as warn, o as getAttributeInfoFromFormat, p as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, q as BufferUsage, s as uniformParsers } from "./index-B_gjxeVk.js";
 const localUniformBit = {
   name: "local-uniform-bit",
   vertex: {
