@@ -268,6 +268,7 @@ export function openTexturePickerDialog(options: TexturePickerOptions): TextureP
             event.preventDefault();
             event.stopPropagation();
             setViewMode(mode);
+            button.blur();
         });
 
         viewButtons.set(mode, button);

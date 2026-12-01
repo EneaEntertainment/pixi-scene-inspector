@@ -504,6 +504,7 @@ export function createFillStopsField(
 
                 next.splice(index, 1);
                 commit(next, true);
+                removeButton.blur();
             });
 
             offsetControl.appendChild(offsetInput);
@@ -556,6 +557,7 @@ export function createFillStopsField(
         }
 
         commit(next, true);
+        addButton.blur();
     });
 
     renderRows();

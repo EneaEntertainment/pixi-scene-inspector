@@ -226,6 +226,7 @@ export function openExportDialog(options: ExportDialogOptions): ExportDialog
             selection[spec.id] = checkbox.checked;
             selections[sectionId] = selection;
             writePropertyExportSelection(sectionId, { ...selection });
+            checkbox.blur();
         });
 
         checkboxes.set(exportSelectionKey(sectionId, spec.id), checkbox);
@@ -351,6 +352,7 @@ export function openExportDialog(options: ExportDialogOptions): ExportDialog
             event.preventDefault();
             event.stopPropagation();
             setOutputMode(mode);
+            button.blur();
         });
 
         return button;
