@@ -266,6 +266,17 @@ jobs:
             echo "Commit 'chore: release v${VERSION}' was not found on main"
             exit 1
           fi
+          MAIN_SHA=$(git rev-parse origin/main)
+          MAIN_PACKAGE=$(git show origin/main:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          MAIN_MANIFEST=$(git show origin/main:src/manifest.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          if [ "$MAIN_PACKAGE" != "$VERSION" ] || [ "$MAIN_MANIFEST" != "$VERSION" ]; then
+            echo "origin/main is package ${MAIN_PACKAGE} / manifest ${MAIN_MANIFEST}, expected ${VERSION}"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$RELEASE_COMMIT" "$MAIN_SHA"; then
+            echo "Release commit ${RELEASE_COMMIT} is not on origin/main"
+            exit 1
+          fi
           if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" >/dev/null 2>&1; then
             echo "Tag v${VERSION} already exists on remote"
             exit 0
@@ -274,8 +285,8 @@ jobs:
             --method POST \
             "repos/${GITHUB_REPOSITORY}/git/refs" \
             -f ref="refs/tags/v${VERSION}" \
-            -f sha="${RELEASE_COMMIT}"
-          echo "Created v${VERSION} at ${RELEASE_COMMIT}"
+            -f sha="${MAIN_SHA}"
+          echo "Created v${VERSION} at ${MAIN_SHA} (release commit ${RELEASE_COMMIT})"
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
