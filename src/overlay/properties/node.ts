@@ -11,6 +11,13 @@ import {
     setMaskInverse,
 } from '../../page-ops/mask';
 import {
+    animatedSpritePlaybackInfo,
+    animatedSpriteSetFrame,
+    animatedSpriteSetLoop,
+    animatedSpriteSetSpeed,
+    isAnimatedSpriteLike,
+} from '../../page-ops/animated-sprite';
+import {
     model3dAnimationNames,
     model3dAnimationSelection,
     model3dPlay,
@@ -421,6 +428,7 @@ function appendAnimationMaps(
     allow: (key: string) => boolean,
     strings: Array<PropertyMapping<string>>,
     booleans: Array<PropertyMapping<boolean>>,
+    numbers: Array<PropertyMapping<number>>,
 )
 {
     if (isSpineLike(node))
@@ -521,60 +529,105 @@ function appendAnimationMaps(
 
     const host = resolveModel3DPlayerHost(node);
 
-    if (!host)
+    if (host)
     {
+        const names = model3dAnimationNames(host);
+
+        if (names.length === 0)
+        {
+            return;
+        }
+
+        if (allow('animation.name'))
+        {
+            strings.push({
+                key: 'animation.name',
+
+                get: () =>
+                {
+                    const selection = model3dAnimationSelection(host);
+
+                    if (selection)
+                    {
+                        return selection.name;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+
+                    if (info.animationName && names.includes(info.animationName))
+                    {
+                        return info.animationName;
+                    }
+
+                    return names[0];
+                },
+
+                set: (value) =>
+                {
+                    if (!names.includes(value))
+                    {
+                        return;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+                    const selection = model3dAnimationSelection(host);
+                    const loop = selection?.loop ?? (info.animationName ? info.loop : true);
+
+                    model3dSetAnimationSelection(host, value, loop);
+                    model3dPlay(host, value, loop, () =>
+                    {
+                        void 0;
+                    });
+                },
+            });
+        }
+
+        if (allow('animation.loop'))
+        {
+            booleans.push({
+                key: 'animation.loop',
+
+                get: () =>
+                {
+                    const selection = model3dAnimationSelection(host);
+
+                    if (selection)
+                    {
+                        return selection.loop;
+                    }
+
+                    const info = model3dPlaybackInfo(host);
+
+                    return info.animationName ? info.loop : true;
+                },
+
+                set: (value) =>
+                {
+                    const info = model3dPlaybackInfo(host);
+                    const selection = model3dAnimationSelection(host);
+
+                    const name = selection?.name
+                        ?? (info.animationName && names.includes(info.animationName)
+                            ? info.animationName
+                            : names[0]);
+
+                    if (!name)
+                    {
+                        return;
+                    }
+
+                    model3dSetAnimationSelection(host, name, value);
+                    model3dSetLoop(host, value);
+                },
+            });
+        }
+
         return;
     }
 
-    const names = model3dAnimationNames(host);
-
-    if (names.length === 0)
+    if (!isAnimatedSpriteLike(node))
     {
         return;
-    }
-
-    if (allow('animation.name'))
-    {
-        strings.push({
-            key: 'animation.name',
-
-            get: () =>
-            {
-                const selection = model3dAnimationSelection(host);
-
-                if (selection)
-                {
-                    return selection.name;
-                }
-
-                const info = model3dPlaybackInfo(host);
-
-                if (info.animationName && names.includes(info.animationName))
-                {
-                    return info.animationName;
-                }
-
-                return names[0];
-            },
-
-            set: (value) =>
-            {
-                if (!names.includes(value))
-                {
-                    return;
-                }
-
-                const info = model3dPlaybackInfo(host);
-                const selection = model3dAnimationSelection(host);
-                const loop = selection?.loop ?? (info.animationName ? info.loop : true);
-
-                model3dSetAnimationSelection(host, value, loop);
-                model3dPlay(host, value, loop, () =>
-                {
-                    void 0;
-                });
-            },
-        });
     }
 
     if (allow('animation.loop'))
@@ -582,37 +635,39 @@ function appendAnimationMaps(
         booleans.push({
             key: 'animation.loop',
 
-            get: () =>
-            {
-                const selection = model3dAnimationSelection(host);
-
-                if (selection)
-                {
-                    return selection.loop;
-                }
-
-                const info = model3dPlaybackInfo(host);
-
-                return info.animationName ? info.loop : true;
-            },
+            get: () => animatedSpritePlaybackInfo(node).loop,
 
             set: (value) =>
             {
-                const info = model3dPlaybackInfo(host);
-                const selection = model3dAnimationSelection(host);
+                animatedSpriteSetLoop(node, value);
+            },
+        });
+    }
 
-                const name = selection?.name
-                    ?? (info.animationName && names.includes(info.animationName)
-                        ? info.animationName
-                        : names[0]);
+    if (allow('animation.speed'))
+    {
+        numbers.push({
+            key: 'animation.speed',
 
-                if (!name)
-                {
-                    return;
-                }
+            get: () => animatedSpritePlaybackInfo(node).speed,
 
-                model3dSetAnimationSelection(host, name, value);
-                model3dSetLoop(host, value);
+            set: (value) =>
+            {
+                animatedSpriteSetSpeed(node, value);
+            },
+        });
+    }
+
+    if (allow('animation.frame'))
+    {
+        numbers.push({
+            key: 'animation.frame',
+
+            get: () => animatedSpritePlaybackInfo(node).frame,
+
+            set: (value) =>
+            {
+                animatedSpriteSetFrame(node, value);
             },
         });
     }
@@ -648,7 +703,7 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
         });
     }
 
-    appendAnimationMaps(node, allow, strings, booleans);
+    appendAnimationMaps(node, allow, strings, booleans, numbers);
 
     numbers.push(
         ...takeMaps(

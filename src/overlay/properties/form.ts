@@ -5,6 +5,7 @@ import { clearSelectionIds } from '../../page-ops/selection-ids';
 import { typeNameOf } from '../../page-ops/types';
 import { openExportDialog } from '../export';
 import { createAim3DSection } from './aim-3d-section';
+import { createAnimatedSpriteSection } from './animated-sprite-section';
 import { createCameraViewSection } from './camera-view-section';
 import {
     CAMERA_FORM_SECTIONS,
@@ -498,6 +499,11 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
         openSectionExport('animation', 'Animation');
     });
 
+    const animatedSpriteSection = createAnimatedSpriteSection(() =>
+    {
+        openSectionExport('animation', 'Animation');
+    });
+
     const aim3dSection = createAim3DSection();
 
     const textureSection = createTextureSection(
@@ -532,7 +538,12 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
     if (identitySection)
     {
-        identitySection.root.after(spineSection.root, model3dSection.root, textureSection.root);
+        identitySection.root.after(
+            spineSection.root,
+            model3dSection.root,
+            animatedSpriteSection.root,
+            textureSection.root,
+        );
     }
 
     buildTabSections(textHost, TEXT_FORM_SECTIONS);
@@ -780,6 +791,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
                 spineSection.sync(null);
                 model3dSection.sync(null);
+                animatedSpriteSection.sync(null);
                 aim3dSection.sync(null);
                 placeAimSection(null);
                 cameraViewSection.sync(null);
@@ -851,6 +863,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
             spineSection.sync(node);
             model3dSection.sync(node);
+            animatedSpriteSection.sync(node);
             placeAimSection(node);
             aim3dSection.sync(node);
             cameraViewSection.sync(node);
@@ -878,6 +891,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             });
             spineSection.sync(null);
             model3dSection.sync(null);
+            animatedSpriteSection.sync(null);
             aim3dSection.sync(null);
             placeAimSection(null);
             cameraViewSection.sync(null);
@@ -924,6 +938,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             tabs.destroy();
             spineSection.destroy();
             model3dSection.destroy();
+            animatedSpriteSection.destroy();
             aim3dSection.destroy();
             cameraViewSection.destroy();
             textureSection.destroy();

@@ -72,7 +72,9 @@ type CorePropertyKey =
     | 'texture'
     | 'tint'
     | 'animation.name'
-    | 'animation.loop';
+    | 'animation.loop'
+    | 'animation.speed'
+    | 'animation.frame';
 
 export type PropertyKey = CorePropertyKey | ThreeDPropertyKey;
 

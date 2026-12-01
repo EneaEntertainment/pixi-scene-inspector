@@ -707,6 +707,8 @@ const TEXTURE_EXPORT_PROPS: Array<ExportPropSpec> = [
 
 const ANIMATION_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'animation', id: 'animation' },
+    { kind: 'number', id: 'animation.speed', key: 'animation.speed' },
+    { kind: 'number', id: 'animation.frame', key: 'animation.frame' },
 ];
 
 const EXPORT_PROPS_BY_SECTION: Record<

@@ -93,7 +93,8 @@ function isExportPropAvailable(maps: ExportPropertyMaps, spec: ExportPropSpec): 
 
     if (spec.kind === 'animation')
     {
-        return !!resolveStringMap(maps, 'animation.name');
+        return !!resolveStringMap(maps, 'animation.name')
+            || !!resolveBooleanMap(maps, 'animation.loop');
     }
 
     return !!resolveStringMap(maps, spec.key);
@@ -161,20 +162,30 @@ function collectBlendModeExportValue(maps: ExportPropertyMaps): string | number 
     return resolveStringMap(maps, 'blendMode')?.get();
 }
 
-function collectAnimationExportValue(maps: ExportPropertyMaps): { name: string; loop: boolean } | undefined
+function collectAnimationExportValue(
+    maps: ExportPropertyMaps,
+): { name?: string; loop: boolean } | undefined
 {
     const name = resolveStringMap(maps, 'animation.name')?.get();
+    const loop = resolveBooleanMap(maps, 'animation.loop')?.get();
+    const hasName = typeof name === 'string' && name !== '';
+    const hasLoop = typeof loop === 'boolean';
 
-    if (typeof name !== 'string' || name === '')
+    if (!hasName && !hasLoop)
     {
         return undefined;
     }
 
-    const loop = resolveBooleanMap(maps, 'animation.loop')?.get();
+    if (hasName)
+    {
+        return {
+            name,
+            loop: hasLoop ? loop : false,
+        };
+    }
 
     return {
-        name,
-        loop: typeof loop === 'boolean' ? loop : false,
+        loop: loop as boolean,
     };
 }
 

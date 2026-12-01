@@ -23,22 +23,22 @@ function iconSvg(body: string): string
     return `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 }
 
-export function playIcon(): string
+function playIcon(): string
 {
     return iconSvg('<path fill="currentColor" d="M5.2 3.1v9.8l8.1-4.9z"/>');
 }
 
-export function pauseIcon(): string
+function pauseIcon(): string
 {
     return iconSvg('<path fill="currentColor" d="M4.1 3.1h2.5v9.8H4.1zm5.3 0h2.5v9.8H9.4z"/>');
 }
 
-export function stopIcon(): string
+function stopIcon(): string
 {
     return iconSvg('<rect x="4.1" y="4.1" width="7.8" height="7.8" rx="0.6" fill="currentColor"/>');
 }
 
-export function loopIcon(): string
+function loopIcon(): string
 {
     return iconSvg(
         '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"'
@@ -48,7 +48,7 @@ export function loopIcon(): string
     );
 }
 
-export function createAnimationIconButton(label: string, icon: string): HTMLButtonElement
+function createAnimationIconButton(label: string, icon: string): HTMLButtonElement
 {
     const button = document.createElement('button');
 
@@ -86,7 +86,7 @@ export function createAnimationIconButton(label: string, icon: string): HTMLButt
     return button;
 }
 
-export function sameOptionNames(left: Array<string>, right: Array<string>): boolean
+function sameOptionNames(left: Array<string>, right: Array<string>): boolean
 {
     if (left.length !== right.length)
     {
@@ -141,36 +141,21 @@ export function fillSelectOptions(
     }
 }
 
-export type AnimationTransport = {
-    row: HTMLElement;
-    select: HTMLSelectElement;
+export type AnimationControls = {
+    controls: HTMLElement;
     playBtn: HTMLButtonElement;
     stopBtn: HTMLButtonElement;
     loopBtn: HTMLButtonElement;
-    controls: HTMLElement;
     renderControls: (state: { playing: boolean; loop: boolean }) => void;
 };
 
-export function createAnimationTransport(): AnimationTransport
+export type AnimationTransport = AnimationControls & {
+    row: HTMLElement;
+    select: HTMLSelectElement;
+};
+
+export function createAnimationControls(): AnimationControls
 {
-    const row = createFieldRoot();
-    const label = createFieldLabel('animation');
-    const select = document.createElement('select');
-
-    Object.assign(select.style, ANIMATION_SELECT_STYLE);
-    select.setAttribute('aria-label', 'animation');
-
-    select.addEventListener('keydown', (event) =>
-    {
-        if (event.key !== 'Escape')
-        {
-            return;
-        }
-
-        event.preventDefault();
-        select.blur();
-    });
-
     const controls = document.createElement('div');
 
     Object.assign(controls.style, {
@@ -184,7 +169,6 @@ export function createAnimationTransport(): AnimationTransport
     const loopBtn = createAnimationIconButton('Loop animation', loopIcon());
 
     controls.append(playBtn, stopBtn, loopBtn);
-    row.append(label, select);
 
     let shownPause = false;
 
@@ -205,12 +189,40 @@ export function createAnimationTransport(): AnimationTransport
     }
 
     return {
-        row,
-        select,
+        controls,
         playBtn,
         stopBtn,
         loopBtn,
-        controls,
         renderControls,
+    };
+}
+
+export function createAnimationTransport(): AnimationTransport
+{
+    const row = createFieldRoot();
+    const label = createFieldLabel('animation');
+    const select = document.createElement('select');
+    const buttons = createAnimationControls();
+
+    Object.assign(select.style, ANIMATION_SELECT_STYLE);
+    select.setAttribute('aria-label', 'animation');
+
+    select.addEventListener('keydown', (event) =>
+    {
+        if (event.key !== 'Escape')
+        {
+            return;
+        }
+
+        event.preventDefault();
+        select.blur();
+    });
+
+    row.append(label, select);
+
+    return {
+        row,
+        select,
+        ...buttons,
     };
 }
