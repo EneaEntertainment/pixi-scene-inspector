@@ -55,6 +55,10 @@ export type PixiNode = {
     width?: number;
     height?: number;
     depth?: number;
+    leftWidth?: number;
+    rightWidth?: number;
+    topHeight?: number;
+    bottomHeight?: number;
     rotation?: number | PixiPoint;
     angle?: number | PixiPoint;
     quaternion?: { x?: number; y?: number; z?: number; w?: number };

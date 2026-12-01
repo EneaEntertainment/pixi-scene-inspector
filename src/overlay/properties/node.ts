@@ -721,6 +721,62 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
         ...takeMaps(
             allow,
             directNumber(
+                'leftWidth',
+                () => node.leftWidth,
+                (value) =>
+                {
+                    node.leftWidth = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'rightWidth',
+                () => node.rightWidth,
+                (value) =>
+                {
+                    node.rightWidth = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'topHeight',
+                () => node.topHeight,
+                (value) =>
+                {
+                    node.topHeight = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'bottomHeight',
+                () => node.bottomHeight,
+                (value) =>
+                {
+                    node.bottomHeight = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
                 'depth',
                 () => node.depth,
                 (value) =>

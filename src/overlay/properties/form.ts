@@ -500,10 +500,16 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
     const aim3dSection = createAim3DSection();
 
-    const textureSection = createTextureSection(() =>
-    {
-        openSectionExport('texture', 'Texture');
-    });
+    const textureSection = createTextureSection(
+        () =>
+        {
+            openSectionExport('texture', 'Texture');
+        },
+        (key, value, info) =>
+        {
+            applyNumber(key, value, info);
+        },
+    );
 
     const objectHost = hostById.get('object')!;
     const textHost = hostById.get('text')!;

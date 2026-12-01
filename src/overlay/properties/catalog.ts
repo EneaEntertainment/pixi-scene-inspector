@@ -666,6 +666,10 @@ export const VIEW_FORM_SECTIONS: Array<SectionSpec> = formSectionsFromCatalog(VI
 
 const TEXTURE_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'string', id: 'texture', key: 'texture' },
+    { kind: 'number', id: 'leftWidth', key: 'leftWidth' },
+    { kind: 'number', id: 'rightWidth', key: 'rightWidth' },
+    { kind: 'number', id: 'topHeight', key: 'topHeight' },
+    { kind: 'number', id: 'bottomHeight', key: 'bottomHeight' },
 ];
 
 const ANIMATION_EXPORT_PROPS: Array<ExportPropSpec> = [
