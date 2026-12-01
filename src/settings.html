@@ -261,21 +261,36 @@
     </div>
     <div class="field">
       <div class="label">Hit area</div>
-      <p class="hint">Fill and outline for the hitArea overlay.</p>
-      <div class="color-row">
-        <span>Fill</span>
-        <input id="hit-area-fill" type="color" value="#22d3ee" aria-label="Hit area fill color" />
-      </div>
-      <div class="alpha-row">
-        <span>Fill alpha</span>
-        <input id="hit-area-fill-alpha" type="text" inputmode="decimal" spellcheck="false" value="0.2" aria-label="Hit area fill alpha" />
+      <p class="hint">Dashed outline of the hitArea when a node with hitArea is selected.</p>
+      <div class="toggle-row">
+        <label>
+          <input id="hit-area-enabled" type="checkbox" checked aria-label="Show hit area" />
+          Show hit area
+        </label>
       </div>
       <div class="color-row">
         <span>Stroke</span>
         <input id="hit-area-stroke" type="color" value="#22d3ee" aria-label="Hit area stroke color" />
       </div>
       <div class="row">
-        <button id="reset-hit-area-colors" type="button">Reset colors</button>
+        <button id="reset-hit-area" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">Mask outline</div>
+      <p class="hint">Dashed outline of the mask target when a masked node is selected.</p>
+      <div class="toggle-row">
+        <label>
+          <input id="mask-outline-enabled" type="checkbox" checked aria-label="Show mask outline" />
+          Show mask outline
+        </label>
+      </div>
+      <div class="color-row">
+        <span>Stroke</span>
+        <input id="mask-outline-stroke" type="color" value="#a855f7" aria-label="Mask outline stroke color" />
+      </div>
+      <div class="row">
+        <button id="reset-mask-outline" type="button">Reset</button>
       </div>
     </div>
     <div class="field">

@@ -1,7 +1,5 @@
-import { Graphics, SmoothGraphics } from 'pixi.js';
+import { Container, Graphics, SmoothGraphics } from 'pixi.js';
 import { labeledSection } from './layout';
-
-import type { Container } from 'pixi.js';
 
 export function buildGraphicsSection(): Container
 {
@@ -41,7 +39,22 @@ export function buildGraphicsSection(): Container
     smooth.label = 'SmoothCircle';
     smooth.position.set(246, 0);
 
-    section.addChild(rect, circle, poly, line, smooth);
+    const masked = new Container();
+
+    masked.label = 'MaskedGroup';
+    masked.position.set(0, 48);
+
+    const maskedFill = new Graphics().rect(0, 0, 64, 36).fill(0x38bdf8);
+
+    maskedFill.label = 'MaskedFill';
+
+    const maskShape = new Graphics().circle(32, 18, 18).fill(0xffffff);
+
+    maskShape.label = 'MaskShape';
+    masked.mask = maskShape;
+    masked.addChild(maskedFill, maskShape);
+
+    section.addChild(rect, circle, poly, line, smooth, masked);
 
     return section;
 }

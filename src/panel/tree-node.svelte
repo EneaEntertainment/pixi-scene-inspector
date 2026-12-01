@@ -54,6 +54,27 @@
 
     if (node.cullable) {
       dots.push({ cx, fill: "#22c55e" });
+      cx -= indicatorR * 2 + indicatorGap;
+    }
+
+    if (node.hasMask) {
+      dots.push({ cx, fill: "#a855f7" });
+    }
+
+    return dots;
+  });
+
+  const leftIndicators = $derived.by(() => {
+    const dots: Array<{ cx: number; cy: number; fill: string }> = [];
+    let cy = indicatorInset;
+
+    if (node.cachedAsTexture) {
+      dots.push({ cx: indicatorInset, cy, fill: "#06b6d4" });
+      cy += indicatorR * 2 + indicatorGap;
+    }
+
+    if (node.isMask) {
+      dots.push({ cx: indicatorInset, cy, fill: "#3b82f6" });
     }
 
     return dots;
@@ -143,16 +164,16 @@
   >
     {display}
   </text>
-  {#if node.cachedAsTexture}
+  {#each leftIndicators as dot (`${dot.fill}-${dot.cy}`)}
     <circle
-      cx={indicatorInset}
-      cy={indicatorInset}
+      cx={dot.cx}
+      cy={dot.cy}
       r={indicatorR}
-      fill="#3b82f6"
+      fill={dot.fill}
       pointer-events="none"
     />
-  {/if}
-  {#each rightIndicators as dot (dot.fill)}
+  {/each}
+  {#each rightIndicators as dot (`${dot.fill}-${dot.cx}`)}
     <circle
       cx={dot.cx}
       cy={indicatorInset}

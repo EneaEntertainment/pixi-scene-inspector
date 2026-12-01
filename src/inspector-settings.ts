@@ -15,12 +15,13 @@ import {
     readHighlightGuidesAttr,
 } from './highlight-guides';
 import {
-    DEFAULT_HIT_AREA_COLORS,
-    HIT_AREA_COLORS_STORAGE_KEY,
-    normalizeHitAreaColors,
-    publishHitAreaColors,
-    readHitAreaColorsAttr,
-} from './hit-area-colors';
+    DEFAULT_HIT_AREA,
+    HIT_AREA_LEGACY_COLORS_STORAGE_KEY,
+    HIT_AREA_STORAGE_KEY,
+    normalizeHitArea,
+    publishHitArea,
+    readHitAreaAttr,
+} from './hit-area-settings';
 import {
     DEFAULT_TOGGLE_HOTKEY,
     normalizeHotkeyChord,
@@ -35,6 +36,13 @@ import {
     readLiveRefreshIntervalAttr,
 } from './live-refresh';
 import {
+    DEFAULT_MASK_OUTLINE,
+    MASK_OUTLINE_STORAGE_KEY,
+    normalizeMaskOutline,
+    publishMaskOutline,
+    readMaskOutlineAttr,
+} from './mask-outline-settings';
+import {
     DEFAULT_PICK_INCLUDE_HIDDEN,
     normalizePickIncludeHidden,
     PICK_INCLUDE_HIDDEN_STORAGE_KEY,
@@ -44,8 +52,9 @@ import {
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
-import type { HitAreaColorSettings } from './hit-area-colors';
+import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
+import type { MaskOutlineSettings } from './mask-outline-settings';
 
 export const TOGGLE_HOTKEY_STORAGE_KEY = 'toggleHotkey';
 
@@ -53,7 +62,8 @@ export type InspectorSettings = {
     toggleHotkey: HotkeyChord;
     highlightColors: HighlightColorSettings;
     highlightGuides: HighlightGuidesSettings;
-    hitAreaColors: HitAreaColorSettings;
+    hitArea: HitAreaSettings;
+    maskOutline: MaskOutlineSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };
@@ -66,7 +76,8 @@ export function defaultInspectorSettings(): InspectorSettings
         toggleHotkey        : { ...DEFAULT_TOGGLE_HOTKEY },
         highlightColors     : { ...DEFAULT_HIGHLIGHT_COLORS },
         highlightGuides     : { ...DEFAULT_HIGHLIGHT_GUIDES },
-        hitAreaColors       : { ...DEFAULT_HIT_AREA_COLORS },
+        hitArea             : { ...DEFAULT_HIT_AREA },
+        maskOutline         : { ...DEFAULT_MASK_OUTLINE },
         liveRefreshInterval : DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
         pickIncludeHidden   : DEFAULT_PICK_INCLUDE_HIDDEN,
     };
@@ -118,7 +129,10 @@ export function parseInspectorSettingsRecord(result: Record<string, unknown>): I
         toggleHotkey        : resolveToggleHotkey(result[TOGGLE_HOTKEY_STORAGE_KEY]),
         highlightColors     : resolveStoredHighlightColors(result),
         highlightGuides     : normalizeHighlightGuides(result[HIGHLIGHT_GUIDES_STORAGE_KEY]),
-        hitAreaColors       : normalizeHitAreaColors(result[HIT_AREA_COLORS_STORAGE_KEY]),
+        hitArea             : normalizeHitArea(
+            result[HIT_AREA_STORAGE_KEY] ?? result[HIT_AREA_LEGACY_COLORS_STORAGE_KEY],
+        ),
+        maskOutline         : normalizeMaskOutline(result[MASK_OUTLINE_STORAGE_KEY]),
         liveRefreshInterval : resolveLiveRefreshInterval(result[LIVE_REFRESH_INTERVAL_STORAGE_KEY]),
         pickIncludeHidden   : resolvePickIncludeHidden(result[PICK_INCLUDE_HIDDEN_STORAGE_KEY]),
     };
@@ -142,7 +156,8 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
             toggleHotkey        : { ...base.toggleHotkey },
             highlightColors     : { ...base.highlightColors },
             highlightGuides     : { ...base.highlightGuides },
-            hitAreaColors       : { ...base.hitAreaColors },
+            hitArea             : { ...base.hitArea },
+            maskOutline         : { ...base.maskOutline },
             liveRefreshInterval : base.liveRefreshInterval,
             pickIncludeHidden   : base.pickIncludeHidden,
         };
@@ -158,9 +173,12 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
         highlightGuides: partial.highlightGuides === undefined
             ? { ...base.highlightGuides }
             : normalizeHighlightGuides(partial.highlightGuides),
-        hitAreaColors: partial.hitAreaColors === undefined
-            ? { ...base.hitAreaColors }
-            : normalizeHitAreaColors(partial.hitAreaColors),
+        hitArea: partial.hitArea === undefined
+            ? { ...base.hitArea }
+            : normalizeHitArea(partial.hitArea),
+        maskOutline: partial.maskOutline === undefined
+            ? { ...base.maskOutline }
+            : normalizeMaskOutline(partial.maskOutline),
         liveRefreshInterval: partial.liveRefreshInterval === undefined
             ? base.liveRefreshInterval
             : resolveLiveRefreshInterval(partial.liveRefreshInterval),
@@ -177,7 +195,8 @@ export function applyInspectorSettings(settings: InspectorSettings): InspectorSe
     publishHotkeyConfig(next.toggleHotkey);
     publishHighlightColors(next.highlightColors);
     publishHighlightGuides(next.highlightGuides);
-    publishHitAreaColors(next.hitAreaColors);
+    publishHitArea(next.hitArea);
+    publishMaskOutline(next.maskOutline);
     publishLiveRefreshInterval(next.liveRefreshInterval);
     publishPickIncludeHidden(next.pickIncludeHidden);
 
@@ -192,7 +211,8 @@ export function readLiveInspectorSettings(): InspectorSettings
         toggleHotkey        : readHotkeyAttr() ?? defaults.toggleHotkey,
         highlightColors     : readHighlightColorsAttr() ?? defaults.highlightColors,
         highlightGuides     : readHighlightGuidesAttr() ?? defaults.highlightGuides,
-        hitAreaColors       : readHitAreaColorsAttr() ?? defaults.hitAreaColors,
+        hitArea             : readHitAreaAttr() ?? defaults.hitArea,
+        maskOutline         : readMaskOutlineAttr() ?? defaults.maskOutline,
         liveRefreshInterval : readLiveRefreshIntervalAttr() ?? defaults.liveRefreshInterval,
         pickIncludeHidden   : readPickIncludeHiddenAttr() ?? defaults.pickIncludeHidden,
     };

@@ -7,6 +7,8 @@ export type TreeNodeData = {
     cullable: boolean;
     renderable: boolean;
     cachedAsTexture: boolean;
+    hasMask: boolean;
+    isMask: boolean;
     hideBlocked: boolean;
     children: Array<TreeNodeData>;
 };
@@ -63,17 +65,22 @@ export type HighlightGuidesSettings = {
     drag: boolean;
 };
 
-export type HitAreaColorSettings = {
-    fill: string;
+export type HitAreaSettings = {
+    enabled: boolean;
     stroke: string;
-    fillAlpha: number;
+};
+
+export type MaskOutlineSettings = {
+    enabled: boolean;
+    stroke: string;
 };
 
 export type InspectorSettings = {
     toggleHotkey: HotkeyChord;
     highlightColors: HighlightColorSettings;
     highlightGuides: HighlightGuidesSettings;
-    hitAreaColors: HitAreaColorSettings;
+    hitArea: HitAreaSettings;
+    maskOutline: MaskOutlineSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };

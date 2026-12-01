@@ -152,6 +152,8 @@ export function isTreeChanged(prev: TreeNodeData, next: TreeNodeData): boolean
         || prev.cullable !== next.cullable
         || prev.renderable !== next.renderable
         || prev.cachedAsTexture !== next.cachedAsTexture
+        || prev.hasMask !== next.hasMask
+        || prev.isMask !== next.isMask
     )
     {
         return true;
@@ -256,6 +258,8 @@ export function filterTreeByName(root: TreeNodeData, query: string): TreeNodeDat
             cullable        : node.cullable,
             renderable      : node.renderable,
             cachedAsTexture : node.cachedAsTexture,
+            hasMask         : node.hasMask,
+            isMask          : node.isMask,
             hideBlocked     : node.hideBlocked,
             children,
             filterMatch,

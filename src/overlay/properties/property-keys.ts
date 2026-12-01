@@ -62,6 +62,11 @@ type CorePropertyKey =
     | 'hitArea.radius'
     | 'hitArea.width'
     | 'hitArea.height'
+    | 'mask.enabled'
+    | 'mask.type'
+    | 'mask.inverse'
+    | 'mask.channel'
+    | 'mask.target'
     | 'label'
     | 'name'
     | 'texture'
@@ -82,6 +87,8 @@ export type BooleanPropertyKey =
     | 'buttonMode'
     | 'interactiveChildren'
     | 'animation.loop'
+    | 'mask.enabled'
+    | 'mask.inverse'
     | ThreeDBooleanPropertyKey;
 
 export type StringPropertyKey =
@@ -94,6 +101,9 @@ export type StringPropertyKey =
     | 'tint'
     | 'animation.name'
     | 'hitArea.type'
+    | 'mask.type'
+    | 'mask.channel'
+    | 'mask.target'
     | ThreeDStringPropertyKey;
 
 export type NumberPropertyKey =

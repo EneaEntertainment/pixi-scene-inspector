@@ -75,6 +75,8 @@ export function layoutTree(
           cullable        : node.data.cullable,
           renderable      : node.data.renderable,
           cachedAsTexture : node.data.cachedAsTexture,
+          hasMask         : node.data.hasMask,
+          isMask          : node.data.isMask,
           filterMatch     : node.data.filterMatch,
           x,
           y,

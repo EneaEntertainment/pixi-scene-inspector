@@ -1,17 +1,19 @@
 import {
     readExtensionSettings,
     resetHighlightColors,
-    resetHitAreaColors,
+    resetHitArea,
+    resetMaskOutline,
     writeHighlightColors,
     writeHighlightGuides,
-    writeHitAreaColors,
+    writeHitArea,
     writeLiveRefreshInterval,
+    writeMaskOutline,
     writePickIncludeHidden,
     writeToggleHotkey,
 } from './extension-settings';
 import { DEFAULT_HIGHLIGHT_COLORS, normalizeHighlightAlpha, normalizeHighlightColor } from './highlight-colors';
 import { DEFAULT_HIGHLIGHT_GUIDES } from './highlight-guides';
-import { DEFAULT_HIT_AREA_COLORS } from './hit-area-colors';
+import { DEFAULT_HIT_AREA } from './hit-area-settings';
 import { DEFAULT_TOGGLE_HOTKEY, formatHotkey, hotkeyFromKeyboardEvent } from './hotkey';
 import {
     DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
@@ -20,12 +22,14 @@ import {
     MIN_LIVE_REFRESH_INTERVAL_SEC,
     normalizeLiveRefreshInterval,
 } from './live-refresh';
+import { DEFAULT_MASK_OUTLINE } from './mask-outline-settings';
 import { DEFAULT_PICK_INCLUDE_HIDDEN } from './pick-settings';
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
-import type { HitAreaColorSettings } from './hit-area-colors';
+import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
+import type { MaskOutlineSettings } from './mask-outline-settings';
 
 function requireInput(id: string): HTMLInputElement
 {
@@ -73,16 +77,19 @@ const highlightFillAlphaInput = requireInput('highlight-fill-alpha');
 const highlightFillDragAlphaInput = requireInput('highlight-fill-drag-alpha');
 const highlightGuidesIdleInput = requireInput('highlight-guides-idle');
 const highlightGuidesDragInput = requireInput('highlight-guides-drag');
-const hitAreaFillInput = requireInput('hit-area-fill');
+const hitAreaEnabledInput = requireInput('hit-area-enabled');
 const hitAreaStrokeInput = requireInput('hit-area-stroke');
-const hitAreaFillAlphaInput = requireInput('hit-area-fill-alpha');
+const maskOutlineEnabledInput = requireInput('mask-outline-enabled');
+const maskOutlineStrokeInput = requireInput('mask-outline-stroke');
 const pickIncludeHiddenInput = requireInput('pick-include-hidden');
 const resetColorsButton = requireButton('reset-colors');
-const resetHitAreaColorsButton = requireButton('reset-hit-area-colors');
+const resetHitAreaButton = requireButton('reset-hit-area');
+const resetMaskOutlineButton = requireButton('reset-mask-outline');
 
 let current: HotkeyChord = DEFAULT_TOGGLE_HOTKEY;
 let currentColors: HighlightColorSettings = { ...DEFAULT_HIGHLIGHT_COLORS };
-let currentHitAreaColors: HitAreaColorSettings = { ...DEFAULT_HIT_AREA_COLORS };
+let currentHitArea: HitAreaSettings = { ...DEFAULT_HIT_AREA };
+let currentMaskOutline: MaskOutlineSettings = { ...DEFAULT_MASK_OUTLINE };
 let currentLiveRefresh = DEFAULT_LIVE_REFRESH_INTERVAL_SEC;
 let currentHighlightGuides: HighlightGuidesSettings = { ...DEFAULT_HIGHLIGHT_GUIDES };
 let currentPickIncludeHidden = DEFAULT_PICK_INCLUDE_HIDDEN;
@@ -133,12 +140,18 @@ function renderHighlightGuides(settings: HighlightGuidesSettings)
     highlightGuidesDragInput.checked = settings.drag;
 }
 
-function renderHitAreaColors(colors: HitAreaColorSettings)
+function renderHitArea(settings: HitAreaSettings)
 {
-    currentHitAreaColors = colors;
-    hitAreaFillInput.value = colors.fill;
-    hitAreaStrokeInput.value = colors.stroke;
-    hitAreaFillAlphaInput.value = String(colors.fillAlpha);
+    currentHitArea = settings;
+    hitAreaEnabledInput.checked = settings.enabled;
+    hitAreaStrokeInput.value = settings.stroke;
+}
+
+function renderMaskOutline(settings: MaskOutlineSettings)
+{
+    currentMaskOutline = settings;
+    maskOutlineEnabledInput.checked = settings.enabled;
+    maskOutlineStrokeInput.value = settings.stroke;
 }
 
 function renderPickIncludeHidden(value: boolean)
@@ -183,11 +196,18 @@ async function saveHighlightGuides(settings: HighlightGuidesSettings)
     renderHighlightGuides(next);
 }
 
-async function saveHitAreaColors(colors: HitAreaColorSettings)
+async function saveHitArea(settings: HitAreaSettings)
 {
-    await writeHitAreaColors(colors);
+    const next = await writeHitArea(settings);
 
-    currentHitAreaColors = colors;
+    renderHitArea(next);
+}
+
+async function saveMaskOutline(settings: MaskOutlineSettings)
+{
+    const next = await writeMaskOutline(settings);
+
+    renderMaskOutline(next);
 }
 
 async function savePickIncludeHidden(value: boolean)
@@ -334,57 +354,123 @@ function onGuidesChange()
 highlightGuidesIdleInput.addEventListener('change', onGuidesChange);
 highlightGuidesDragInput.addEventListener('change', onGuidesChange);
 
-function hitAreaColorsFromInputs(): HitAreaColorSettings
+function hitAreaFromInputs(): HitAreaSettings
 {
     return {
-        fill      : normalizeHighlightColor(hitAreaFillInput.value, currentHitAreaColors.fill),
-        stroke    : normalizeHighlightColor(hitAreaStrokeInput.value, currentHitAreaColors.stroke),
-        fillAlpha : normalizeHighlightAlpha(hitAreaFillAlphaInput.value, currentHitAreaColors.fillAlpha),
+        enabled : hitAreaEnabledInput.checked,
+        stroke  : normalizeHighlightColor(hitAreaStrokeInput.value, currentHitArea.stroke),
     };
 }
 
-let hitAreaColorSaveTimer = 0;
+let hitAreaSaveTimer = 0;
 
-function commitHitAreaColors()
+function commitHitArea()
 {
-    void saveHitAreaColors(hitAreaColorsFromInputs()).catch(() =>
+    void saveHitArea(hitAreaFromInputs()).catch(() =>
     {
-        renderHitAreaColors(currentHitAreaColors);
+        renderHitArea(currentHitArea);
     });
 }
 
-function queueHitAreaColorSave()
+function queueHitAreaSave()
 {
-    if (hitAreaColorSaveTimer !== 0)
+    if (hitAreaSaveTimer !== 0)
     {
-        window.clearTimeout(hitAreaColorSaveTimer);
+        window.clearTimeout(hitAreaSaveTimer);
     }
 
-    hitAreaColorSaveTimer = window.setTimeout(() =>
+    hitAreaSaveTimer = window.setTimeout(() =>
     {
-        hitAreaColorSaveTimer = 0;
+        hitAreaSaveTimer = 0;
 
-        commitHitAreaColors();
+        commitHitArea();
     }, 150);
 }
 
-function flushHitAreaColorSave()
+function flushHitAreaSave()
 {
-    if (hitAreaColorSaveTimer !== 0)
+    if (hitAreaSaveTimer !== 0)
     {
-        window.clearTimeout(hitAreaColorSaveTimer);
+        window.clearTimeout(hitAreaSaveTimer);
 
-        hitAreaColorSaveTimer = 0;
+        hitAreaSaveTimer = 0;
     }
 
-    commitHitAreaColors();
+    commitHitArea();
 }
 
-hitAreaFillInput.addEventListener('input', queueHitAreaColorSave);
-hitAreaStrokeInput.addEventListener('input', queueHitAreaColorSave);
-hitAreaFillInput.addEventListener('change', flushHitAreaColorSave);
-hitAreaStrokeInput.addEventListener('change', flushHitAreaColorSave);
-hitAreaFillAlphaInput.addEventListener('change', flushHitAreaColorSave);
+hitAreaEnabledInput.addEventListener('change', commitHitArea);
+hitAreaStrokeInput.addEventListener('input', queueHitAreaSave);
+hitAreaStrokeInput.addEventListener('change', flushHitAreaSave);
+
+resetHitAreaButton.addEventListener('click', () =>
+{
+    void resetHitArea()
+        .then((settings) =>
+        {
+            renderHitArea(settings);
+        })
+        .catch(() => undefined);
+});
+
+function maskOutlineFromInputs(): MaskOutlineSettings
+{
+    return {
+        enabled : maskOutlineEnabledInput.checked,
+        stroke  : normalizeHighlightColor(maskOutlineStrokeInput.value, currentMaskOutline.stroke),
+    };
+}
+
+let maskOutlineSaveTimer = 0;
+
+function commitMaskOutline()
+{
+    void saveMaskOutline(maskOutlineFromInputs()).catch(() =>
+    {
+        renderMaskOutline(currentMaskOutline);
+    });
+}
+
+function queueMaskOutlineSave()
+{
+    if (maskOutlineSaveTimer !== 0)
+    {
+        window.clearTimeout(maskOutlineSaveTimer);
+    }
+
+    maskOutlineSaveTimer = window.setTimeout(() =>
+    {
+        maskOutlineSaveTimer = 0;
+
+        commitMaskOutline();
+    }, 150);
+}
+
+function flushMaskOutlineSave()
+{
+    if (maskOutlineSaveTimer !== 0)
+    {
+        window.clearTimeout(maskOutlineSaveTimer);
+
+        maskOutlineSaveTimer = 0;
+    }
+
+    commitMaskOutline();
+}
+
+maskOutlineEnabledInput.addEventListener('change', commitMaskOutline);
+maskOutlineStrokeInput.addEventListener('input', queueMaskOutlineSave);
+maskOutlineStrokeInput.addEventListener('change', flushMaskOutlineSave);
+
+resetMaskOutlineButton.addEventListener('click', () =>
+{
+    void resetMaskOutline()
+        .then((settings) =>
+        {
+            renderMaskOutline(settings);
+        })
+        .catch(() => undefined);
+});
 
 pickIncludeHiddenInput.addEventListener('change', () =>
 {
@@ -404,23 +490,14 @@ resetColorsButton.addEventListener('click', () =>
         .catch(() => undefined);
 });
 
-resetHitAreaColorsButton.addEventListener('click', () =>
-{
-    void resetHitAreaColors()
-        .then((colors) =>
-        {
-            renderHitAreaColors(colors);
-        })
-        .catch(() => undefined);
-});
-
 void readExtensionSettings()
     .then((settings) =>
     {
         renderChord(settings.toggleHotkey);
         renderColors(settings.highlightColors);
         renderHighlightGuides(settings.highlightGuides);
-        renderHitAreaColors(settings.hitAreaColors);
+        renderHitArea(settings.hitArea);
+        renderMaskOutline(settings.maskOutline);
         renderLiveRefresh(settings.liveRefreshInterval);
         renderPickIncludeHidden(settings.pickIncludeHidden);
     })
@@ -429,7 +506,8 @@ void readExtensionSettings()
         renderChord(DEFAULT_TOGGLE_HOTKEY);
         renderColors(DEFAULT_HIGHLIGHT_COLORS);
         renderHighlightGuides(DEFAULT_HIGHLIGHT_GUIDES);
-        renderHitAreaColors(DEFAULT_HIT_AREA_COLORS);
+        renderHitArea(DEFAULT_HIT_AREA);
+        renderMaskOutline(DEFAULT_MASK_OUTLINE);
         renderLiveRefresh(DEFAULT_LIVE_REFRESH_INTERVAL_SEC);
         renderPickIncludeHidden(DEFAULT_PICK_INCLUDE_HIDDEN);
     });

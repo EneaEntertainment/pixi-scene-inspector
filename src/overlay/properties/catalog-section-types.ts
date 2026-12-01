@@ -40,6 +40,7 @@ export type PropertyExportSectionId =
     | 'rendering'
     | 'interactivity'
     | 'hitArea'
+    | 'mask'
     | 'textContent'
     | 'textFont'
     | 'textFill'

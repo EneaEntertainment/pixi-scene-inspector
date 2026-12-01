@@ -5,8 +5,19 @@ import {
     readHighlightGuidesAttr,
     subscribeHighlightGuides,
 } from '../../highlight-guides';
-import { subscribeHitAreaColors } from '../../hit-area-colors';
+import {
+    DEFAULT_HIT_AREA,
+    readHitAreaAttr,
+    subscribeHitArea,
+} from '../../hit-area-settings';
+import {
+    DEFAULT_MASK_OUTLINE,
+    readMaskOutlineAttr,
+    subscribeMaskOutline,
+} from '../../mask-outline-settings';
 import { readHitArea } from '../../page-ops/hit-area';
+import { readMaskInfo } from '../../page-ops/mask';
+import { readMaskOutlineShape } from '../../page-ops/mask-outline-shape';
 import { isNode3D } from '../../page-ops/node-3d';
 import { resolveLiveSelectionNodes } from '../../page-ops/resolve-selection';
 import { readHighlightEnabled } from '../shell/settings';
@@ -15,7 +26,7 @@ import { attachHighlightTransformDrag } from './drag';
 import {
     findPixiCanvas,
     hasAnchor,
-    readLocalBounds,
+    readLocalBoundsForHighlight,
     readPivot,
     readScreenSize,
     readWorldTransform,
@@ -25,11 +36,14 @@ import { installGizmo3D } from './gizmo-3d';
 import {
     applyHighlightPaint,
     applyHitAreaPaint,
+    applyMaskOutlinePaint,
     createOverlayRoot,
     hideHitArea,
+    hideMaskOutline,
     layoutGuides,
     layoutHandles,
     layoutHitArea,
+    layoutMaskOutline,
     setGuidesVisible,
     setHandlesVisible,
 } from './overlay-dom';
@@ -47,6 +61,8 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
     let destroyed = false;
     let enabled = readHighlightEnabled();
     let guidesSettings: HighlightGuidesSettings = readHighlightGuidesAttr() ?? { ...DEFAULT_HIGHLIGHT_GUIDES };
+    let hitAreaOn = (readHitAreaAttr() ?? { ...DEFAULT_HIT_AREA }).enabled;
+    let maskOutlineOn = (readMaskOutlineAttr() ?? { ...DEFAULT_MASK_OUTLINE }).enabled;
     let guidesDragging = false;
     let paint: BoxPaint | null = null;
 
@@ -55,9 +71,26 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
         applyHighlightPaint(overlay);
     });
 
-    const unsubscribeHitAreaColors = subscribeHitAreaColors(() =>
+    const unsubscribeHitArea = subscribeHitArea((next) =>
     {
+        hitAreaOn = next.enabled;
         applyHitAreaPaint(overlay);
+
+        if (!hitAreaOn)
+        {
+            hideHitArea(overlay);
+        }
+    });
+
+    const unsubscribeMaskOutline = subscribeMaskOutline((next) =>
+    {
+        maskOutlineOn = next.enabled;
+        applyMaskOutlinePaint(overlay);
+
+        if (!maskOutlineOn)
+        {
+            hideMaskOutline(overlay);
+        }
     });
 
     function guidesWanted(): boolean
@@ -129,6 +162,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
         setHandlesVisible(overlay, false);
         setGuidesVisible(overlay, false);
         hideHitArea(overlay);
+        hideMaskOutline(overlay);
     }
 
     function stop()
@@ -216,7 +250,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
     function paintSingle(node: PixiNode, scaleX: number, scaleY: number, rect: DOMRect)
     {
         const matrix = readWorldTransform(node);
-        const bounds = readLocalBounds(node);
+        const bounds = readLocalBoundsForHighlight(node);
 
         if (!matrix || !bounds)
         {
@@ -250,7 +284,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
 
         publishPaint(width, height, { a, b, c, d, tx, ty }, rect, scaleX, scaleY);
 
-        const hitArea = readHitArea(node);
+        const hitArea = hitAreaOn ? readHitArea(node) : undefined;
 
         if (hitArea)
         {
@@ -259,6 +293,29 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
         else
         {
             hideHitArea(overlay);
+        }
+
+        const maskObject = maskOutlineOn
+            ? readMaskInfo(node).maskObject
+            : null;
+
+        if (maskObject)
+        {
+            const maskMatrix = readWorldTransform(maskObject);
+            const maskShape = readMaskOutlineShape(maskObject);
+
+            if (maskMatrix && maskShape)
+            {
+                layoutMaskOutline(overlay, maskShape, maskMatrix, scaleX, scaleY);
+            }
+            else
+            {
+                hideMaskOutline(overlay);
+            }
+        }
+        else
+        {
+            hideMaskOutline(overlay);
         }
 
         const half = ANCHOR_SIZE / 2;
@@ -297,7 +354,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
     )
     {
         const matrix = readWorldTransform(node);
-        const bounds = readLocalBounds(node);
+        const bounds = readLocalBoundsForHighlight(node);
 
         if (!matrix || !bounds)
         {
@@ -367,6 +424,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
         );
 
         hideHitArea(overlay);
+        hideMaskOutline(overlay);
         pivotMark.style.display = 'none';
         anchorMark.style.display = 'none';
     }
@@ -468,7 +526,8 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
             destroyed = true;
 
             unsubscribeColors();
-            unsubscribeHitAreaColors();
+            unsubscribeHitArea();
+            unsubscribeMaskOutline();
             unsubscribeGuides();
             drag.cancel();
             gizmo.cancel();

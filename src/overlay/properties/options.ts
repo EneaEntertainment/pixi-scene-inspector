@@ -185,6 +185,11 @@ export const ALPHA_MODE_OPTIONS: Array<SelectOption> = [
     { value: 'blend', label: 'blend' },
 ];
 
+export const MASK_CHANNEL_OPTIONS: Array<SelectOption> = [
+    { value: 'red', label: 'red' },
+    { value: 'alpha', label: 'alpha' },
+];
+
 export const CULL_MODE_OPTIONS: Array<SelectOption> = [
     { value: 'off', label: 'off' },
     { value: 'cpu', label: 'cpu' },

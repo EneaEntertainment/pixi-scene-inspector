@@ -4,7 +4,8 @@ import {
     highlightStroke,
     MARK_FILL,
 } from '../../highlight-colors';
-import { hitAreaFill, hitAreaStroke } from '../../hit-area-colors';
+import { hitAreaStroke } from '../../hit-area-settings';
+import { maskOutlineStroke } from '../../mask-outline-settings';
 import {
     ANCHOR_SIZE,
     HANDLE_SIZE,
@@ -12,9 +13,17 @@ import {
     ROTATE_STALK,
 } from './constants';
 import { localToRoot, localToScreen, normalize2, outwardEdgeSegments } from './math';
+import {
+    createShapeLayer,
+    hideShapeLayer,
+    layoutShapeLayer,
+    type OverlayShapeElements,
+    shapePaintTargets,
+} from './shape-layer';
 
 import type { MatrixLike } from '../../page-ops/geometry';
 import type { ParsedHitArea } from '../../page-ops/hit-area';
+import type { MaskOutlineShape } from '../../page-ops/mask-outline-shape';
 import type { BoxPaint, OverlayRoot } from './types';
 
 function placeAtRoot(el: HTMLElement, x: number, y: number, half = HANDLE_SIZE / 2)
@@ -39,15 +48,46 @@ function styleHandle(el: HTMLDivElement, cursor: string)
     });
 }
 
+function maskShapeElements(overlay: OverlayRoot): OverlayShapeElements
+{
+    return {
+        svg     : overlay.maskSvg,
+        group   : overlay.maskGroup,
+        circle  : overlay.maskCircle,
+        ellipse : overlay.maskEllipse,
+        rect    : overlay.maskRect,
+        path    : overlay.maskPath,
+    };
+}
+
+function hitShapeElements(overlay: OverlayRoot): OverlayShapeElements
+{
+    return {
+        svg     : overlay.hitSvg,
+        group   : overlay.hitGroup,
+        circle  : overlay.hitCircle,
+        ellipse : overlay.hitEllipse,
+        rect    : overlay.hitRect,
+        path    : overlay.hitPath,
+    };
+}
+
+export function applyMaskOutlinePaint(overlay: OverlayRoot)
+{
+    const stroke = maskOutlineStroke();
+
+    for (const shape of shapePaintTargets(maskShapeElements(overlay)))
+    {
+        shape.setAttribute('stroke', stroke);
+    }
+}
+
 export function applyHitAreaPaint(overlay: OverlayRoot)
 {
-    const fill = hitAreaFill();
     const stroke = hitAreaStroke();
-    const shapes = [overlay.hitCircle, overlay.hitEllipse, overlay.hitRect, overlay.hitPath];
 
-    for (const shape of shapes)
+    for (const shape of shapePaintTargets(hitShapeElements(overlay)))
     {
-        shape.setAttribute('fill', fill);
         shape.setAttribute('stroke', stroke);
     }
 }
@@ -62,6 +102,7 @@ export function applyHighlightPaint(overlay: OverlayRoot)
     overlay.outline.setAttribute('stroke', stroke);
     overlay.rotateStalk.style.background = stroke;
     applyHitAreaPaint(overlay);
+    applyMaskOutlinePaint(overlay);
 
     const border = `1px solid ${stroke}`;
 
@@ -133,45 +174,43 @@ export function createOverlayRoot(): OverlayRoot
     outline.setAttribute('vector-effect', 'non-scaling-stroke');
     outlineSvg.appendChild(outline);
 
-    const hitSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-
-    Object.assign(hitSvg.style, {
-        position      : 'absolute',
-        left          : '0',
-        top           : '0',
-        width         : '1px',
-        height        : '1px',
-        overflow      : 'visible',
-        pointerEvents : 'none',
-        display       : 'none',
-        zIndex        : '3',
-    });
-
-    function styleHitShape(el: SVGElement)
+    const maskShapes = createShapeLayer((el) =>
     {
-        el.setAttribute('fill', hitAreaFill());
-        el.setAttribute('stroke', hitAreaStroke());
-        el.setAttribute('stroke-width', '2');
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', maskOutlineStroke());
+        el.setAttribute('stroke-width', '1.5');
         el.setAttribute('stroke-dasharray', '5 4');
         el.setAttribute('vector-effect', 'non-scaling-stroke');
         el.setAttribute('visibility', 'hidden');
-    }
+    }, { zIndex: '2' });
 
-    const hitGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const hitCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    const hitEllipse = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-    const hitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const hitShapes = createShapeLayer((el) =>
+    {
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', hitAreaStroke());
+        el.setAttribute('stroke-width', '1.5');
+        el.setAttribute('stroke-dasharray', '5 4');
+        el.setAttribute('vector-effect', 'non-scaling-stroke');
+        el.setAttribute('visibility', 'hidden');
+    }, { zIndex: '3' });
 
-    styleHitShape(hitCircle);
-    styleHitShape(hitEllipse);
-    styleHitShape(hitRect);
-    styleHitShape(hitPath);
-    hitGroup.appendChild(hitCircle);
-    hitGroup.appendChild(hitEllipse);
-    hitGroup.appendChild(hitRect);
-    hitGroup.appendChild(hitPath);
-    hitSvg.appendChild(hitGroup);
+    const {
+        svg     : maskSvg,
+        group   : maskGroup,
+        circle  : maskCircle,
+        ellipse : maskEllipse,
+        rect    : maskRect,
+        path    : maskPath,
+    } = maskShapes;
+
+    const {
+        svg     : hitSvg,
+        group   : hitGroup,
+        circle  : hitCircle,
+        ellipse : hitEllipse,
+        rect    : hitRect,
+        path    : hitPath,
+    } = hitShapes;
 
     const guidesSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
@@ -267,6 +306,7 @@ export function createOverlayRoot(): OverlayRoot
 
     root.appendChild(box);
     root.appendChild(outlineSvg);
+    root.appendChild(maskSvg);
     root.appendChild(hitSvg);
     root.appendChild(guidesSvg);
     root.appendChild(rotateStalk);
@@ -283,6 +323,12 @@ export function createOverlayRoot(): OverlayRoot
         root,
         box,
         outline,
+        maskSvg,
+        maskGroup,
+        maskCircle,
+        maskEllipse,
+        maskRect,
+        maskPath,
         hitSvg,
         hitGroup,
         hitCircle,
@@ -301,77 +347,28 @@ export function createOverlayRoot(): OverlayRoot
     };
 }
 
-function hideAllHitShapes(overlay: OverlayRoot)
+export function hideMaskOutline(overlay: OverlayRoot)
 {
-    overlay.hitCircle.setAttribute('visibility', 'hidden');
-    overlay.hitEllipse.setAttribute('visibility', 'hidden');
-    overlay.hitRect.setAttribute('visibility', 'hidden');
-    overlay.hitPath.setAttribute('visibility', 'hidden');
+    hideShapeLayer(maskShapeElements(overlay));
 }
 
-function showHitShape(el: SVGElement)
+export function layoutMaskOutline(
+    overlay: OverlayRoot,
+    shape: MaskOutlineShape,
+    matrix: MatrixLike,
+    scaleX: number,
+    scaleY: number,
+)
 {
-    el.setAttribute('visibility', 'visible');
+    if (!layoutShapeLayer(maskShapeElements(overlay), shape, matrix, scaleX, scaleY))
+    {
+        hideMaskOutline(overlay);
+    }
 }
 
 export function hideHitArea(overlay: OverlayRoot)
 {
-    overlay.hitSvg.style.display = 'none';
-    overlay.hitGroup.removeAttribute('transform');
-    hideAllHitShapes(overlay);
-}
-
-function roundedRectPath(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    radius: number,
-): string
-{
-    const r = Math.max(0, Math.min(radius, Math.abs(width) / 2, Math.abs(height) / 2));
-    const right = x + width;
-    const bottom = y + height;
-
-    return [
-        `M ${x + r} ${y}`,
-        `L ${right - r} ${y}`,
-        `Q ${right} ${y} ${right} ${y + r}`,
-        `L ${right} ${bottom - r}`,
-        `Q ${right} ${bottom} ${right - r} ${bottom}`,
-        `L ${x + r} ${bottom}`,
-        `Q ${x} ${bottom} ${x} ${bottom - r}`,
-        `L ${x} ${y + r}`,
-        `Q ${x} ${y} ${x + r} ${y}`,
-        'Z',
-    ].join(' ');
-}
-
-function polygonPath(points: Array<number>): string | undefined
-{
-    if (points.length < 4 || points.length % 2 !== 0)
-    {
-        return undefined;
-    }
-
-    const parts: Array<string> = [];
-
-    for (let i = 0; i < points.length; i += 2)
-    {
-        const px = points[i];
-        const py = points[i + 1];
-
-        if (px === undefined || py === undefined)
-        {
-            return undefined;
-        }
-
-        parts.push(`${i === 0 ? 'M' : 'L'} ${px} ${py}`);
-    }
-
-    parts.push('Z');
-
-    return parts.join(' ');
+    hideShapeLayer(hitShapeElements(overlay));
 }
 
 export function layoutHitArea(
@@ -389,74 +386,10 @@ export function layoutHitArea(
         return;
     }
 
-    const a = matrix.a * scaleX;
-    const b = matrix.b * scaleY;
-    const c = matrix.c * scaleX;
-    const d = matrix.d * scaleY;
-    const tx = matrix.tx * scaleX;
-    const ty = matrix.ty * scaleY;
-    const transform = `matrix(${a}, ${b}, ${c}, ${d}, ${tx}, ${ty})`;
-
-    hideAllHitShapes(overlay);
-    overlay.hitSvg.style.display = 'block';
-    overlay.hitGroup.setAttribute('transform', transform);
-
-    if (hitArea.kind === 'circle')
-    {
-        overlay.hitCircle.setAttribute('cx', String(hitArea.x));
-        overlay.hitCircle.setAttribute('cy', String(hitArea.y));
-        overlay.hitCircle.setAttribute('r', String(Math.max(0, hitArea.radius)));
-        showHitShape(overlay.hitCircle);
-
-        return;
-    }
-
-    if (hitArea.kind === 'ellipse')
-    {
-        overlay.hitEllipse.setAttribute('cx', String(hitArea.x));
-        overlay.hitEllipse.setAttribute('cy', String(hitArea.y));
-        overlay.hitEllipse.setAttribute('rx', String(Math.max(0, hitArea.halfWidth)));
-        overlay.hitEllipse.setAttribute('ry', String(Math.max(0, hitArea.halfHeight)));
-        showHitShape(overlay.hitEllipse);
-
-        return;
-    }
-
-    if (hitArea.kind === 'rectangle')
-    {
-        overlay.hitRect.setAttribute('x', String(hitArea.x));
-        overlay.hitRect.setAttribute('y', String(hitArea.y));
-        overlay.hitRect.setAttribute('width', String(Math.max(0, hitArea.width)));
-        overlay.hitRect.setAttribute('height', String(Math.max(0, hitArea.height)));
-        overlay.hitRect.setAttribute('rx', '0');
-        overlay.hitRect.setAttribute('ry', '0');
-        showHitShape(overlay.hitRect);
-
-        return;
-    }
-
-    if (hitArea.kind === 'roundedRectangle')
-    {
-        overlay.hitPath.setAttribute(
-            'd',
-            roundedRectPath(hitArea.x, hitArea.y, hitArea.width, hitArea.height, hitArea.radius),
-        );
-        showHitShape(overlay.hitPath);
-
-        return;
-    }
-
-    const dAttr = polygonPath(hitArea.points);
-
-    if (!dAttr)
+    if (!layoutShapeLayer(hitShapeElements(overlay), hitArea, matrix, scaleX, scaleY))
     {
         hideHitArea(overlay);
-
-        return;
     }
-
-    overlay.hitPath.setAttribute('d', dAttr);
-    showHitShape(overlay.hitPath);
 }
 
 export function setGuidesVisible(overlay: OverlayRoot, visible: boolean)

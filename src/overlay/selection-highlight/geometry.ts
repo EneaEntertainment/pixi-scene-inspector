@@ -4,6 +4,7 @@ export {
     findPixiCanvas,
     hasAnchor,
     readLocalBounds,
+    readLocalBoundsForHighlight,
     readPivot,
     readScreenSize,
     readWorldTransform,

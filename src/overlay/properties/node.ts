@@ -4,6 +4,13 @@ import {
     writeHitAreaNumber,
 } from '../../page-ops/hit-area';
 import {
+    maskTargetLabel,
+    readMaskInfo,
+    setMaskChannel,
+    setMaskClipping,
+    setMaskInverse,
+} from '../../page-ops/mask';
+import {
     model3dAnimationNames,
     model3dAnimationSelection,
     model3dPlay,
@@ -1367,6 +1374,94 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
                     },
                 });
             }
+        }
+    }
+
+    const maskInfo = readMaskInfo(node);
+
+    if (maskInfo.present)
+    {
+        if (allow('mask.enabled'))
+        {
+            booleans.push({
+                key: 'mask.enabled',
+
+                get: () => readMaskInfo(node).clipping,
+
+                set: (value) =>
+                {
+                    setMaskClipping(node, value);
+                },
+            });
+        }
+
+        if (allow('mask.type'))
+        {
+            strings.push({
+                key: 'mask.type',
+
+                get: () => readMaskInfo(node).kind,
+
+                set: () =>
+                {
+                    void 0;
+                },
+            });
+        }
+
+        if (allow('mask.target'))
+        {
+            strings.push({
+                key: 'mask.target',
+
+                get: () => maskTargetLabel(node),
+
+                set: () =>
+                {
+                    void 0;
+                },
+            });
+        }
+
+        if (maskInfo.inverse !== null && allow('mask.inverse'))
+        {
+            booleans.push({
+                key: 'mask.inverse',
+
+                get: () =>
+                {
+                    const next = readMaskInfo(node).inverse;
+
+                    return next === null ? undefined : next;
+                },
+
+                set: (value) =>
+                {
+                    setMaskInverse(node, value);
+                },
+            });
+        }
+
+        if (maskInfo.channel !== null && allow('mask.channel'))
+        {
+            strings.push({
+                key: 'mask.channel',
+
+                get: () =>
+                {
+                    const next = readMaskInfo(node).channel;
+
+                    return next === null ? undefined : next;
+                },
+
+                set: (value) =>
+                {
+                    if (value === 'red' || value === 'alpha')
+                    {
+                        setMaskChannel(node, value);
+                    }
+                },
+            });
         }
     }
 

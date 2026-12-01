@@ -1,3 +1,4 @@
+import { nodeIsMask, readMaskInfo } from './mask';
 import { childrenOf, findRoot } from './root';
 import { customLabelOf, isPixi8, typeNameOf } from './types';
 import { isHideBlocked } from './visibility';
@@ -29,6 +30,8 @@ function uidOf(node: PixiNode): number
 export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): SnapshotResult
 {
     let count = 0;
+    const maskObjects = new Set<object>();
+    const nodesByUid = new Map<number, TreeNodeData>();
 
     function walk(node: PixiNode, path: Array<number>, depth: number, useLabel: boolean): TreeNodeData
     {
@@ -38,7 +41,7 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
 
         if (count > MAX_NODES || depth > MAX_DEPTH)
         {
-            return {
+            const truncated: TreeNodeData = {
                 id              : path.join('.'),
                 uid,
                 label           : '',
@@ -47,14 +50,26 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
                 cullable        : false,
                 renderable      : true,
                 cachedAsTexture : false,
+                hasMask         : false,
+                isMask          : nodeIsMask(node),
                 hideBlocked     : false,
                 children        : [],
             };
+
+            nodesByUid.set(uid, truncated);
+
+            return truncated;
         }
 
         const kids = childrenOf(node);
+        const maskInfo = readMaskInfo(node, win);
 
-        return {
+        if (maskInfo.maskObject)
+        {
+            maskObjects.add(maskInfo.maskObject);
+        }
+
+        const data: TreeNodeData = {
             id              : path.join('.') || '0',
             uid,
             label           : customLabelOf(node, useLabel, win),
@@ -63,11 +78,17 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
             cullable        : node.cullable === true,
             renderable      : node.renderable !== false,
             cachedAsTexture : node.isCachedAsTexture === true || node.cacheAsBitmap === true,
+            hasMask         : maskInfo.present,
+            isMask          : nodeIsMask(node),
             hideBlocked     : isHideBlocked(node),
             children        : kids.map((child, i) =>
                 walk(child, [...path, i], depth + 1, useLabel),
             ),
         };
+
+        nodesByUid.set(uid, data);
+
+        return data;
     }
 
     const found = findRoot(win);
@@ -107,10 +128,28 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
     }
 
     const useLabel = isPixi8(found.root, win);
+    const tree = walk(found.root, [0], 0, useLabel);
+
+    for (const maskObject of maskObjects)
+    {
+        const uid = nodeUids.get(maskObject);
+
+        if (uid === undefined)
+        {
+            continue;
+        }
+
+        const data = nodesByUid.get(uid);
+
+        if (data)
+        {
+            data.isMask = true;
+        }
+    }
 
     return {
         ok     : true,
         source : found.source,
-        tree   : walk(found.root, [0], 0, useLabel),
+        tree,
     };
 }

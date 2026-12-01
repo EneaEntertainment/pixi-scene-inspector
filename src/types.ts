@@ -7,6 +7,8 @@ export type TreeNodeData = {
     cullable: boolean;
     renderable: boolean;
     cachedAsTexture: boolean;
+    hasMask: boolean;
+    isMask: boolean;
     hideBlocked: boolean;
     children: Array<TreeNodeData>;
     filterMatch?: boolean;
@@ -24,6 +26,8 @@ export type LaidOutNode = {
     cullable: boolean;
     renderable: boolean;
     cachedAsTexture: boolean;
+    hasMask: boolean;
+    isMask: boolean;
     filterMatch?: boolean;
     x: number;
     y: number;

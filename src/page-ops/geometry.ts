@@ -1,3 +1,5 @@
+import { resolveMaskObject } from './mask-object';
+
 import type { PageGlobals, PixiNode } from './pixi-node';
 
 export type MatrixLike = {
@@ -21,6 +23,62 @@ export function asFiniteNumber(value: unknown): number | null
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+function parseLocalBounds(bounds: Record<string, unknown> | null | undefined): LocalBounds | null
+{
+    if (!bounds || typeof bounds !== 'object')
+    {
+        return null;
+    }
+
+    const minX = asFiniteNumber(bounds.minX) ?? asFiniteNumber(bounds.x);
+    const minY = asFiniteNumber(bounds.minY) ?? asFiniteNumber(bounds.y);
+
+    if (minX === null || minY === null)
+    {
+        return null;
+    }
+
+    const maxX = asFiniteNumber(bounds.maxX);
+    const maxY = asFiniteNumber(bounds.maxY);
+
+    if (maxX !== null && maxY !== null)
+    {
+        return { minX, minY, maxX, maxY };
+    }
+
+    const width = asFiniteNumber(bounds.width);
+    const height = asFiniteNumber(bounds.height);
+
+    if (width === null || height === null)
+    {
+        return null;
+    }
+
+    return {
+        minX,
+        minY,
+        maxX : minX + width,
+        maxY : minY + height,
+    };
+}
+
+function isUnderAncestor(ancestor: PixiNode, node: PixiNode): boolean
+{
+    let cur: PixiNode | null | undefined = node.parent;
+
+    while (cur)
+    {
+        if (cur === ancestor)
+        {
+            return true;
+        }
+
+        cur = cur.parent;
+    }
+
+    return false;
+}
+
 export function readLocalBounds(node: PixiNode): LocalBounds | null
 {
     if (typeof node.getLocalBounds !== 'function')
@@ -30,47 +88,77 @@ export function readLocalBounds(node: PixiNode): LocalBounds | null
 
     try
     {
-        const bounds = node.getLocalBounds() as Record<string, unknown> | null | undefined;
-
-        if (!bounds || typeof bounds !== 'object')
-        {
-            return null;
-        }
-
-        const minX = asFiniteNumber(bounds.minX) ?? asFiniteNumber(bounds.x);
-        const minY = asFiniteNumber(bounds.minY) ?? asFiniteNumber(bounds.y);
-
-        if (minX === null || minY === null)
-        {
-            return null;
-        }
-
-        const maxX = asFiniteNumber(bounds.maxX);
-        const maxY = asFiniteNumber(bounds.maxY);
-
-        if (maxX !== null && maxY !== null)
-        {
-            return { minX, minY, maxX, maxY };
-        }
-
-        const width = asFiniteNumber(bounds.width);
-        const height = asFiniteNumber(bounds.height);
-
-        if (width === null || height === null)
-        {
-            return null;
-        }
-
-        return {
-            minX,
-            minY,
-            maxX : minX + width,
-            maxY : minY + height,
-        };
+        return parseLocalBounds(node.getLocalBounds() as Record<string, unknown> | null | undefined);
     }
     catch
     {
         return null;
+    }
+}
+
+export function invalidateLocalBoundsCache(node: PixiNode)
+{
+    if (typeof node._didViewChangeTick === 'number')
+    {
+        node._didViewChangeTick += 1;
+    }
+
+    if ('_localBoundsCacheData' in node)
+    {
+        node._localBoundsCacheData = null;
+    }
+
+    if (typeof node._boundsID === 'number')
+    {
+        node._boundsID += 1;
+    }
+}
+
+export function readLocalBoundsForHighlight(node: PixiNode): LocalBounds | null
+{
+    const maskObject = resolveMaskObject(node);
+
+    if (!maskObject || isUnderAncestor(node, maskObject))
+    {
+        return readLocalBounds(node);
+    }
+
+    const saved = node.mask;
+
+    try
+    {
+        node.mask = null;
+        invalidateLocalBoundsCache(node);
+
+        return readLocalBounds(node);
+    }
+    finally
+    {
+        node.mask = saved;
+        invalidateLocalBoundsCache(node);
+    }
+}
+
+export function readMaskObjectLocalBounds(maskObject: PixiNode): LocalBounds | null
+{
+    const measurable = maskObject.measurable;
+    const hadMeasurable = typeof measurable === 'boolean';
+
+    if (hadMeasurable)
+    {
+        maskObject.measurable = true;
+    }
+
+    try
+    {
+        return readLocalBounds(maskObject);
+    }
+    finally
+    {
+        if (hadMeasurable)
+        {
+            maskObject.measurable = measurable;
+        }
     }
 }
 
