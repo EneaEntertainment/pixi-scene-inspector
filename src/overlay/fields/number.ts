@@ -231,6 +231,7 @@ export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitH
         event.preventDefault();
         event.stopPropagation();
         nudge(-1, event.altKey);
+        stepDown.blur();
     });
 
     stepUp.addEventListener('click', (event) =>
@@ -238,6 +239,7 @@ export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitH
         event.preventDefault();
         event.stopPropagation();
         nudge(1, event.altKey);
+        stepUp.blur();
     });
 
     input.addEventListener('focus', () =>

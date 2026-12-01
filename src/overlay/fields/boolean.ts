@@ -63,6 +63,7 @@ export function createBooleanField(
         busy = true;
 
         onCommit(spec.key, checkbox.checked);
+        checkbox.blur();
 
         queueMicrotask(() =>
         {

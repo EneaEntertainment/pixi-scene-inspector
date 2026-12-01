@@ -97,7 +97,10 @@
     <input
       type="checkbox"
       checked={highlightEnabled}
-      onchange={(e) => onhighlightEnabledChange(e.currentTarget.checked)}
+      onchange={(e) => {
+        onhighlightEnabledChange(e.currentTarget.checked);
+        e.currentTarget.blur();
+      }}
     />
     highlight
   </label>
@@ -112,11 +115,20 @@
       type="checkbox"
       checked={autoRefresh && liveRefreshAvailable}
       disabled={!liveRefreshAvailable}
-      onchange={(e) => onautoRefreshChange(e.currentTarget.checked)}
+      onchange={(e) => {
+        onautoRefreshChange(e.currentTarget.checked);
+        e.currentTarget.blur();
+      }}
     />
     live
   </label>
-  <button type="button" class="btn" onclick={onrefresh}>Refresh</button>
+  <button
+    type="button"
+    class="btn"
+    onclick={(e) => {
+      onrefresh();
+      e.currentTarget.blur();
+    }}>Refresh</button>
 </header>
 
 <style>

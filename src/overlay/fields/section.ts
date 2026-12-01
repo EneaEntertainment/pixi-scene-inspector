@@ -136,6 +136,7 @@ export function createSection(title: string, initiallyExpanded: boolean, onExpor
         expanded = !expanded;
 
         applyExpanded();
+        toggle.blur();
     });
 
     applyExpanded();
