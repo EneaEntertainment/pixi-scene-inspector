@@ -85,6 +85,12 @@ export type PixiNode = {
     origin?: PixiPoint;
     _origin?: PixiPoint | null;
     skew?: PixiPoint;
+    tilePosition?: PixiPoint;
+    tileScale?: PixiPoint;
+    tileRotation?: number;
+    clampMargin?: number;
+    applyAnchorToTexture?: boolean;
+    uvRespectAnchor?: boolean;
     billboardMode?: string;
     type?: string;
     label?: unknown;

@@ -14,6 +14,7 @@ export type PropertyExportSectionId =
     | 'animation'
     | 'texture'
     | 'transform'
+    | 'tiling'
     | 'mesh'
     | 'light'
     | 'lightShadow'

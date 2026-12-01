@@ -284,7 +284,7 @@ function blendModeMaps(node: PixiNode): Array<PropertyMapping<string>>
 
 function pointAxis(
     node: PixiNode,
-    nested: 'position' | 'scale' | 'anchor' | 'pivot' | 'skew' | 'rotation' | 'angle',
+    nested: 'position' | 'scale' | 'anchor' | 'pivot' | 'skew' | 'rotation' | 'angle' | 'tilePosition' | 'tileScale',
     axis: 'x' | 'y' | 'z',
     key: NumberPropertyKey,
     fallbackGet?: () => number | undefined,
@@ -859,6 +859,69 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
     numbers.push(...takeMaps(allow, originAxis(node, 'z', 'origin.z')));
     numbers.push(...takeMaps(allow, pointAxis(node, 'skew', 'x', 'skew.x')));
     numbers.push(...takeMaps(allow, pointAxis(node, 'skew', 'y', 'skew.y')));
+
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tilePosition', 'x', 'tilePosition.x')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tilePosition', 'y', 'tilePosition.y')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tileScale', 'x', 'tileScale.x')));
+    numbers.push(...takeMaps(allow, pointAxis(node, 'tileScale', 'y', 'tileScale.y')));
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'tileRotation',
+                () => node.tileRotation,
+                (value) =>
+                {
+                    node.tileRotation = value;
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'clampMargin',
+                () => node.clampMargin,
+                (value) =>
+                {
+                    node.clampMargin = value;
+                },
+            ),
+        ),
+    );
+
+    if (allow('applyAnchorToTexture'))
+    {
+        if (typeof node.applyAnchorToTexture === 'boolean')
+        {
+            booleans.push({
+                key: 'applyAnchorToTexture',
+
+                get: () => node.applyAnchorToTexture,
+
+                set: (value) =>
+                {
+                    node.applyAnchorToTexture = value;
+                },
+            });
+        }
+        else if (typeof node.uvRespectAnchor === 'boolean')
+        {
+            booleans.push({
+                key: 'applyAnchorToTexture',
+
+                get: () => node.uvRespectAnchor,
+
+                set: (value) =>
+                {
+                    node.uvRespectAnchor = value;
+                },
+            });
+        }
+    }
 
     numbers.push(
         ...takeMaps(
