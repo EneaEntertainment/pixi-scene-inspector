@@ -56,6 +56,12 @@ type CorePropertyKey =
     | 'interactive'
     | 'buttonMode'
     | 'interactiveChildren'
+    | 'hitArea.type'
+    | 'hitArea.x'
+    | 'hitArea.y'
+    | 'hitArea.radius'
+    | 'hitArea.width'
+    | 'hitArea.height'
     | 'label'
     | 'name'
     | 'texture'
@@ -87,6 +93,7 @@ export type StringPropertyKey =
     | 'texture'
     | 'tint'
     | 'animation.name'
+    | 'hitArea.type'
     | ThreeDStringPropertyKey;
 
 export type NumberPropertyKey =

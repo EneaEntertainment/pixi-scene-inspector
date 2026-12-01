@@ -5,6 +5,8 @@ import {
     readHighlightGuidesAttr,
     subscribeHighlightGuides,
 } from '../../highlight-guides';
+import { subscribeHitAreaColors } from '../../hit-area-colors';
+import { readHitArea } from '../../page-ops/hit-area';
 import { isNode3D } from '../../page-ops/node-3d';
 import { resolveLiveSelectionNodes } from '../../page-ops/resolve-selection';
 import { readHighlightEnabled } from '../shell/settings';
@@ -22,9 +24,12 @@ import {
 import { installGizmo3D } from './gizmo-3d';
 import {
     applyHighlightPaint,
+    applyHitAreaPaint,
     createOverlayRoot,
+    hideHitArea,
     layoutGuides,
     layoutHandles,
+    layoutHitArea,
     setGuidesVisible,
     setHandlesVisible,
 } from './overlay-dom';
@@ -48,6 +53,11 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
     const unsubscribeColors = subscribeHighlightColors(() =>
     {
         applyHighlightPaint(overlay);
+    });
+
+    const unsubscribeHitAreaColors = subscribeHitAreaColors(() =>
+    {
+        applyHitAreaPaint(overlay);
     });
 
     function guidesWanted(): boolean
@@ -118,6 +128,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
 
         setHandlesVisible(overlay, false);
         setGuidesVisible(overlay, false);
+        hideHitArea(overlay);
     }
 
     function stop()
@@ -239,6 +250,17 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
 
         publishPaint(width, height, { a, b, c, d, tx, ty }, rect, scaleX, scaleY);
 
+        const hitArea = readHitArea(node);
+
+        if (hitArea)
+        {
+            layoutHitArea(overlay, hitArea, matrix, scaleX, scaleY);
+        }
+        else
+        {
+            hideHitArea(overlay);
+        }
+
         const half = ANCHOR_SIZE / 2;
         const pivot = readPivot(node);
 
@@ -344,6 +366,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
             true,
         );
 
+        hideHitArea(overlay);
         pivotMark.style.display = 'none';
         anchorMark.style.display = 'none';
     }
@@ -445,6 +468,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
             destroyed = true;
 
             unsubscribeColors();
+            unsubscribeHitAreaColors();
             unsubscribeGuides();
             drag.cancel();
             gizmo.cancel();

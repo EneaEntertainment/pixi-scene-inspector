@@ -13,6 +13,7 @@ export function createTextField(spec: TextFieldSpec, onCommit: (key: FieldString
 
     input.type = 'text';
     input.spellcheck = false;
+    input.readOnly = spec.readOnly === true;
 
     Object.assign(input.style, {
         flex         : FIELD_CONTROL_FLEX,
@@ -23,11 +24,12 @@ export function createTextField(spec: TextFieldSpec, onCommit: (key: FieldString
         border       : '0',
         borderRadius : '3px',
         outline      : 'none',
-        background   : '#545454',
+        background   : spec.readOnly === true ? '#3a3a3a' : '#545454',
         color        : '#e5e5e5',
         font         : 'inherit',
         fontSize     : '12px',
         boxSizing    : 'border-box',
+        cursor       : spec.readOnly === true ? 'default' : 'text',
     });
 
     root.appendChild(label);
@@ -35,6 +37,7 @@ export function createTextField(spec: TextFieldSpec, onCommit: (key: FieldString
 
     let current = '';
     let focused = false;
+    const editable = spec.readOnly !== true;
 
     function toDisplay(value: string): string
     {
@@ -48,49 +51,62 @@ export function createTextField(spec: TextFieldSpec, onCommit: (key: FieldString
 
     function syncChrome()
     {
+        if (!editable)
+        {
+            return;
+        }
+
         input.style.background = focused ? '#222' : '#545454';
     }
 
     function commit(next: string)
     {
+        if (!editable)
+        {
+            return;
+        }
+
         current = next;
         input.value = next;
 
         onCommit(spec.key, fromDisplay(next));
     }
 
-    input.addEventListener('focus', () =>
+    if (editable)
     {
-        focused = true;
-
-        syncChrome();
-        input.select();
-    });
-
-    input.addEventListener('blur', () =>
-    {
-        focused = false;
-
-        syncChrome();
-        commit(input.value);
-    });
-
-    input.addEventListener('keydown', (event) =>
-    {
-        if (event.key === 'Enter')
+        input.addEventListener('focus', () =>
         {
-            event.preventDefault();
-            input.blur();
-        }
-        else if (event.key === 'Escape')
+            focused = true;
+
+            syncChrome();
+            input.select();
+        });
+
+        input.addEventListener('blur', () =>
         {
-            event.preventDefault();
+            focused = false;
 
-            input.value = current;
+            syncChrome();
+            commit(input.value);
+        });
 
-            input.blur();
-        }
-    });
+        input.addEventListener('keydown', (event) =>
+        {
+            if (event.key === 'Enter')
+            {
+                event.preventDefault();
+                input.blur();
+            }
+            else if (event.key === 'Escape')
+            {
+                event.preventDefault();
+
+                input.value = current;
+
+                input.blur();
+            }
+        });
+    }
 
     syncChrome();
 

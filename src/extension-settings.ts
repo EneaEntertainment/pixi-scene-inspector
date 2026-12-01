@@ -7,6 +7,11 @@ import {
 } from './highlight-colors';
 import { HIGHLIGHT_GUIDES_STORAGE_KEY, normalizeHighlightGuides } from './highlight-guides';
 import {
+    DEFAULT_HIT_AREA_COLORS,
+    HIT_AREA_COLORS_STORAGE_KEY,
+    normalizeHitAreaColors,
+} from './hit-area-colors';
+import {
     applyInspectorSettings,
     defaultInspectorSettings,
     parseInspectorSettingsRecord,
@@ -20,6 +25,7 @@ import { normalizePickIncludeHidden, PICK_INCLUDE_HIDDEN_STORAGE_KEY } from './p
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
+import type { HitAreaColorSettings } from './hit-area-colors';
 import type { HotkeyChord } from './hotkey';
 import type { InspectorSettings } from './inspector-settings';
 
@@ -38,6 +44,7 @@ export const EXTENSION_SETTINGS_STORAGE_KEYS = [
     HIGHLIGHT_FILL_STORAGE_KEY,
     HIGHLIGHT_STROKE_STORAGE_KEY,
     HIGHLIGHT_GUIDES_STORAGE_KEY,
+    HIT_AREA_COLORS_STORAGE_KEY,
     LIVE_REFRESH_INTERVAL_STORAGE_KEY,
     PICK_INCLUDE_HIDDEN_STORAGE_KEY,
 ] as const;
@@ -93,6 +100,22 @@ export async function writeHighlightGuides(settings: HighlightGuidesSettings): P
     await writeSync({
         [HIGHLIGHT_GUIDES_STORAGE_KEY]: next,
     });
+
+    return next;
+}
+
+export async function writeHitAreaColors(colors: HitAreaColorSettings): Promise<void>
+{
+    await writeSync({
+        [HIT_AREA_COLORS_STORAGE_KEY]: normalizeHitAreaColors(colors),
+    });
+}
+
+export async function resetHitAreaColors(): Promise<HitAreaColorSettings>
+{
+    const next = { ...DEFAULT_HIT_AREA_COLORS };
+
+    await writeHitAreaColors(next);
 
     return next;
 }

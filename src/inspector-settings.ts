@@ -15,6 +15,13 @@ import {
     readHighlightGuidesAttr,
 } from './highlight-guides';
 import {
+    DEFAULT_HIT_AREA_COLORS,
+    HIT_AREA_COLORS_STORAGE_KEY,
+    normalizeHitAreaColors,
+    publishHitAreaColors,
+    readHitAreaColorsAttr,
+} from './hit-area-colors';
+import {
     DEFAULT_TOGGLE_HOTKEY,
     normalizeHotkeyChord,
     publishHotkeyConfig,
@@ -37,6 +44,7 @@ import {
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
+import type { HitAreaColorSettings } from './hit-area-colors';
 import type { HotkeyChord } from './hotkey';
 
 export const TOGGLE_HOTKEY_STORAGE_KEY = 'toggleHotkey';
@@ -45,6 +53,7 @@ export type InspectorSettings = {
     toggleHotkey: HotkeyChord;
     highlightColors: HighlightColorSettings;
     highlightGuides: HighlightGuidesSettings;
+    hitAreaColors: HitAreaColorSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };
@@ -57,6 +66,7 @@ export function defaultInspectorSettings(): InspectorSettings
         toggleHotkey        : { ...DEFAULT_TOGGLE_HOTKEY },
         highlightColors     : { ...DEFAULT_HIGHLIGHT_COLORS },
         highlightGuides     : { ...DEFAULT_HIGHLIGHT_GUIDES },
+        hitAreaColors       : { ...DEFAULT_HIT_AREA_COLORS },
         liveRefreshInterval : DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
         pickIncludeHidden   : DEFAULT_PICK_INCLUDE_HIDDEN,
     };
@@ -108,6 +118,7 @@ export function parseInspectorSettingsRecord(result: Record<string, unknown>): I
         toggleHotkey        : resolveToggleHotkey(result[TOGGLE_HOTKEY_STORAGE_KEY]),
         highlightColors     : resolveStoredHighlightColors(result),
         highlightGuides     : normalizeHighlightGuides(result[HIGHLIGHT_GUIDES_STORAGE_KEY]),
+        hitAreaColors       : normalizeHitAreaColors(result[HIT_AREA_COLORS_STORAGE_KEY]),
         liveRefreshInterval : resolveLiveRefreshInterval(result[LIVE_REFRESH_INTERVAL_STORAGE_KEY]),
         pickIncludeHidden   : resolvePickIncludeHidden(result[PICK_INCLUDE_HIDDEN_STORAGE_KEY]),
     };
@@ -131,6 +142,7 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
             toggleHotkey        : { ...base.toggleHotkey },
             highlightColors     : { ...base.highlightColors },
             highlightGuides     : { ...base.highlightGuides },
+            hitAreaColors       : { ...base.hitAreaColors },
             liveRefreshInterval : base.liveRefreshInterval,
             pickIncludeHidden   : base.pickIncludeHidden,
         };
@@ -146,6 +158,9 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
         highlightGuides: partial.highlightGuides === undefined
             ? { ...base.highlightGuides }
             : normalizeHighlightGuides(partial.highlightGuides),
+        hitAreaColors: partial.hitAreaColors === undefined
+            ? { ...base.hitAreaColors }
+            : normalizeHitAreaColors(partial.hitAreaColors),
         liveRefreshInterval: partial.liveRefreshInterval === undefined
             ? base.liveRefreshInterval
             : resolveLiveRefreshInterval(partial.liveRefreshInterval),
@@ -162,6 +177,7 @@ export function applyInspectorSettings(settings: InspectorSettings): InspectorSe
     publishHotkeyConfig(next.toggleHotkey);
     publishHighlightColors(next.highlightColors);
     publishHighlightGuides(next.highlightGuides);
+    publishHitAreaColors(next.hitAreaColors);
     publishLiveRefreshInterval(next.liveRefreshInterval);
     publishPickIncludeHidden(next.pickIncludeHidden);
 
@@ -176,6 +192,7 @@ export function readLiveInspectorSettings(): InspectorSettings
         toggleHotkey        : readHotkeyAttr() ?? defaults.toggleHotkey,
         highlightColors     : readHighlightColorsAttr() ?? defaults.highlightColors,
         highlightGuides     : readHighlightGuidesAttr() ?? defaults.highlightGuides,
+        hitAreaColors       : readHitAreaColorsAttr() ?? defaults.hitAreaColors,
         liveRefreshInterval : readLiveRefreshIntervalAttr() ?? defaults.liveRefreshInterval,
         pickIncludeHidden   : readPickIncludeHiddenAttr() ?? defaults.pickIncludeHidden,
     };

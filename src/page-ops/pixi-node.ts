@@ -71,6 +71,7 @@ export type PixiNode = {
     isCachedAsTexture?: boolean;
     roundPixels?: boolean;
     eventMode?: string;
+    hitArea?: unknown;
     hitVolume?: unknown;
     cursor?: string;
     interactive?: boolean;

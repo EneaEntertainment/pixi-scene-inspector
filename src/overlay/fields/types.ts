@@ -30,6 +30,7 @@ export type SelectFieldSpec = {
 export type TextFieldSpec = {
     key: FieldStringKey;
     label: string;
+    readOnly?: boolean;
 };
 
 export type ColorFieldSpec = {

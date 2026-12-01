@@ -63,10 +63,17 @@ export type HighlightGuidesSettings = {
     drag: boolean;
 };
 
+export type HitAreaColorSettings = {
+    fill: string;
+    stroke: string;
+    fillAlpha: number;
+};
+
 export type InspectorSettings = {
     toggleHotkey: HotkeyChord;
     highlightColors: HighlightColorSettings;
     highlightGuides: HighlightGuidesSettings;
+    hitAreaColors: HitAreaColorSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };

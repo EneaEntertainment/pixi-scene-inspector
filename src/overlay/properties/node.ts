@@ -1,4 +1,9 @@
 import {
+    hitAreaTypeLabel,
+    readHitArea,
+    writeHitAreaNumber,
+} from '../../page-ops/hit-area';
+import {
     model3dAnimationNames,
     model3dAnimationSelection,
     model3dPlay,
@@ -1204,6 +1209,165 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
                 ),
             ),
         );
+    }
+
+    const hitArea = readHitArea(node);
+
+    if (hitArea && allow('hitArea.type'))
+    {
+        strings.push({
+            key: 'hitArea.type',
+
+            get: () =>
+            {
+                const next = readHitArea(node);
+
+                return next ? hitAreaTypeLabel(next) : undefined;
+            },
+
+            set: () =>
+            {
+                void 0;
+            },
+        });
+
+        if (hitArea.kind === 'circle')
+        {
+            if (allow('hitArea.x'))
+            {
+                numbers.push({
+                    key: 'hitArea.x',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.x : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'x', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.y'))
+            {
+                numbers.push({
+                    key: 'hitArea.y',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.y : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'y', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.radius'))
+            {
+                numbers.push({
+                    key: 'hitArea.radius',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'circle' ? next.radius : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'radius', value);
+                    },
+                });
+            }
+        }
+        else if (hitArea.kind === 'rectangle')
+        {
+            if (allow('hitArea.x'))
+            {
+                numbers.push({
+                    key: 'hitArea.x',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.x : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'x', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.y'))
+            {
+                numbers.push({
+                    key: 'hitArea.y',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.y : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'y', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.width'))
+            {
+                numbers.push({
+                    key: 'hitArea.width',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.width : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'width', value);
+                    },
+                });
+            }
+
+            if (allow('hitArea.height'))
+            {
+                numbers.push({
+                    key: 'hitArea.height',
+
+                    get: () =>
+                    {
+                        const next = readHitArea(node);
+
+                        return next?.kind === 'rectangle' ? next.height : undefined;
+                    },
+
+                    set: (value) =>
+                    {
+                        writeHitAreaNumber(node, 'height', value);
+                    },
+                });
+            }
+        }
     }
 
     appendThreeDPropertyMaps(node, allow, numbers, booleans, strings);
