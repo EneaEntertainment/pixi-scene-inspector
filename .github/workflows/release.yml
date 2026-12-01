@@ -191,7 +191,7 @@ jobs:
           if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
             END="v${VERSION}^"
           elif [ "$MODE" = "resume" ]; then
-            RELEASE_COMMIT=$(git log origin/main --format='%H%x09%s' | awk -F '\t' -v msg="chore: release v${VERSION}" '$2 == msg || index($2, msg " (") == 1 { print $1; exit }')
+            RELEASE_COMMIT=$(git log origin/main --format='%H' -E --grep="^chore: release v${VERSION}( \\(|$)" -n 1)
             if [ -z "$RELEASE_COMMIT" ]; then
               echo "Commit 'chore: release v${VERSION}' was not found on main"
               exit 1
@@ -260,7 +260,7 @@ jobs:
             exit 0
           fi
           git fetch origin main
-          RELEASE_COMMIT=$(git log origin/main --format='%H%x09%s' | awk -F '\t' -v msg="chore: release v${VERSION}" '$2 == msg || index($2, msg " (") == 1 { print $1; exit }')
+          RELEASE_COMMIT=$(git log origin/main --format='%H' -E --grep="^chore: release v${VERSION}( \\(|$)" -n 1)
           if [ -z "$RELEASE_COMMIT" ]; then
             echo "Commit 'chore: release v${VERSION}' was not found on main"
             exit 1
