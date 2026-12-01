@@ -1,6 +1,6 @@
 {
   "name": "pixi-scene-inspector",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Visual inspector for the PixiJS scene tree and node properties (Chrome extension + in-page npm package)",
   "type": "module",
   "license": "MIT",
