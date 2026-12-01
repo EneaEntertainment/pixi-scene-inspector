@@ -1,7 +1,12 @@
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from './chrome';
 
 import type { FieldStringKey } from '../properties/keys';
-import type { SelectField, SelectFieldSpec } from './types';
+import type { SelectField, SelectFieldSpec, SelectOption } from './types';
+
+function optionsSignature(options: Array<SelectOption>): string
+{
+    return options.map((option) => `${option.value}\0${option.label}`).join('\n');
+}
 
 export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldStringKey, value: string) => void): SelectField
 {
@@ -31,20 +36,40 @@ export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldSt
     emptyOption.value = '';
     emptyOption.textContent = '';
 
-    function rebuildOptions(current: string)
+    let busy = false;
+    let focused = false;
+    let current = '';
+    let lastSignature = '';
+
+    function resolveOptions(): Array<SelectOption>
     {
+        return typeof spec.options === 'function' ? spec.options() : spec.options;
+    }
+
+    function rebuildOptions(next: string)
+    {
+        const options = resolveOptions();
+        const signature = optionsSignature(options);
+
+        if (signature === lastSignature && select.value === next && current === next)
+        {
+            return;
+        }
+
+        lastSignature = signature;
+        current = next;
         select.replaceChildren();
 
         const showEmpty = spec.allowEmpty === true
-            || current === ''
-            || !spec.options.some((option) => option.value === current);
+            || next === ''
+            || !options.some((option) => option.value === next);
 
         if (showEmpty)
         {
             select.appendChild(emptyOption);
         }
 
-        for (const optionSpec of spec.options)
+        for (const optionSpec of options)
         {
             const option = document.createElement('option');
 
@@ -55,27 +80,34 @@ export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldSt
         }
 
         if (
-            current !== ''
-            && !spec.options.some((option) => option.value === current)
+            next !== ''
+            && !options.some((option) => option.value === next)
         )
         {
             const custom = document.createElement('option');
 
-            custom.value = current;
-            custom.textContent = current;
+            custom.value = next;
+            custom.textContent = next;
 
             select.appendChild(custom);
         }
 
-        select.value = current;
+        select.value = next;
     }
 
     rebuildOptions('');
     root.appendChild(label);
     root.appendChild(select);
 
-    let busy = false;
-    let current = '';
+    select.addEventListener('focus', () =>
+    {
+        focused = true;
+    });
+
+    select.addEventListener('blur', () =>
+    {
+        focused = false;
+    });
 
     select.addEventListener('change', () =>
     {
@@ -108,24 +140,15 @@ export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldSt
 
         setDisplay: (value) =>
         {
-            if (busy)
+            if (busy || focused)
             {
                 return;
             }
 
-            const next = typeof value === 'string' ? value : '';
-
-            if (next === current && select.value === next)
-            {
-                return;
-            }
-
-            current = next;
-
-            rebuildOptions(next);
+            rebuildOptions(typeof value === 'string' ? value : '');
         },
 
-        isBusy: () => busy,
+        isBusy: () => busy || focused,
 
         destroy: () =>
         {

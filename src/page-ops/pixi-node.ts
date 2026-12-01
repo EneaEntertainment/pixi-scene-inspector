@@ -62,6 +62,7 @@ export type PixiNode = {
     zIndex?: number;
     sortableChildren?: boolean;
     cullable?: boolean;
+    roundPixels?: boolean;
     eventMode?: string;
     hitVolume?: unknown;
     cursor?: string;

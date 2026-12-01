@@ -23,7 +23,7 @@ export type BooleanFieldSpec = {
 export type SelectFieldSpec = {
     key: FieldStringKey;
     label: string;
-    options: Array<SelectOption>;
+    options: Array<SelectOption> | (() => Array<SelectOption>);
     allowEmpty?: boolean;
 };
 

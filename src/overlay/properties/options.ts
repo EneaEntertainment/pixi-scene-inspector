@@ -1,4 +1,11 @@
+import { listInstalledBitmapFonts } from '../../page-ops/bitmap-fonts';
+
 import type { SelectOption } from '../fields';
+
+export function bitmapFontSelectOptions(): Array<SelectOption>
+{
+    return listInstalledBitmapFonts().map((name) => ({ value: name, label: name }));
+}
 
 export const EVENT_MODE_OPTIONS: Array<SelectOption> = [
     { value: 'none', label: 'None' },

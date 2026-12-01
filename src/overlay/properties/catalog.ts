@@ -7,6 +7,7 @@ import {
 } from './catalog-3d';
 import {
     ALIGN_OPTIONS,
+    bitmapFontSelectOptions,
     BLEND_MODE_OPTIONS,
     CURSOR_OPTIONS,
     EVENT_MODE_OPTIONS,
@@ -280,6 +281,7 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
             { kind: 'number', key: 'zIndex', label: 'zIndex', step: 1, dragAccel: 1 },
             { kind: 'boolean', key: 'sortableChildren', label: 'sortableChildren' },
             { kind: 'boolean', key: 'cullable', label: 'cullable' },
+            { kind: 'boolean', key: 'roundPixels', label: 'roundPixels' },
         ],
     },
     {
@@ -325,7 +327,12 @@ const TEXT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
         title  : 'Font',
         fields : [
             { kind: 'text', key: 'style.fontFamily', label: 'fontFamily' },
-            { kind: 'text', key: 'style.fontName', label: 'fontName' },
+            {
+                kind    : 'select',
+                key     : 'style.fontName',
+                label   : 'fontFamily',
+                options : bitmapFontSelectOptions,
+            },
             { kind: 'number', key: 'style.fontSize', label: 'fontSize', step: 1, dragAccel: 2 },
             {
                 kind    : 'select',

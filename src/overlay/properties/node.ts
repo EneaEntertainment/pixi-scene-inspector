@@ -956,6 +956,20 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
         ),
     );
 
+    booleans.push(
+        ...takeMaps(
+            allow,
+            directBoolean(
+                'roundPixels',
+                () => node.roundPixels,
+                (value) =>
+                {
+                    node.roundPixels = value;
+                },
+            ),
+        ),
+    );
+
     strings.push(...takeMaps(allow, blendModeMaps(node)));
 
     booleans.push(

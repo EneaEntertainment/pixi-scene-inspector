@@ -135,11 +135,24 @@ export function textMapsForNode(node: PixiNode | null | undefined): TextProperty
         });
     }
 
+    const typeName = typeNameOf(node, win);
+    const bitmapFontNode = typeName === 'BitmapText' || typeName === 'SplitBitmapText';
     const fontFamily = fontFamilyMap(style);
 
     if (fontFamily)
     {
-        strings.push(fontFamily);
+        if (bitmapFontNode)
+        {
+            strings.push({
+                key : 'style.fontName',
+                get : fontFamily.get,
+                set : fontFamily.set,
+            });
+        }
+        else
+        {
+            strings.push(fontFamily);
+        }
     }
 
     const fontSize = fontSizeMap(style);
