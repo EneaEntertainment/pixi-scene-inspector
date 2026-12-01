@@ -146,7 +146,13 @@ export function remapIdsByUid(ids: ReadonlySet<string>, prevTree: TreeNodeData, 
 
 export function isTreeChanged(prev: TreeNodeData, next: TreeNodeData): boolean
 {
-    if (prev.uid !== next.uid || prev.visible !== next.visible)
+    if (
+        prev.uid !== next.uid
+        || prev.visible !== next.visible
+        || prev.cullable !== next.cullable
+        || prev.renderable !== next.renderable
+        || prev.cachedAsTexture !== next.cachedAsTexture
+    )
     {
         return true;
     }
@@ -242,12 +248,15 @@ export function filterTreeByName(root: TreeNodeData, query: string): TreeNodeDat
         }
 
         return {
-            id          : node.id,
-            uid         : node.uid,
-            label       : node.label,
-            typeName    : node.typeName,
-            visible     : node.visible,
-            hideBlocked : node.hideBlocked,
+            id              : node.id,
+            uid             : node.uid,
+            label           : node.label,
+            typeName        : node.typeName,
+            visible         : node.visible,
+            cullable        : node.cullable,
+            renderable      : node.renderable,
+            cachedAsTexture : node.cachedAsTexture,
+            hideBlocked     : node.hideBlocked,
             children,
             filterMatch,
         };

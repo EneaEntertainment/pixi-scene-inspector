@@ -39,26 +39,32 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
         if (count > MAX_NODES || depth > MAX_DEPTH)
         {
             return {
-                id          : path.join('.'),
+                id              : path.join('.'),
                 uid,
-                label       : '',
-                typeName    : 'Object',
-                visible     : true,
-                hideBlocked : false,
-                children    : [],
+                label           : '',
+                typeName        : 'Object',
+                visible         : true,
+                cullable        : false,
+                renderable      : true,
+                cachedAsTexture : false,
+                hideBlocked     : false,
+                children        : [],
             };
         }
 
         const kids = childrenOf(node);
 
         return {
-            id          : path.join('.') || '0',
+            id              : path.join('.') || '0',
             uid,
-            label       : customLabelOf(node, useLabel, win),
-            typeName    : typeNameOf(node, win),
-            visible     : node.visible !== false,
-            hideBlocked : isHideBlocked(node),
-            children    : kids.map((child, i) =>
+            label           : customLabelOf(node, useLabel, win),
+            typeName        : typeNameOf(node, win),
+            visible         : node.visible !== false,
+            cullable        : node.cullable === true,
+            renderable      : node.renderable !== false,
+            cachedAsTexture : node.isCachedAsTexture === true || node.cacheAsBitmap === true,
+            hideBlocked     : isHideBlocked(node),
+            children        : kids.map((child, i) =>
                 walk(child, [...path, i], depth + 1, useLabel),
             ),
         };

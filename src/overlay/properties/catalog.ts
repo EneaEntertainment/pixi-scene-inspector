@@ -281,6 +281,7 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
             { kind: 'number', key: 'zIndex', label: 'zIndex', step: 1, dragAccel: 1 },
             { kind: 'boolean', key: 'sortableChildren', label: 'sortableChildren' },
             { kind: 'boolean', key: 'cullable', label: 'cullable' },
+            { kind: 'boolean', key: 'renderable', label: 'renderable' },
             { kind: 'boolean', key: 'roundPixels', label: 'roundPixels' },
         ],
     },

@@ -960,6 +960,20 @@ export function mapsForNode(node: PixiNode | null | undefined): NodePropertyMaps
         ...takeMaps(
             allow,
             directBoolean(
+                'renderable',
+                () => node.renderable,
+                (value) =>
+                {
+                    node.renderable = value;
+                },
+            ),
+        ),
+    );
+
+    booleans.push(
+        ...takeMaps(
+            allow,
+            directBoolean(
                 'roundPixels',
                 () => node.roundPixels,
                 (value) =>

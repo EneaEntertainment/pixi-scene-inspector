@@ -10,7 +10,11 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/ofhbddhfahkompjbgnodecgiikbnhdgi?logo=googlechrome&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/pixi-scene-inspector/ofhbddhfahkompjbgnodecgiikbnhdgi)
 [![npm](https://img.shields.io/npm/v/pixi-scene-inspector?logo=npm&label=npm)](https://www.npmjs.com/package/pixi-scene-inspector)
 
-Chrome extension (and optional in-page overlay) that detects a PixiJS app and visualizes its **scene tree**. Nodes are colored by display-object type; custom labels and invisible nodes are shown distinctly. The docked overlay also opens a **properties** inspector for the selected node. Also works with **[@pixi/3d](https://github.com/pixijs/3d)** scenes (typed 3D nodes, extra properties, raycast pick, transform gizmo).
+Chrome extension (and optional in-page overlay) that detects a PixiJS app and visualizes its **scene tree**. Nodes are colored by display-object type; custom labels and invisible nodes are shown distinctly. Tree nodes also show small corner dots when relevant: blue (`cacheAsBitmap` / `cacheAsTexture`), green (`cullable`), red (`renderable` off). The docked overlay also opens a **properties** inspector for the selected node. Also works with **[@pixi/3d](https://github.com/pixijs/3d)** scenes (typed 3D nodes, extra properties, raycast pick, transform gizmo).
+
+<p>
+  <img src="https://raw.githubusercontent.com/EneaEntertainment/pixi-scene-inspector/main/tree-indicators.jpg" alt="Tree node indicator dots" width="420" />
+</p>
 
 ## Setup
 

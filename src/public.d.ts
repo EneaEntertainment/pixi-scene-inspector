@@ -4,6 +4,9 @@ export type TreeNodeData = {
     label: string;
     typeName: string;
     visible: boolean;
+    cullable: boolean;
+    renderable: boolean;
+    cachedAsTexture: boolean;
     hideBlocked: boolean;
     children: Array<TreeNodeData>;
 };

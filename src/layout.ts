@@ -68,16 +68,19 @@ export function layoutTree(
       const x = left;
 
       const laid: LaidOutNode = {
-          id          : node.data.id,
-          label       : node.data.label,
-          typeName    : node.data.typeName,
-          visible     : node.data.visible,
-          filterMatch : node.data.filterMatch,
+          id              : node.data.id,
+          label           : node.data.label,
+          typeName        : node.data.typeName,
+          visible         : node.data.visible,
+          cullable        : node.data.cullable,
+          renderable      : node.data.renderable,
+          cachedAsTexture : node.data.cachedAsTexture,
+          filterMatch     : node.data.filterMatch,
           x,
           y,
-          width       : node.width,
-          height      : node.height,
-          children    : [],
+          width           : node.width,
+          height          : node.height,
+          children        : [],
       };
 
       const parentCx = Math.round(x + (node.width / 2));
