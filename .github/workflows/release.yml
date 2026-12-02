@@ -13,7 +13,7 @@ on:
       #   type: boolean
       #   default: true
       stage:
-        description: all builds the release, merges it to main, then tags and publishes. github or npm continues a version that already has a tag.
+        description: all builds the release, merges it to main, tags and publishes, then back-merges main into dev. github or npm continues a version that already has a tag.
         required: true
         type: choice
         options:
@@ -387,3 +387,40 @@ jobs:
   #         PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
   #         ZIP_NAME: ${{ needs.prepare.outputs.zip_name }}
   #       run: npx --yes chrome-webstore-upload-cli@4.0.2 --source "$ZIP_NAME"
+
+  back-merge:
+    needs:
+      - prepare
+      - github-release
+      - npm
+    if: |
+      always() &&
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
+      (needs.github-release.result == 'success' || needs.github-release.result == 'skipped') &&
+      (needs.npm.result == 'success' || needs.npm.result == 'skipped') &&
+      !(needs.github-release.result == 'skipped' && needs.npm.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Merge main into dev
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "dev already contains main; nothing to merge"
+            exit 0
+          fi
+          git merge origin/main -m "Merge branch 'main' into dev after v${VERSION}"
+          git push origin HEAD:dev
+          echo "Back-merged main into dev after v${VERSION}"
