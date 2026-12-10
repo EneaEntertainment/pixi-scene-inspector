@@ -1,6 +1,5 @@
 import { resolveMaskObject } from './mask-object';
-
-import type { PageGlobals, PixiNode } from './pixi-node';
+import { hasAncestor, type PageGlobals, type PixiNode } from './pixi-node';
 
 export type MatrixLike = {
     a: number;
@@ -21,6 +20,49 @@ export type LocalBounds = {
 export function asFiniteNumber(value: unknown): number | null
 {
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+export function finiteNumber(value: unknown): number | undefined
+{
+    const number = asFiniteNumber(value);
+
+    return number === null ? undefined : number;
+}
+
+export function readFlatPoints(value: unknown): Array<number> | undefined
+{
+    if (!Array.isArray(value) || value.length < 2)
+    {
+        return undefined;
+    }
+
+    if (value.every((entry) => typeof entry === 'number' && Number.isFinite(entry)))
+    {
+        return value.length % 2 === 0 ? value.slice() : undefined;
+    }
+
+    const flat: Array<number> = [];
+
+    for (const entry of value)
+    {
+        if (entry === undefined || entry === null || typeof entry !== 'object')
+        {
+            return undefined;
+        }
+
+        const point = entry as { x?: unknown; y?: unknown };
+        const x = finiteNumber(point.x);
+        const y = finiteNumber(point.y);
+
+        if (x === undefined || y === undefined)
+        {
+            return undefined;
+        }
+
+        flat.push(x, y);
+    }
+
+    return flat.length >= 2 ? flat : undefined;
 }
 
 function parseLocalBounds(bounds: Record<string, unknown> | null | undefined): LocalBounds | null
@@ -62,23 +104,6 @@ function parseLocalBounds(bounds: Record<string, unknown> | null | undefined): L
     };
 }
 
-function isUnderAncestor(ancestor: PixiNode, node: PixiNode): boolean
-{
-    let cur: PixiNode | null | undefined = node.parent;
-
-    while (cur)
-    {
-        if (cur === ancestor)
-        {
-            return true;
-        }
-
-        cur = cur.parent;
-    }
-
-    return false;
-}
-
 export function readLocalBounds(node: PixiNode): LocalBounds | null
 {
     if (typeof node.getLocalBounds !== 'function')
@@ -118,7 +143,7 @@ export function readLocalBoundsForHighlight(node: PixiNode): LocalBounds | null
 {
     const maskObject = resolveMaskObject(node);
 
-    if (!maskObject || isUnderAncestor(node, maskObject))
+    if (!maskObject || hasAncestor(maskObject, node, false))
     {
         return readLocalBounds(node);
     }

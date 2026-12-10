@@ -1,3 +1,5 @@
+import { getAnimationSelection, setAnimationSelection } from './animation-selection';
+
 import type { PixiNode } from './pixi-node';
 
 type SpineNamedRef = {
@@ -230,33 +232,12 @@ export function spineAnimationNames(node: PixiNode): Array<string>
 
 export function spineSetAnimationSelection(node: PixiNode, name: string, loop: boolean)
 {
-    if (name === '')
-    {
-        selectionByNode.delete(node);
-
-        return;
-    }
-
-    selectionByNode.set(node, { name, loop });
+    setAnimationSelection(selectionByNode, node, name, loop);
 }
 
 export function spineAnimationSelection(node: PixiNode): SpineAnimationSelection | undefined
 {
-    const selection = selectionByNode.get(node);
-
-    if (!selection)
-    {
-        return undefined;
-    }
-
-    const names = spineAnimationNames(node);
-
-    if (!names.includes(selection.name))
-    {
-        return undefined;
-    }
-
-    return selection;
+    return getAnimationSelection(selectionByNode, node, spineAnimationNames(node));
 }
 
 export function spineSkinNames(node: PixiNode): Array<string>

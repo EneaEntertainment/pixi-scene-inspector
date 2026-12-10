@@ -7,7 +7,7 @@ import {
 } from '../../page-ops/texture';
 import { createNumberField } from '../fields';
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
-import { createSection } from '../fields/section';
+import { createSection, guardSectionSync } from '../fields/section';
 import { BUTTON_BG } from './constants';
 import { openTexturePickerDialog } from './texture-picker';
 
@@ -395,14 +395,10 @@ export function createTextureSection(
 
         sync: (node, multi) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node, multi);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>

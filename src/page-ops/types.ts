@@ -1,29 +1,29 @@
 import { KNOWN_NODE_TYPE_NAMES, matchKnownTypeName, NODE_TYPE_INSTANCEOF_ORDER } from '../node-type-config';
 import { isScene3D } from './node-3d';
-import { ctorName, type PageGlobals, type PixiNode } from './pixi-node';
+import { ctorName, type PageGlobals, type PixiNode, walkConstructorNames } from './pixi-node';
 import { isSpineLike } from './spine';
 
 const KNOWN = new Set(KNOWN_NODE_TYPE_NAMES);
 
 function typeNameFromPrototype(node: PixiNode): string
 {
-    let proto = Object.getPrototypeOf(node) as object | null;
+    let found = '';
 
-    while (proto && proto !== Object.prototype)
+    walkConstructorNames(node, (raw) =>
     {
-        const raw = (proto as { constructor?: { name?: string } }).constructor
-            ?.name;
-        const name = matchKnownTypeName(raw ?? '', KNOWN);
+        const name = matchKnownTypeName(raw, KNOWN);
 
-        if (name)
+        if (name === '')
         {
-            return name;
+            return false;
         }
 
-        proto = Object.getPrototypeOf(proto) as object | null;
-    }
+        found = name;
 
-    return '';
+        return true;
+    });
+
+    return found;
 }
 
 function typeNameFromPixiGlobal(node: PixiNode, win: PageGlobals): string

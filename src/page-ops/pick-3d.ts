@@ -120,17 +120,25 @@ function enableInspectorPicking(nodes: Array<PixiNode>): Array<ModeRestore>
     return restored;
 }
 
-function restoreEventModes(restored: Array<ModeRestore>)
+function restoreReversed<T>(entries: Array<T>, apply: (entry: T) => void)
 {
-    for (let i = restored.length - 1; i >= 0; i -= 1)
+    for (let i = entries.length - 1; i >= 0; i -= 1)
     {
-        const entry = restored[i];
+        const entry = entries[i];
 
-        if (entry)
+        if (entry !== undefined)
         {
-            setEventMode(entry.node, entry.mode);
+            apply(entry);
         }
     }
+}
+
+function restoreEventModes(restored: Array<ModeRestore>)
+{
+    restoreReversed(restored, (entry) =>
+    {
+        setEventMode(entry.node, entry.mode);
+    });
 }
 
 function readWorldVisible(node: PixiNode): number | null
@@ -162,15 +170,10 @@ function revealHiddenForPick(nodes: Array<PixiNode>): Array<WorldVisibleRestore>
 
 function restoreWorldVisible(restored: Array<WorldVisibleRestore>)
 {
-    for (let i = restored.length - 1; i >= 0; i -= 1)
+    restoreReversed(restored, (entry) =>
     {
-        const entry = restored[i];
-
-        if (entry)
-        {
-            (entry.node as PixiNode & { _worldVisible: number; })._worldVisible = entry.value;
-        }
-    }
+        (entry.node as PixiNode & { _worldVisible: number; })._worldVisible = entry.value;
+    });
 }
 
 export function pick3DNodesAt(view: View3DNode, point: IPoint, includeHidden: boolean): Array<PixiNode>

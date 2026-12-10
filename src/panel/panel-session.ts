@@ -1,5 +1,5 @@
 import { canEditVisibleState } from '../page-ops/visibility';
-import { findTreeNode, isAncestorId, parentIdOf, remapIdsByUid } from '../tree-ops';
+import { findTreeNode, isAncestorId, parentIdOf } from '../tree-ops';
 
 import type { TreeNodeData } from '../types';
 
@@ -57,26 +57,6 @@ export function canToggleTreeNodeVisible(node: Pick<TreeNodeData, 'visible' | 'h
 export function seedExpandedRoot(rootId: string): Set<string>
 {
     return new Set([rootId]);
-}
-
-export function expandedIdsAfterMove(
-    expandedIds: Set<string>,
-    prevTree: TreeNodeData,
-    nextTree: TreeNodeData,
-    movedId: string,
-): Set<string>
-{
-    const nextExpanded = remapIdsByUid(expandedIds, prevTree, nextTree);
-    const newParentId = parentIdOf(movedId);
-
-    if (newParentId)
-    {
-        nextExpanded.add(newParentId);
-    }
-
-    nextExpanded.add(nextTree.id);
-
-    return nextExpanded;
 }
 
 export function ensureMovedParentExpanded(expandedIds: Set<string>, nextTree: TreeNodeData, movedId: string): Set<string>

@@ -1,7 +1,7 @@
 import { isAimable3D, nodeLookAt } from '../../page-ops/props-3d';
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
 import { formatNumber } from '../fields/number';
-import { createSection } from '../fields/section';
+import { createSection, guardSectionSync } from '../fields/section';
 import { BUTTON_BG } from './constants';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
@@ -192,14 +192,10 @@ export function createAim3DSection(): Aim3DSection
 
         sync: (node) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>

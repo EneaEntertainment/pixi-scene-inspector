@@ -1,22 +1,5 @@
-import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
+import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from '../fields/chrome';
 import { BUTTON_BG, LOOP_BG } from './constants';
-
-export const ANIMATION_SELECT_STYLE: Record<string, string> = {
-    flex         : FIELD_CONTROL_FLEX,
-    minWidth     : '0',
-    height       : '22px',
-    margin       : '0',
-    padding      : '0 4px',
-    border       : '0',
-    borderRadius : '3px',
-    outline      : 'none',
-    background   : '#2a2a2a',
-    color        : '#e5e5e5',
-    font         : 'inherit',
-    fontSize     : '12px',
-    boxSizing    : 'border-box',
-    cursor       : 'pointer',
-};
 
 function iconSvg(body: string): string
 {
@@ -204,19 +187,10 @@ export function createAnimationTransport(): AnimationTransport
     const select = document.createElement('select');
     const buttons = createAnimationControls();
 
-    Object.assign(select.style, ANIMATION_SELECT_STYLE);
+    Object.assign(select.style, SELECT_CONTROL_STYLE);
+
+    blurSelectOnEscape(select);
     select.setAttribute('aria-label', 'animation');
-
-    select.addEventListener('keydown', (event) =>
-    {
-        if (event.key !== 'Escape')
-        {
-            return;
-        }
-
-        event.preventDefault();
-        select.blur();
-    });
 
     row.append(label, select);
 

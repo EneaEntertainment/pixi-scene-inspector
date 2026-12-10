@@ -10,7 +10,7 @@ import {
     isAnimatedSpriteLike,
 } from '../../page-ops/animated-sprite';
 import { createNumberField } from '../fields';
-import { createSection } from '../fields/section';
+import { createSection, guardSectionSync } from '../fields/section';
 import { createAnimationControls } from './animation-chrome';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
@@ -199,14 +199,10 @@ export function createAnimatedSpriteSection(onExportClick: () => void): Animated
 
         sync: (node) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>
