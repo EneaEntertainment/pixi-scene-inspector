@@ -168,3 +168,15 @@ export function createSection(title: string, initiallyExpanded: boolean, onExpor
         },
     };
 }
+
+export function guardSectionSync(hide: () => void, sync: () => void)
+{
+    try
+    {
+        sync();
+    }
+    catch
+    {
+        hide();
+    }
+}

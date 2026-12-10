@@ -14,10 +14,9 @@ import {
     spineStop,
 } from '../../page-ops/spine';
 import { typeNameOf } from '../../page-ops/types';
-import { createFieldLabel, createFieldRoot } from '../fields/chrome';
-import { createSection } from '../fields/section';
+import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from '../fields/chrome';
+import { createSection, guardSectionSync } from '../fields/section';
 import {
-    ANIMATION_SELECT_STYLE,
     createAnimationTransport,
     fillSelectOptions,
 } from './animation-chrome';
@@ -39,22 +38,12 @@ export function createSpineSection(onExportClick: () => void): SpineSection
     const skinLabel = createFieldLabel('skin');
     const skinSelect = document.createElement('select');
 
-    Object.assign(skinSelect.style, ANIMATION_SELECT_STYLE);
+    Object.assign(skinSelect.style, SELECT_CONTROL_STYLE);
+    blurSelectOnEscape(skinSelect);
 
     skinRow.style.display = 'none';
 
     skinSelect.setAttribute('aria-label', 'skin');
-
-    skinSelect.addEventListener('keydown', (event) =>
-    {
-        if (event.key !== 'Escape')
-        {
-            return;
-        }
-
-        event.preventDefault();
-        skinSelect.blur();
-    });
 
     skinRow.append(skinLabel, skinSelect);
 
@@ -346,14 +335,10 @@ export function createSpineSection(onExportClick: () => void): SpineSection
 
         sync: (node) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>

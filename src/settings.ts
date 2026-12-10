@@ -283,7 +283,39 @@ function colorsFromInputs(): HighlightColorSettings
     };
 }
 
-let colorSaveTimer = 0;
+function debouncedCommit(commit: () => void)
+{
+    let timer = 0;
+
+    function queue()
+    {
+        if (timer !== 0)
+        {
+            window.clearTimeout(timer);
+        }
+
+        timer = window.setTimeout(() =>
+        {
+            timer = 0;
+
+            commit();
+        }, 150);
+    }
+
+    function flush()
+    {
+        if (timer !== 0)
+        {
+            window.clearTimeout(timer);
+
+            timer = 0;
+        }
+
+        commit();
+    }
+
+    return { queue, flush };
+}
 
 function commitColors()
 {
@@ -293,39 +325,14 @@ function commitColors()
     });
 }
 
-function queueColorSave()
-{
-    if (colorSaveTimer !== 0)
-    {
-        window.clearTimeout(colorSaveTimer);
-    }
+const colorSave = debouncedCommit(commitColors);
 
-    colorSaveTimer = window.setTimeout(() =>
-    {
-        colorSaveTimer = 0;
-
-        commitColors();
-    }, 150);
-}
-
-function flushColorSave()
-{
-    if (colorSaveTimer !== 0)
-    {
-        window.clearTimeout(colorSaveTimer);
-
-        colorSaveTimer = 0;
-    }
-
-    commitColors();
-}
-
-highlightFillInput.addEventListener('input', queueColorSave);
-highlightStrokeInput.addEventListener('input', queueColorSave);
-highlightFillInput.addEventListener('change', flushColorSave);
-highlightStrokeInput.addEventListener('change', flushColorSave);
-highlightFillAlphaInput.addEventListener('change', flushColorSave);
-highlightFillDragAlphaInput.addEventListener('change', flushColorSave);
+highlightFillInput.addEventListener('input', colorSave.queue);
+highlightStrokeInput.addEventListener('input', colorSave.queue);
+highlightFillInput.addEventListener('change', colorSave.flush);
+highlightStrokeInput.addEventListener('change', colorSave.flush);
+highlightFillAlphaInput.addEventListener('change', colorSave.flush);
+highlightFillDragAlphaInput.addEventListener('change', colorSave.flush);
 
 liveRefreshInput.addEventListener('input', () =>
 {
@@ -362,8 +369,6 @@ function hitAreaFromInputs(): HitAreaSettings
     };
 }
 
-let hitAreaSaveTimer = 0;
-
 function commitHitArea()
 {
     void saveHitArea(hitAreaFromInputs()).catch(() =>
@@ -372,36 +377,11 @@ function commitHitArea()
     });
 }
 
-function queueHitAreaSave()
-{
-    if (hitAreaSaveTimer !== 0)
-    {
-        window.clearTimeout(hitAreaSaveTimer);
-    }
-
-    hitAreaSaveTimer = window.setTimeout(() =>
-    {
-        hitAreaSaveTimer = 0;
-
-        commitHitArea();
-    }, 150);
-}
-
-function flushHitAreaSave()
-{
-    if (hitAreaSaveTimer !== 0)
-    {
-        window.clearTimeout(hitAreaSaveTimer);
-
-        hitAreaSaveTimer = 0;
-    }
-
-    commitHitArea();
-}
+const hitAreaSave = debouncedCommit(commitHitArea);
 
 hitAreaEnabledInput.addEventListener('change', commitHitArea);
-hitAreaStrokeInput.addEventListener('input', queueHitAreaSave);
-hitAreaStrokeInput.addEventListener('change', flushHitAreaSave);
+hitAreaStrokeInput.addEventListener('input', hitAreaSave.queue);
+hitAreaStrokeInput.addEventListener('change', hitAreaSave.flush);
 
 resetHitAreaButton.addEventListener('click', () =>
 {
@@ -421,8 +401,6 @@ function maskOutlineFromInputs(): MaskOutlineSettings
     };
 }
 
-let maskOutlineSaveTimer = 0;
-
 function commitMaskOutline()
 {
     void saveMaskOutline(maskOutlineFromInputs()).catch(() =>
@@ -431,36 +409,11 @@ function commitMaskOutline()
     });
 }
 
-function queueMaskOutlineSave()
-{
-    if (maskOutlineSaveTimer !== 0)
-    {
-        window.clearTimeout(maskOutlineSaveTimer);
-    }
-
-    maskOutlineSaveTimer = window.setTimeout(() =>
-    {
-        maskOutlineSaveTimer = 0;
-
-        commitMaskOutline();
-    }, 150);
-}
-
-function flushMaskOutlineSave()
-{
-    if (maskOutlineSaveTimer !== 0)
-    {
-        window.clearTimeout(maskOutlineSaveTimer);
-
-        maskOutlineSaveTimer = 0;
-    }
-
-    commitMaskOutline();
-}
+const maskOutlineSave = debouncedCommit(commitMaskOutline);
 
 maskOutlineEnabledInput.addEventListener('change', commitMaskOutline);
-maskOutlineStrokeInput.addEventListener('input', queueMaskOutlineSave);
-maskOutlineStrokeInput.addEventListener('change', flushMaskOutlineSave);
+maskOutlineStrokeInput.addEventListener('input', maskOutlineSave.queue);
+maskOutlineStrokeInput.addEventListener('change', maskOutlineSave.flush);
 
 resetMaskOutlineButton.addEventListener('click', () =>
 {

@@ -1,6 +1,6 @@
 import { readCamera3D, setAsViewCamera, viewCameraStatus } from '../../page-ops/props-3d';
 import { typeNameOf } from '../../page-ops/types';
-import { createSection } from '../fields/section';
+import { createSection, guardSectionSync } from '../fields/section';
 import { BUTTON_BG } from './constants';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
@@ -144,14 +144,10 @@ export function createCameraViewSection(options: CreateCameraViewSectionOptions 
 
         sync: (node) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>

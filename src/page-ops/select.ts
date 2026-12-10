@@ -4,13 +4,18 @@ import { clearSelectionIds, setSelectionIds } from './selection-ids';
 
 import type { PageGlobals } from './pixi-node';
 
+function clearPageSelection(win: PageGlobals)
+{
+    win.$pixi = undefined;
+
+    clearSelectionIds();
+}
+
 export function selectNodes(pathIds: Array<string>, win: PageGlobals = globalThis as PageGlobals): boolean
 {
     if (pathIds.length === 0)
     {
-        win.$pixi = undefined;
-
-        clearSelectionIds();
+        clearPageSelection(win);
 
         return true;
     }
@@ -32,9 +37,7 @@ export function selectNodes(pathIds: Array<string>, win: PageGlobals = globalThi
 
     if (resolved.length === 0)
     {
-        win.$pixi = undefined;
-
-        clearSelectionIds();
+        clearPageSelection(win);
 
         return false;
     }
@@ -44,9 +47,7 @@ export function selectNodes(pathIds: Array<string>, win: PageGlobals = globalThi
 
     if (!primary)
     {
-        win.$pixi = undefined;
-
-        clearSelectionIds();
+        clearPageSelection(win);
 
         return false;
     }

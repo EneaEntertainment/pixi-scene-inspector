@@ -248,3 +248,37 @@ export function ctorName(node: PixiNode): string
 
     return ctor?.name ?? '';
 }
+
+export function walkConstructorNames(node: object, visit: (name: string) => boolean)
+{
+    let proto = Object.getPrototypeOf(node) as object | null;
+
+    while (proto !== undefined && proto !== null && proto !== Object.prototype)
+    {
+        const name = (proto as { constructor?: { name?: string } }).constructor?.name;
+
+        if (typeof name === 'string' && name !== '' && visit(name))
+        {
+            return;
+        }
+
+        proto = Object.getPrototypeOf(proto) as object | null;
+    }
+}
+
+export function hasAncestor(node: PixiNode, ancestor: PixiNode, includeSelf: boolean): boolean
+{
+    let cur: PixiNode | null | undefined = includeSelf ? node : node.parent;
+
+    while (cur !== undefined && cur !== null)
+    {
+        if (cur === ancestor)
+        {
+            return true;
+        }
+
+        cur = cur.parent;
+    }
+
+    return false;
+}

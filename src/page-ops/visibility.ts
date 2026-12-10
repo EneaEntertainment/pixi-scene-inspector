@@ -1,27 +1,27 @@
 import { isHideBlockedTypeName } from '../node-type-config';
 import { isScene3D } from './node-3d';
-import { ctorName, type PageGlobals, type PixiNode } from './pixi-node';
+import { ctorName, hasAncestor, type PageGlobals, type PixiNode, walkConstructorNames } from './pixi-node';
 import { resolveByPath } from './root';
 
 function typeNameBlocked(node: PixiNode): boolean
 {
-    let proto = Object.getPrototypeOf(node) as object | null;
+    let blocked = false;
 
-    while (proto && proto !== Object.prototype)
+    walkConstructorNames(node, (raw) =>
     {
-        const raw = (proto as { constructor?: { name?: string } }).constructor?.name ?? '';
+        blocked = isHideBlockedTypeName(raw);
 
-        if (raw && isHideBlockedTypeName(raw))
-        {
-            return true;
-        }
+        return blocked;
+    });
 
-        proto = Object.getPrototypeOf(proto) as object | null;
+    if (blocked)
+    {
+        return true;
     }
 
     const ctor = ctorName(node);
 
-    return Boolean(ctor && isHideBlockedTypeName(ctor));
+    return ctor !== '' && isHideBlockedTypeName(ctor);
 }
 
 export function isHideBlocked(node: PixiNode): boolean
@@ -38,19 +38,9 @@ export function isHideBlocked(node: PixiNode): boolean
 
     const view = node._view3d;
 
-    if (view?.camera)
+    if (view?.camera && hasAncestor(view.camera, node, true))
     {
-        let cur: PixiNode | null | undefined = view.camera;
-
-        while (cur)
-        {
-            if (cur === node)
-            {
-                return true;
-            }
-
-            cur = cur.parent;
-        }
+        return true;
     }
 
     return false;

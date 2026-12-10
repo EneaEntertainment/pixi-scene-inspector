@@ -11,7 +11,7 @@ import {
     model3dStop,
     resolveModel3DPlayerHost,
 } from '../../page-ops/model-3d';
-import { createSection } from '../fields/section';
+import { createSection, guardSectionSync } from '../fields/section';
 import {
     createAnimationTransport,
     fillSelectOptions,
@@ -256,14 +256,10 @@ export function createModel3DSection(onExportClick: () => void): Model3DSection
 
         sync: (node) =>
         {
-            try
+            guardSectionSync(hide, () =>
             {
                 syncNode(node);
-            }
-            catch
-            {
-                hide();
-            }
+            });
         },
 
         destroy: () =>

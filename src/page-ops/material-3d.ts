@@ -313,123 +313,69 @@ export function materialKind(material: Material3DLike): MaterialKind
     return 'other';
 }
 
+function readTypedGroup<T extends object>(
+    value: T | null | undefined,
+    accepts: (record: T) => boolean,
+): T | null
+{
+    if (value === undefined || value === null || typeof value !== 'object')
+    {
+        return null;
+    }
+
+    if (!accepts(value))
+    {
+        return null;
+    }
+
+    return value;
+}
+
 export function readEmissive(material: Material3DLike): EmissiveLike | null
 {
-    const emissive = material.emissive;
-
-    if (!emissive || typeof emissive !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof emissive.strength !== 'number')
-    {
-        return null;
-    }
-
-    return emissive;
+    return readTypedGroup(material.emissive, (record) => typeof record.strength === 'number');
 }
 
 export function readSpecularGroup(material: Material3DLike): SpecularGroupLike | null
 {
-    const specular = material.specular;
-
-    if (!specular || typeof specular !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof specular.factor !== 'number')
-    {
-        return null;
-    }
-
-    return specular;
+    return readTypedGroup(material.specular, (record) => typeof record.factor === 'number');
 }
 
 export function readClearcoat(material: Material3DLike): ClearcoatLike | null
 {
-    const clearcoat = material.clearcoat;
-
-    if (!clearcoat || typeof clearcoat !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof clearcoat.factor !== 'number' || typeof clearcoat.roughness !== 'number')
-    {
-        return null;
-    }
-
-    return clearcoat;
+    return readTypedGroup(
+        material.clearcoat,
+        (record) => typeof record.factor === 'number' && typeof record.roughness === 'number',
+    );
 }
 
 export function readSheen(material: Material3DLike): SheenLike | null
 {
-    const sheen = material.sheen;
-
-    if (!sheen || typeof sheen !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof sheen.roughness !== 'number')
-    {
-        return null;
-    }
-
-    return sheen;
+    return readTypedGroup(material.sheen, (record) => typeof record.roughness === 'number');
 }
 
 export function readTransmission(material: Material3DLike): TransmissionLike | null
 {
-    const transmission = material.transmission;
-
-    if (!transmission || typeof transmission !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof transmission.factor !== 'number' || typeof transmission.thickness !== 'number')
-    {
-        return null;
-    }
-
-    return transmission;
+    return readTypedGroup(
+        material.transmission,
+        (record) => typeof record.factor === 'number' && typeof record.thickness === 'number',
+    );
 }
 
 export function readIridescence(material: Material3DLike): IridescenceLike | null
 {
-    const iridescence = material.iridescence;
-
-    if (!iridescence || typeof iridescence !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof iridescence.factor !== 'number' || typeof iridescence.ior !== 'number')
-    {
-        return null;
-    }
-
-    return iridescence;
+    return readTypedGroup(
+        material.iridescence,
+        (record) => typeof record.factor === 'number' && typeof record.ior === 'number',
+    );
 }
 
 export function readAnisotropy(material: Material3DLike): AnisotropyLike | null
 {
-    const anisotropy = material.anisotropy;
-
-    if (!anisotropy || typeof anisotropy !== 'object')
-    {
-        return null;
-    }
-
-    if (typeof anisotropy.strength !== 'number' || typeof anisotropy.rotation !== 'number')
-    {
-        return null;
-    }
-
-    return anisotropy;
+    return readTypedGroup(
+        material.anisotropy,
+        (record) => typeof record.strength === 'number' && typeof record.rotation === 'number',
+    );
 }
 
 export function materialSupportsUvTransform(material: Material3DLike): boolean

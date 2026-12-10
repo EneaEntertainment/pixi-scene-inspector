@@ -1,4 +1,4 @@
-import { readMaskObjectLocalBounds } from './geometry';
+import { finiteNumber as asFiniteNumber, readFlatPoints, readMaskObjectLocalBounds } from './geometry';
 
 import type { PixiNode } from './pixi-node';
 
@@ -75,49 +75,9 @@ type ShapePrimitiveEntry = {
     transform?: { isIdentity?: () => boolean } | null;
 };
 
-function asFiniteNumber(value: unknown): number | undefined
-{
-    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
 function formatNumber(value: number): string
 {
     return Number.isInteger(value) ? String(value) : String(parseFloat(value.toFixed(3)));
-}
-
-function readFlatPoints(value: unknown): Array<number> | undefined
-{
-    if (!Array.isArray(value) || value.length < 2)
-    {
-        return undefined;
-    }
-
-    if (value.every((entry) => typeof entry === 'number' && Number.isFinite(entry)))
-    {
-        return value.length % 2 === 0 ? value.slice() : undefined;
-    }
-
-    const flat: Array<number> = [];
-
-    for (const entry of value)
-    {
-        if (!entry || typeof entry !== 'object')
-        {
-            return undefined;
-        }
-
-        const x = asFiniteNumber((entry as { x?: unknown }).x);
-        const y = asFiniteNumber((entry as { y?: unknown }).y);
-
-        if (x === undefined || y === undefined)
-        {
-            return undefined;
-        }
-
-        flat.push(x, y);
-    }
-
-    return flat.length >= 2 ? flat : undefined;
 }
 
 function matrixIsIdentity(matrix: unknown): boolean

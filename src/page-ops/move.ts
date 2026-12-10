@@ -1,3 +1,4 @@
+import { hasAncestor, type PageGlobals, type PixiNode } from './pixi-node';
 import {
     bitmapPageMeshInsertOffset,
     childrenOf,
@@ -8,25 +9,6 @@ import {
 } from './root';
 import { setSelectionIds } from './selection-ids';
 
-import type { PageGlobals, PixiNode } from './pixi-node';
-
-function isDescendant(ancestor: PixiNode, node: PixiNode): boolean
-{
-    let cur: PixiNode | null | undefined = node;
-
-    while (cur)
-    {
-        if (cur === ancestor)
-        {
-            return true;
-        }
-
-        cur = cur.parent;
-    }
-
-    return false;
-}
-
 function canMoveChild(child: PixiNode, parent: PixiNode, win: PageGlobals): boolean
 {
     if (child === parent)
@@ -34,7 +16,7 @@ function canMoveChild(child: PixiNode, parent: PixiNode, win: PageGlobals): bool
         return false;
     }
 
-    if (isDescendant(child, parent))
+    if (hasAncestor(parent, child, true))
     {
         return false;
     }

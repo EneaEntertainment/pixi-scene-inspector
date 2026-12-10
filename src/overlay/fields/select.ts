@@ -1,4 +1,4 @@
-import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from './chrome';
+import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from './chrome';
 
 import type { FieldStringKey } from '../properties/keys';
 import type { SelectField, SelectFieldSpec, SelectOption } from './types';
@@ -14,22 +14,9 @@ export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldSt
     const label = createFieldLabel(spec.label);
     const select = document.createElement('select');
 
-    Object.assign(select.style, {
-        flex         : FIELD_CONTROL_FLEX,
-        minWidth     : '0',
-        height       : '22px',
-        margin       : '0',
-        padding      : '0 4px',
-        border       : '0',
-        borderRadius : '3px',
-        outline      : 'none',
-        background   : '#2a2a2a',
-        color        : '#e5e5e5',
-        font         : 'inherit',
-        fontSize     : '12px',
-        boxSizing    : 'border-box',
-        cursor       : 'pointer',
-    });
+    Object.assign(select.style, SELECT_CONTROL_STYLE);
+
+    blurSelectOnEscape(select);
 
     const emptyOption = document.createElement('option');
 
@@ -121,17 +108,6 @@ export function createSelectField(spec: SelectFieldSpec, onCommit: (key: FieldSt
         {
             busy = false;
         });
-    });
-
-    select.addEventListener('keydown', (event) =>
-    {
-        if (event.key !== 'Escape')
-        {
-            return;
-        }
-
-        event.preventDefault();
-        select.blur();
     });
 
     return {

@@ -1,3 +1,5 @@
+import { getAnimationSelection, setAnimationSelection } from './animation-selection';
+
 import type { PixiNode } from './pixi-node';
 
 type AnimationStateLike = {
@@ -197,33 +199,12 @@ function ensurePlayback(node: PixiNode): Playback | null
 
 export function model3dSetAnimationSelection(node: PixiNode, name: string, loop: boolean)
 {
-    if (name === '')
-    {
-        selectionByNode.delete(node);
-
-        return;
-    }
-
-    selectionByNode.set(node, { name, loop });
+    setAnimationSelection(selectionByNode, node, name, loop);
 }
 
 export function model3dAnimationSelection(node: PixiNode): Model3DAnimationSelection | undefined
 {
-    const selection = selectionByNode.get(node);
-
-    if (!selection)
-    {
-        return undefined;
-    }
-
-    const names = model3dAnimationNames(node);
-
-    if (!names.includes(selection.name))
-    {
-        return undefined;
-    }
-
-    return selection;
+    return getAnimationSelection(selectionByNode, node, model3dAnimationNames(node));
 }
 
 export function model3dAnimationNames(node: PixiNode): Array<string>
