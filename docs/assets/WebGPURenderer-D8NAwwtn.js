@@ -1,9 +1,8 @@
-import { bh as getTextureBatchBindGroup, a as State, E as ExtensionType, O as GCManagedHash, bi as fastCopy, D as DOMAdapter, w as warn, bj as WGSL_ALIGN_SIZE_DATA, bk as createUboElementsWGSL, B as Buffer, q as BufferUsage, a5 as BufferResource, a7 as BindGroup, p as STENCIL_MODES, bl as createIdFromString, ax as ShaderOverrides, f as TextureSource, aZ as CLEAR, a1 as CanvasSource, ba as isIntegerFormat, R as Rectangle, aX as UniformGroup, l as extensions, M as Matrix, bm as compileHighShaderGpuProgram, bn as colorBit, bo as roundPixelsBit, bp as generateTextureBatchBit, S as Shader, T as Texture, a2 as AbstractRenderer, a3 as RendererType } from "./index-DiNQ12tX.js";
-import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeRects, l as localUniformBitGroup2, a as localUniformBit, t as textureBit } from "./getTexelRangeRects-Cp0HxH1N.js";
-import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-Cl8gObSh.js";
-import { C as CanvasPool } from "./CanvasPool-DbSzmKgE.js";
-import "./RenderTexture-Chr_PZNq.js";
-import "./Filter-D8xuS0PQ.js";
+import { be as getTextureBatchBindGroup, a as State, E as ExtensionType, bf as GCManagedHash, bg as fastCopy, D as DOMAdapter, w as warn, B as Buffer, e as BufferUsage, aZ as BufferResource, X as BindGroup, d as STENCIL_MODES, bh as createIdFromString, a$ as ShaderOverrides, c as TextureSource, at as CLEAR, A as CanvasSource, aK as isIntegerFormat, Z as UniformGroup, aT as CanvasPool, k as extensions, bi as AbstractGpuGraphicsAdaptor, M as Matrix, bj as compileHighShaderGpuProgram, bk as colorBit, bl as localUniformBitGroup2, bm as roundPixelsBit, bn as generateTextureBatchBit, S as Shader, bo as localUniformBit, T as Texture, H as AbstractRenderer, R as RendererType } from "./index-Xs5M5-Gg.js";
+import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, t as textureBit } from "./getTexelRangeBoxes-DatY2IEs.js";
+import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-ChS8uGRA.js";
+import "./Filter-B-JLcuOi.js";
+import "./RenderTexture-XZYGPcH-.js";
 const tempState = State.for2d();
 class GpuBatchAdaptor {
   start(batchPipe, geometry, shader) {
@@ -194,8 +193,9 @@ BindGroupSystem.extension = {
   name: "bindGroup"
 };
 class GpuBufferData {
-  constructor(gpuBuffer) {
+  constructor(gpuBuffer, updateID) {
     this.gpuBuffer = gpuBuffer;
+    this.updateID = updateID;
   }
   destroy() {
     this.gpuBuffer.destroy();
@@ -222,9 +222,10 @@ class GpuBufferSystem {
   }
   updateBuffer(buffer) {
     const gpuBuffer = this.getGPUBuffer(buffer);
+    const gpuData = buffer._gpuData[this._renderer.uid];
     const data = buffer.data;
-    if (buffer._updateID && data) {
-      buffer._updateID = 0;
+    if (gpuData.updateID !== buffer._updateID && data) {
+      gpuData.updateID = buffer._updateID;
       this._gpu.device.queue.writeBuffer(
         gpuBuffer,
         buffer._updateOffset,
@@ -236,6 +237,65 @@ class GpuBufferSystem {
     }
     return gpuBuffer;
   }
+  /**
+   * Writes bytes into a buffer's GPU storage, creating the storage first if the buffer has none yet.
+   * `buffer.data` is not changed.
+   *
+   * Use it on a buffer created size-only (`new Buffer({ size, usage })`), which keeps no CPU copy, or on a
+   * region never uploaded from the buffer's `data`: a later `buffer.update()` uploads from `data` and would
+   * overwrite the region.
+   *
+   * - The buffer needs `BufferUsage.COPY_DST`. On WebGPU, `offset` and `data.byteLength` must be multiples of 4.
+   * - An index buffer with no `data` is drawn in its `indexFormat` (`uint32` by default), so write indices
+   *   of that type into it.
+   * - Contents written this way exist only on the GPU, so they are lost with the context or device.
+   *   Write them again on the renderer's `contextChange`.
+   * - A buffer with no `data` is never garbage collected, so destroy it when you are done with it. One with
+   *   `data` is restored from `data` after a collection, losing these contents, unless `autoGarbageCollect` is off.
+   * - On WebGPU the write is queued ahead of the frame, which is submitted at the end of the render, so it
+   *   applies to the whole frame, including draws recorded earlier in the same render.
+   * @param buffer - the buffer to write into
+   * @param data - the bytes to write, `data.byteLength` of them starting at `data.byteOffset`
+   * @param offset - the byte offset in the buffer to write at, defaults to 0
+   */
+  write(buffer, data, offset = 0) {
+    this._gpu.device.queue.writeBuffer(
+      this.getGPUBuffer(buffer),
+      offset,
+      data.buffer,
+      data.byteOffset,
+      data.byteLength
+    );
+  }
+  /**
+   * Copies bytes from one buffer to another on the GPU, creating either buffer's GPU storage first if it has
+   * none yet. Use it to move a buffer's contents into a larger one when it grows. Neither buffer's `data` is
+   * changed.
+   *
+   * A later `to.update()` uploads from `to.data` and would overwrite the copied region, so copy into a
+   * size-only buffer (`new Buffer({ size, usage })`) or a region never uploaded from `data`.
+   *
+   * - `from` needs `BufferUsage.COPY_SRC` and `to` needs `BufferUsage.COPY_DST`. On WebGPU, `size` and both
+   *   offsets must be multiples of 4.
+   * - WebGL1 has no buffer-to-buffer copy, so this throws there.
+   * - Contents copied this way exist only on the GPU, so they are lost with the context or device.
+   *   Write them again on the renderer's `contextChange`.
+   * - A buffer with no `data` is never garbage collected, so destroy it when you are done with it. One with
+   *   `data` is restored from `data` after a collection, losing these contents, unless `autoGarbageCollect` is off.
+   * - On WebGPU the copy is submitted ahead of the frame, which is submitted at the end of the render, so it
+   *   applies to the whole frame, including draws recorded earlier in the same render.
+   * @param from - the buffer to copy from
+   * @param to - the buffer to copy into
+   * @param size - the number of bytes to copy
+   * @param fromOffset - the byte offset in `from` to copy from, defaults to 0
+   * @param toOffset - the byte offset in `to` to copy to, defaults to 0
+   */
+  copy(from, to, size, fromOffset = 0, toOffset = 0) {
+    const device = this._gpu.device;
+    const encoder = device.createCommandEncoder({ label: "GpuBufferSystem.copy" });
+    encoder.copyBufferToBuffer(this.getGPUBuffer(from), fromOffset, this.getGPUBuffer(to), toOffset, size);
+    device.queue.submit([encoder.finish()]);
+  }
   /** dispose all WebGL resources of all managed buffers */
   destroyAll() {
     this._managedBuffers.removeAll();
@@ -246,7 +306,6 @@ class GpuBufferSystem {
   }
   createGPUBuffer(buffer) {
     const gpuBuffer = this._gpu.device.createBuffer(buffer.descriptor);
-    buffer._updateID = 0;
     if (buffer.data) {
       fastCopy(
         buffer.data.buffer,
@@ -256,7 +315,7 @@ class GpuBufferSystem {
       );
       gpuBuffer.unmap();
     }
-    buffer._gpuData[this._renderer.uid] = new GpuBufferData(gpuBuffer);
+    buffer._gpuData[this._renderer.uid] = new GpuBufferData(gpuBuffer, buffer._updateID);
     if (this._managedBuffers.add(buffer)) {
       buffer.on("update", this.updateBuffer, this);
       buffer.on("change", this.onBufferChange, this);
@@ -265,7 +324,6 @@ class GpuBufferSystem {
   }
   onBufferChange(buffer) {
     this._managedBuffers.remove(buffer);
-    buffer._updateID = 0;
     this.createGPUBuffer(buffer);
   }
   destroy() {
@@ -375,7 +433,7 @@ class GpuDeviceSystem {
       // on a transient (memoryless) texture: its lazy clear blits into it. WebKit main has the fix, so Safari 28
       // is clean. https://github.com/pixijs/pixijs/issues/12344
       transientAttachment: typeof GPUTextureUsage.TRANSIENT_ATTACHMENT === "number" && !isWebKit({ from: "27.1", before: "28" }),
-      tileBased: tileBasedVendors.has(gpu.adapter?.info?.vendor)
+      tileBased: this._options.tileBasedGpu ?? tileBasedVendors.has(gpu.adapter?.info?.vendor)
     };
     if (!this._options.gpu) {
       void gpu.device.lost.then(() => this._restoreDevice()).catch((e) => warn("WebGPU device was lost and could not be restored", e));
@@ -420,7 +478,9 @@ class GpuDeviceSystem {
       "indirect-first-instance",
       // more formats for TextureSource `storage`
       "bgra8unorm-storage",
-      "texture-formats-tier1"
+      "texture-formats-tier1",
+      // implied by texture-formats-tier1, but Firefox offers it without tier1; lets rg11b10ufloat be drawn into
+      "rg11b10ufloat-renderable"
     ].filter((feature) => adapter.features.has(feature));
     const device = await adapter.requestDevice({
       requiredFeatures,
@@ -428,7 +488,10 @@ class GpuDeviceSystem {
         maxSampledTexturesPerShaderStage: adapter.limits.maxSampledTexturesPerShaderStage,
         maxSamplersPerShaderStage: adapter.limits.maxSamplersPerShaderStage,
         // the spec default is 256; the adapter's own value is always supported and often smaller
-        minUniformBufferOffsetAlignment: adapter.limits.minUniformBufferOffsetAlignment
+        minUniformBufferOffsetAlignment: adapter.limits.minUniformBufferOffsetAlignment,
+        // the spec defaults are 256 MiB and 128 MiB; a larger buffer is invalid, and so is every draw from it
+        maxBufferSize: adapter.limits.maxBufferSize,
+        maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize
       }
     });
     return { adapter, device };
@@ -458,7 +521,12 @@ GpuDeviceSystem.defaultOptions = {
    * Force the use of the fallback adapter
    * @default false
    */
-  forceFallbackAdapter: false
+  forceFallbackAdapter: false,
+  /**
+   * {@link WebGPUOptions.tileBasedGpu}
+   * @default undefined
+   */
+  tileBasedGpu: void 0
 };
 class RenderBundle {
   /**
@@ -637,8 +705,7 @@ class GpuEncoderSystem {
   _setIndexBuffer(buffer) {
     if (this._boundIndexBuffer === buffer) return;
     this._boundIndexBuffer = buffer;
-    const indexFormat = buffer.data.BYTES_PER_ELEMENT === 2 ? "uint16" : "uint32";
-    this.renderPassEncoder.setIndexBuffer(this._renderer.buffer.updateBuffer(buffer), indexFormat);
+    this.renderPassEncoder.setIndexBuffer(this._renderer.buffer.updateBuffer(buffer), buffer.indexFormat);
   }
   resetBindGroup(index) {
     const slot = this._boundBindGroup[index];
@@ -679,23 +746,32 @@ class GpuEncoderSystem {
   }
   _syncBindGroup(bindGroup) {
     const resources = bindGroup.resources;
-    const keys = bindGroup._resourceKeys;
+    const keys = bindGroup._syncKeys;
     for (let i = 0; i < keys.length; i++) {
       const resource = resources[keys[i]];
-      if (!resource) continue;
-      if (resource.isUniformGroup) {
-        this._renderer.ubo.updateUniformGroup(resource);
-      }
+      if (resource) this._renderer.ubo.updateUniformGroup(resource);
     }
   }
   draw(options) {
-    const { geometry, shader, state, topology, size, start, baseVertex, instanceCount, skipSync, firstInstance } = options;
+    const {
+      geometry,
+      shader,
+      state,
+      topology,
+      size,
+      start,
+      baseVertex,
+      instanceCount,
+      skipSync,
+      skipBindGroups,
+      firstInstance
+    } = options;
     this.setPipelineFromGeometryProgramAndState(geometry, shader.gpuProgram, state, topology, shader._overrides);
     this.setGeometry(geometry, shader.gpuProgram);
-    this._setShaderBindGroups(shader, skipSync);
+    if (!skipBindGroups) this._setShaderBindGroups(shader, skipSync);
     if (geometry.indexBuffer) {
       this.renderPassEncoder.drawIndexed(
-        size || geometry.indexCount || geometry.indexBuffer.data.length,
+        size || geometry.indexCount || geometry.indexBuffer._indexLength,
         instanceCount ?? geometry.instanceCount,
         start || 0,
         baseVertex || 0,
@@ -720,14 +796,15 @@ class GpuEncoderSystem {
    * @param options.state - Optional render state (blending, depth, etc.).
    * @param options.topology - Optional primitive topology override.
    * @param options.skipSync - If true, skips syncing uniform groups to their GPU buffers.
+   * @param options.skipBindGroups - If true, leaves the bind groups as they are, as in {@link GpuEncoderSystem#draw}.
    * @param options.indirectBuffer - The GPU buffer containing the indirect draw parameters.
    * @param options.indirectOffset - Byte offset into the indirect buffer.
    */
   drawIndirect(options) {
-    const { geometry, shader, state, topology, skipSync, indirectBuffer, indirectOffset } = options;
+    const { geometry, shader, state, topology, skipSync, skipBindGroups, indirectBuffer, indirectOffset } = options;
     this.setPipelineFromGeometryProgramAndState(geometry, shader.gpuProgram, state, topology, shader._overrides);
     this.setGeometry(geometry, shader.gpuProgram);
-    this._setShaderBindGroups(shader, skipSync);
+    if (!skipBindGroups) this._setShaderBindGroups(shader, skipSync);
     if (geometry.indexBuffer) {
       this.renderPassEncoder.drawIndexedIndirect(indirectBuffer, indirectOffset);
     } else {
@@ -853,6 +930,67 @@ GpuStencilSystem.extension = {
   ],
   name: "stencil"
 };
+const WGSL_ALIGN_SIZE_DATA = {
+  i32: { align: 4, size: 4 },
+  u32: { align: 4, size: 4 },
+  f32: { align: 4, size: 4 },
+  f16: { align: 2, size: 2 },
+  "vec2<i32>": { align: 8, size: 8 },
+  "vec2<u32>": { align: 8, size: 8 },
+  "vec2<f32>": { align: 8, size: 8 },
+  "vec2<f16>": { align: 4, size: 4 },
+  "vec3<i32>": { align: 16, size: 12 },
+  "vec3<u32>": { align: 16, size: 12 },
+  "vec3<f32>": { align: 16, size: 12 },
+  "vec3<f16>": { align: 8, size: 6 },
+  "vec4<i32>": { align: 16, size: 16 },
+  "vec4<u32>": { align: 16, size: 16 },
+  "vec4<f32>": { align: 16, size: 16 },
+  "vec4<f16>": { align: 8, size: 8 },
+  "mat2x2<f32>": { align: 8, size: 16 },
+  "mat2x2<f16>": { align: 4, size: 8 },
+  "mat3x2<f32>": { align: 8, size: 24 },
+  "mat3x2<f16>": { align: 4, size: 12 },
+  "mat4x2<f32>": { align: 8, size: 32 },
+  "mat4x2<f16>": { align: 4, size: 16 },
+  "mat2x3<f32>": { align: 16, size: 32 },
+  "mat2x3<f16>": { align: 8, size: 16 },
+  "mat3x3<f32>": { align: 16, size: 48 },
+  "mat3x3<f16>": { align: 8, size: 24 },
+  "mat4x3<f32>": { align: 16, size: 64 },
+  "mat4x3<f16>": { align: 8, size: 32 },
+  "mat2x4<f32>": { align: 16, size: 32 },
+  "mat2x4<f16>": { align: 8, size: 16 },
+  "mat3x4<f32>": { align: 16, size: 48 },
+  "mat3x4<f16>": { align: 8, size: 24 },
+  "mat4x4<f32>": { align: 16, size: 64 },
+  "mat4x4<f16>": { align: 8, size: 32 }
+};
+function createUboElementsWGSL(uniformData) {
+  const uboElements = uniformData.map((data) => ({
+    data,
+    offset: 0,
+    size: 0
+  }));
+  let offset = 0;
+  for (let i = 0; i < uboElements.length; i++) {
+    const uboElement = uboElements[i];
+    let size = WGSL_ALIGN_SIZE_DATA[uboElement.data.type].size;
+    const align = WGSL_ALIGN_SIZE_DATA[uboElement.data.type].align;
+    if (!WGSL_ALIGN_SIZE_DATA[uboElement.data.type]) {
+      throw new Error(`[Pixi.js] WebGPU UniformBuffer: Unknown type ${uboElement.data.type}`);
+    }
+    if (uboElement.data.size > 1) {
+      size = Math.max(size, align) * uboElement.data.size;
+    }
+    offset = Math.ceil(offset / align) * align;
+    uboElement.size = size;
+    uboElement.offset = offset;
+    offset += size;
+  }
+  offset = Math.ceil(offset / 16) * 16;
+  return { uboElements, size: offset };
+}
 function generateArraySyncWGSL(uboElement, offsetToAdd) {
   const { size, align } = WGSL_ALIGN_SIZE_DATA[uboElement.data.type];
   const remainder = (Math.max(size, align) - size) / 4;
@@ -1040,8 +1178,11 @@ function bakeOverridesIntoSource(source, overrides) {
   }
   return source;
 }
-function getGraphicsStateKey(geometryLayout, shaderKey, state, blendMode, topology, overrideId) {
-  return geometryLayout * 35184372088832 + shaderKey * 536870912 + overrideId * 16384 + (state << 8) + (blendMode << 3) + topology;
+function getGeometryShaderKey(geometryLayout, shaderKey) {
+  return geometryLayout * 65536 + shaderKey;
+}
+function getDrawStateKey(state, blendMode, topology, overrideId) {
+  return overrideId * 16384 + (state << 8) + (blendMode << 3) + topology;
 }
 const colorFormatIds = /* @__PURE__ */ Object.create(null);
 let nextColorFormatId = 0;
@@ -1174,14 +1315,7 @@ class PipelineSystem {
       ensureAttributes(geometry, program.attributeData);
       this._generateBufferKey(geometry);
     }
-    return getGraphicsStateKey(
-      geometry._layoutKey,
-      program._layoutKey,
-      state.data,
-      state._blendModeId,
-      topologyStringToId[topology],
-      overrides.id
-    );
+    return getGeometryShaderKey(geometry._layoutKey, program._layoutKey) * 536870912 + getDrawStateKey(state.data, state._blendModeId, topologyStringToId[topology], overrides.id);
   }
   getPipeline(geometry, program, state, topology, overrides) {
     if (!geometry._layoutKey) {
@@ -1190,18 +1324,17 @@ class PipelineSystem {
     }
     topology || (topology = geometry.topology);
     overrides || (overrides = emptyOverrides);
-    const key = getGraphicsStateKey(
-      geometry._layoutKey,
-      program._layoutKey,
-      state.data,
-      state._blendModeId,
-      topologyStringToId[topology],
-      overrides.id
-    );
-    let pipeline = this._pipeCache.get(key);
+    const geometryShaderKey = getGeometryShaderKey(geometry._layoutKey, program._layoutKey);
+    const drawStateKey = getDrawStateKey(state.data, state._blendModeId, topologyStringToId[topology], overrides.id);
+    let pipelines = this._pipeCache.get(geometryShaderKey);
+    if (!pipelines) {
+      pipelines = /* @__PURE__ */ new Map();
+      this._pipeCache.set(geometryShaderKey, pipelines);
+    }
+    let pipeline = pipelines.get(drawStateKey);
     if (!pipeline) {
       pipeline = this._createPipeline(geometry, program, state, topology, overrides);
-      this._pipeCache.set(key, pipeline);
+      pipelines.set(drawStateKey, pipeline);
     }
     return pipeline;
   }
@@ -1228,13 +1361,13 @@ class PipelineSystem {
       // TODO later check if its helpful to create..
       // layout,
       vertex: {
-        module: this._getModule(vertexSource),
+        module: this._getModule(vertexSource, program.name),
         entryPoint: program.vertex.entryPoint,
         constants,
         buffers
       },
       fragment: {
-        module: this._getModule(fragmentSource),
+        module: this._getModule(fragmentSource, program.name),
         entryPoint: program.fragment.entryPoint,
         targets: blendModes,
         constants
@@ -1270,13 +1403,14 @@ class PipelineSystem {
     const pipeline = device.createRenderPipeline(descriptor);
     return pipeline;
   }
-  _getModule(code) {
-    return this._moduleCache[code] || this._createModule(code);
+  _getModule(code, name) {
+    return this._moduleCache[code] || this._createModule(code, name);
   }
-  _createModule(code) {
+  _createModule(code, name) {
     const device = this._gpu.device;
     this._moduleCache[code] = device.createShaderModule({
-      code
+      code,
+      label: name ? `PIXI Shader Module (${name})` : "PIXI Shader Module"
     });
     return this._moduleCache[code];
   }
@@ -1729,7 +1863,7 @@ const canvasAllowedFormats = {
 };
 function getCanvasContextFormat(format) {
   if (canvasAllowedFormats[format]) return format;
-  const preferred = navigator.gpu.getPreferredCanvasFormat();
+  const preferred = DOMAdapter.get().getNavigator().gpu.getPreferredCanvasFormat();
   warn(`[WebGPU] CanvasSource format '${format}' is not a valid GPUCanvasContext format. Falling back to '${preferred}'. Allowed formats are: bgra8unorm, rgba8unorm, rgba16float.`);
   return preferred;
 }
@@ -1989,7 +2123,8 @@ class GpuRenderTargetAdaptor {
         view: this._renderer.texture.getTextureRenderTargetView(
           attachment.texture,
           mipLevel,
-          layer,
+          // a single-layer depth/stencil is shared by every layer of the colour target, as on WebGL
+          attachment.texture.depthOrArrayLayers > 1 ? layer : 0,
           attachment.viewDescriptor
         )
       };
@@ -2351,7 +2486,14 @@ GpuStateSystem.extension = {
   ],
   name: "state"
 };
-const tempRects = [new Rectangle(), new Rectangle(), new Rectangle()];
+const tempBoxes = Array.from({ length: 5 }, () => ({
+  x: 0,
+  y: 0,
+  z: 0,
+  width: 0,
+  height: 0,
+  depthOrArrayLayers: 0
+}));
 const gpuUploadBufferImageResource = {
   type: "image",
   upload(source, gpuTexture, gpu, originZOverride = 0) {
@@ -2360,30 +2502,21 @@ const gpuUploadBufferImageResource = {
     const height = source.pixelHeight | 0;
     const depth = source.depthOrArrayLayers;
     const bytesPerPixel = resource.byteLength / (width * height * depth);
-    if (depth > 1) {
-      gpu.device.queue.writeTexture(
-        { texture: gpuTexture, origin: { x: 0, y: 0, z: originZOverride } },
-        resource,
-        { offset: 0, rowsPerImage: height, bytesPerRow: width * bytesPerPixel },
-        { width, height, depthOrArrayLayers: depth }
-      );
-      return;
-    }
-    const count = getTexelRangeRects(source._updateStart, source._updateEnd, width, height, tempRects);
+    const count = getTexelRangeBoxes(source._updateStart, source._updateEnd, width, height, depth, tempBoxes);
     for (let i = 0; i < count; i++) {
-      const rect = tempRects[i];
+      const box = tempBoxes[i];
       gpu.device.queue.writeTexture(
-        { texture: gpuTexture, origin: { x: rect.x, y: rect.y, z: originZOverride } },
+        { texture: gpuTexture, origin: { x: box.x, y: box.y, z: box.z + originZOverride } },
         resource,
         {
-          offset: (rect.y * width + rect.x) * bytesPerPixel,
-          rowsPerImage: rect.height,
+          offset: ((box.z * height + box.y) * width + box.x) * bytesPerPixel,
+          rowsPerImage: height,
           bytesPerRow: width * bytesPerPixel
         },
         {
-          width: rect.width,
-          height: rect.height,
-          depthOrArrayLayers: 1
+          width: box.width,
+          height: box.height,
+          depthOrArrayLayers: box.depthOrArrayLayers
         }
       );
     }
@@ -2395,9 +2528,29 @@ const blockDataMap = {
   "bc3-rgba-unorm": { blockBytes: 16, blockWidth: 4, blockHeight: 4 },
   "bc7-rgba-unorm": { blockBytes: 16, blockWidth: 4, blockHeight: 4 },
   "etc1-rgb-unorm": { blockBytes: 8, blockWidth: 4, blockHeight: 4 },
-  "etc2-rgba8unorm": { blockBytes: 16, blockWidth: 4, blockHeight: 4 },
-  "astc-4x4-unorm": { blockBytes: 16, blockWidth: 4, blockHeight: 4 }
+  "etc2-rgba8unorm": { blockBytes: 16, blockWidth: 4, blockHeight: 4 }
 };
+for (const footprint of [
+  "4x4",
+  "5x4",
+  "5x5",
+  "6x5",
+  "6x6",
+  "8x5",
+  "8x6",
+  "8x8",
+  "10x5",
+  "10x6",
+  "10x8",
+  "10x10",
+  "12x10",
+  "12x12"
+]) {
+  const [blockWidth, blockHeight] = footprint.split("x").map(Number);
+  const blockData = { blockBytes: 16, blockWidth, blockHeight };
+  blockDataMap[`astc-${footprint}-unorm`] = blockData;
+  blockDataMap[`astc-${footprint}-unorm-srgb`] = blockData;
+}
 const defaultBlockData = { blockBytes: 4, blockWidth: 1, blockHeight: 1 };
 const gpuUploadCompressedTextureResource = {
   type: "compressed",
@@ -3039,78 +3192,6 @@ _GpuTextureSystem.extension = {
 _GpuTextureSystem.uploadExtensions = /* @__PURE__ */ Object.create(null);
 let GpuTextureSystem = _GpuTextureSystem;
 extensions.handleByMap(ExtensionType.TextureUploaderWebGPU, GpuTextureSystem.uploadExtensions);
-class AbstractGpuGraphicsAdaptor {
-  constructor() {
-    this._maxTextures = 0;
-  }
-  /**
-   * Returns the shader used when the context has no custom shader.
-   * @param _renderData - The render data of the context
-   */
-  _getShader(_renderData) {
-    return this.shader;
-  }
-  execute(graphicsPipe, renderable) {
-    const context = renderable.context;
-    const renderer = graphicsPipe.renderer;
-    const renderData = this._getRenderData(renderer, context);
-    const { batcher, instructions } = renderData;
-    const shader = context.customShader || this._getShader(renderData);
-    const encoder = renderer.encoder;
-    encoder.setGeometry(batcher.geometry, shader.gpuProgram);
-    const globalUniformsBindGroup = renderer.globalUniforms.bindGroup;
-    encoder.setBindGroup(0, globalUniformsBindGroup, shader.gpuProgram);
-    const localBindGroup = renderer.renderPipes.uniformBatch.getUniformBindGroup(shader.resources.localUniforms, true);
-    encoder.setBindGroup(2, localBindGroup, shader.gpuProgram);
-    const layout = shader.gpuProgram.layout;
-    for (let i = 3; i < layout.length; i++) {
-      const bindGroup = shader.groups[i];
-      if (!layout[i] || !bindGroup) continue;
-      for (const key in bindGroup.resources) {
-        const resource = bindGroup.resources[key];
-        if (resource?.isUniformGroup) {
-          renderer.ubo.updateUniformGroup(resource);
-        }
-      }
-      encoder.setBindGroup(i, bindGroup, shader.gpuProgram);
-    }
-    const batches = instructions.instructions;
-    let topology = null;
-    for (let i = 0; i < instructions.instructionSize; i++) {
-      const batch = batches[i];
-      if (batch.topology !== topology) {
-        topology = batch.topology;
-        encoder.setPipelineFromGeometryProgramAndState(
-          batcher.geometry,
-          shader.gpuProgram,
-          graphicsPipe.state,
-          batch.topology,
-          shader._overrides
-        );
-      }
-      shader.groups[1] = batch.bindGroup;
-      if (!batch.gpuBindGroup) {
-        const textureBatch = batch.textures;
-        batch.bindGroup = getTextureBatchBindGroup(
-          textureBatch.textures,
-          textureBatch.count,
-          this._maxTextures
-        );
-        batch.gpuBindGroup = renderer.bindGroup.getBindGroup(
-          batch.bindGroup,
-          shader.gpuProgram,
-          1
-        );
-      }
-      encoder.setBindGroup(1, batch.bindGroup, shader.gpuProgram);
-      encoder.renderPassEncoder.drawIndexed(batch.size, 1, batch.start);
-    }
-  }
-  destroy() {
-    this.shader.destroy();
-    this.shader = null;
-  }
-}
 class GpuGraphicsAdaptor extends AbstractGpuGraphicsAdaptor {
   contextChange(renderer) {
     const localUniforms = new UniformGroup({

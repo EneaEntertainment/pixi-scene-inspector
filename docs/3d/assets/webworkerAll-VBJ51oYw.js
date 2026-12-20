@@ -1,5 +1,7 @@
-import { M as Matrix, l as canvasUtils, b5 as CanvasPool, b$ as getPo2TextureFromSource, aP as Bounds, E as ExtensionType, G as GpuProgram, b as GlProgram, aI as UniformGroup, N as BindGroup, aQ as TexturePool, T as Texture, bO as Geometry, R as RendererType, w as warn, k as extensions } from "./index-Cnx_I-HM.js";
-import { F as Filter } from "./Filter-CiP-THq_.js";
+import { M as Matrix, b5 as Bounds, b6 as TexturePool, E as ExtensionType, G as GpuProgram, b as GlProgram, ag as UniformGroup, ae as BindGroup, T as Texture, bS as Geometry, a3 as RendererType, w as warn, l as extensions } from "./index-Df7ahPy1.js";
+import { c as canvasUtils } from "./canvasUtils-PnvhS5lW.js";
+import { C as CanvasPool } from "./CanvasPool-BkPXTC-n.js";
+import { F as Filter } from "./Filter-CJQ2TnAY.js";
 const tempProjectionMatrix = new Matrix();
 function getGlobalRenderableBounds(renderables, bounds) {
   bounds.clear();
@@ -21,6 +23,29 @@ function getGlobalRenderableBounds(renderables, bounds) {
   }
   bounds.matrix = actualMatrix;
   return bounds;
+}
+const tempBounds = new Bounds();
+function getPo2TextureFromSource(image, width, height, resolution, autoGenerateMipmaps = false, scaleMode) {
+  const bounds = tempBounds;
+  bounds.minX = 0;
+  bounds.minY = 0;
+  bounds.maxX = image.width / resolution;
+  bounds.maxY = image.height / resolution;
+  const texture = TexturePool.getOptimalTexture({
+    width: bounds.width,
+    height: bounds.height,
+    resolution,
+    autoGenerateMipmaps,
+    scaleMode
+  });
+  texture.source.uploadMethodId = "image";
+  texture.source.resource = image;
+  texture.source.alphaMode = "premultiply-alpha-on-upload";
+  texture.frame.width = width / resolution;
+  texture.frame.height = height / resolution;
+  texture.source.emit("update", texture.source);
+  texture.updateUvs();
+  return texture;
 }
 function isCanvasFilterCapable(filter) {
   return typeof filter.getCanvasFilterString === "function";
@@ -460,6 +485,7 @@ class FilterSystem {
     const renderer = this.renderer;
     renderer.renderTarget.finishRenderPass();
     this._applyFiltersToTexture(filterData, true);
+    this._unbindPassTextures();
     const outputTexture = filterData.outputRenderSurface;
     outputTexture.source.alphaMode = "premultiplied-alpha";
     this._popFilterData();
@@ -588,14 +614,16 @@ class FilterSystem {
     this._globalFilterBindGroup.destroy();
   }
   /**
-   * Swaps the last pass's textures in the filter bind group for the empty texture before the texture pool
-   * destroys idle textures, as a bind group warns when a texture bound to it is destroyed.
+   * Swaps the last pass's textures in the filter bind group for the empty texture, before the texture pool
+   * destroys idle textures and after `generateFilteredTexture`, whose input is the caller's. The group's
+   * slots are unwatched (see `_setupBindGroupsAndRender`), so nothing would clear a destroyed texture out of
+   * them until the next pass sets them again.
    */
   _unbindPassTextures() {
     const bindGroup = this._globalFilterBindGroup;
-    bindGroup.setResource(Texture.EMPTY.source, 1);
-    bindGroup.setResource(Texture.EMPTY.source.style, 2);
-    bindGroup.setResource(Texture.EMPTY.source, 3);
+    bindGroup.setResourceUnwatched(Texture.EMPTY.source, 1);
+    bindGroup.setResourceUnwatched(Texture.EMPTY.source.style, 2);
+    bindGroup.setResourceUnwatched(Texture.EMPTY.source, 3);
   }
   _getPassthroughFilter() {
     this._passthroughFilter ?? (this._passthroughFilter = new PassthroughFilter());
@@ -610,12 +638,12 @@ class FilterSystem {
   _setupBindGroupsAndRender(filter, input, renderer) {
     if (renderer.renderPipes.uniformBatch) {
       const batchUniforms = renderer.renderPipes.uniformBatch.getUboResource(this._filterGlobalUniforms);
-      this._globalFilterBindGroup.setResource(batchUniforms, 0);
+      this._globalFilterBindGroup.setResourceUnwatched(batchUniforms, 0);
     } else {
-      this._globalFilterBindGroup.setResource(this._filterGlobalUniforms, 0);
+      this._globalFilterBindGroup.setResourceUnwatched(this._filterGlobalUniforms, 0);
     }
-    this._globalFilterBindGroup.setResource(input.source, 1);
-    this._globalFilterBindGroup.setResource(input.source.style, 2);
+    this._globalFilterBindGroup.setResourceUnwatched(input.source, 1);
+    this._globalFilterBindGroup.setResourceUnwatched(input.source.style, 2);
     filter.groups[0] = this._globalFilterBindGroup;
     renderer.encoder.draw({
       geometry: quadGeometry,
@@ -764,8 +792,8 @@ class FilterSystem {
     const filters = filterData.filters;
     const firstEnabled = filterData.firstEnabledIndex;
     const lastEnabled = filterData.lastEnabledIndex;
-    this._globalFilterBindGroup.setResource(inputTexture.source.style, 2);
-    this._globalFilterBindGroup.setResource(filterData.backTexture.source, 3);
+    this._globalFilterBindGroup.setResourceUnwatched(inputTexture.source.style, 2);
+    this._globalFilterBindGroup.setResourceUnwatched(filterData.backTexture.source, 3);
     if (firstEnabled === lastEnabled) {
       filters[firstEnabled].apply(this, inputTexture, filterData.outputRenderSurface, clear);
     } else {

@@ -1,4 +1,76 @@
-import { w as warn, g as getAttributeInfoFromFormat, d as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, e as BufferUsage, f as uniformParsers } from "./index-Cnx_I-HM.js";
+import { w as warn, o as getAttributeInfoFromFormat, p as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, q as BufferUsage, s as uniformParsers } from "./index-Df7ahPy1.js";
+const localUniformBit = {
+  name: "local-uniform-bit",
+  vertex: {
+    header: (
+      /* wgsl */
+      `
+
+            struct LocalUniforms {
+                uTransformMatrix:mat3x3<f32>,
+                uColor:vec4<f32>,
+                uRound:f32,
+            }
+
+            @group(1) @binding(0) var<uniform> localUniforms : LocalUniforms;
+        `
+    ),
+    main: (
+      /* wgsl */
+      `
+            vColor *= localUniforms.uColor;
+            modelMatrix *= localUniforms.uTransformMatrix;
+        `
+    ),
+    end: (
+      /* wgsl */
+      `
+            if(localUniforms.uRound == 1)
+            {
+                vPosition = vec4(roundPixels(vPosition.xy, globalUniforms.uResolution), vPosition.zw);
+            }
+        `
+    )
+  }
+};
+const localUniformBitGroup2 = {
+  ...localUniformBit,
+  vertex: {
+    ...localUniformBit.vertex,
+    // replace the group!
+    header: localUniformBit.vertex.header.replace("group(1)", "group(2)")
+  }
+};
+const localUniformBitGl = {
+  name: "local-uniform-bit",
+  vertex: {
+    header: (
+      /* glsl */
+      `
+
+            uniform mat3 uTransformMatrix;
+            uniform vec4 uColor;
+            uniform float uRound;
+        `
+    ),
+    main: (
+      /* glsl */
+      `
+            vColor *= uColor;
+            modelMatrix = uTransformMatrix;
+        `
+    ),
+    end: (
+      /* glsl */
+      `
+            if(uRound == 1.)
+            {
+                gl_Position.xy = roundPixels(gl_Position.xy, uResolution);
+            }
+        `
+    )
+  }
+};
 const textureBit = {
   name: "texture-bit",
   vertex: {
@@ -364,40 +436,43 @@ const uboSyncFunctionsWGSL = {
         data[offset + 3] = v[3];
     `
 };
-function getTexelRangeRects(start, end, width, height, out) {
-  start = Math.max(0, start);
-  end = Math.min(end, width * height);
-  if (start >= end) return 0;
-  const firstRow = Math.floor(start / width);
-  const firstX = start - firstRow * width;
-  const lastRow = Math.floor(end / width);
-  const lastX = end - lastRow * width;
-  if (firstRow === lastRow) {
-    out[0].set(firstX, firstRow, lastX - firstX, 1);
-    return 1;
-  }
+function getTexelRangeBoxes(start, end, width, height, depthOrArrayLayers, out) {
+  const layerSize = width * height;
+  let i = Math.max(0, start);
   let count = 0;
-  let firstFullRow = firstRow;
-  if (firstX > 0) {
-    out[count++].set(firstX, firstRow, width - firstX, 1);
-    firstFullRow++;
-  }
-  if (lastRow > firstFullRow) {
-    out[count++].set(0, firstFullRow, width, lastRow - firstFullRow);
-  }
-  if (lastX > 0) {
-    out[count++].set(0, lastRow, lastX, 1);
+  end = Math.min(end, layerSize * depthOrArrayLayers);
+  while (i < end) {
+    const box = out[count++];
+    const remaining = end - i;
+    box.x = i % width;
+    box.y = Math.floor(i / width) % height;
+    box.z = Math.floor(i / layerSize);
+    box.width = width;
+    box.height = 1;
+    box.depthOrArrayLayers = 1;
+    if (box.x > 0 || remaining < width) {
+      box.width = Math.min(width - box.x, remaining);
+    } else if (box.y > 0 || remaining < layerSize) {
+      box.height = Math.min(height - box.y, Math.floor(remaining / width));
+    } else {
+      box.height = height;
+      box.depthOrArrayLayers = Math.floor(remaining / layerSize);
+    }
+    i += box.width * box.height * box.depthOrArrayLayers;
   }
   return count;
 }
 export {
   GpuStencilModesToPixi as G,
   UboSystem as U,
-  uboSyncFunctionsSTD40 as a,
-  textureBitGl as b,
+  localUniformBit as a,
+  uboSyncFunctionsSTD40 as b,
   compileBufferSync as c,
+  localUniformBitGl as d,
   ensureAttributes as e,
-  getTexelRangeRects as g,
+  textureBitGl as f,
+  getTexelRangeBoxes as g,
+  localUniformBitGroup2 as l,
   textureBit as t,
   uboSyncFunctionsWGSL as u
 };

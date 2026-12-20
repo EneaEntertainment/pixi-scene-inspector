@@ -1,10 +1,8 @@
-import { a as State, E as ExtensionType, O as GCManagedHash, q as BufferUsage, w as warn, D as DOMAdapter, o as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bQ as Geometry, f as TextureSource, bT as checkMaxIfStatementsInShader, p as STENCIL_MODES, R as Rectangle, a1 as CanvasSource, aZ as CLEAR, ba as isIntegerFormat, aX as UniformGroup, a5 as BufferResource, bU as TextureView, s as uniformParsers, bV as STATE_BITS, l as extensions, M as Matrix, bW as compileHighShaderGlProgram, bX as colorBitGl, bY as roundPixelsBitGl, bZ as generateTextureBatchBitGl, b_ as getBatchSamplersUniformGroup, a2 as AbstractRenderer, a3 as RendererType } from "./index-DiNQ12tX.js";
-import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, b as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeRects, d as localUniformBitGl, f as textureBitGl } from "./getTexelRangeRects-Cp0HxH1N.js";
-import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-Cl8gObSh.js";
-import { i as isSafari } from "./isSafari-btZpYp7o.js";
-import "./RenderTexture-Chr_PZNq.js";
-import "./Filter-D8xuS0PQ.js";
-import "./CanvasPool-DbSzmKgE.js";
+import { a as State, E as ExtensionType, bf as GCManagedHash, e as BufferUsage, w as warn, D as DOMAdapter, g as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bP as Geometry, c as TextureSource, bV as checkMaxIfStatementsInShader, d as STENCIL_MODES, as as Rectangle, A as CanvasSource, at as CLEAR, aK as isIntegerFormat, Z as UniformGroup, aZ as BufferResource, bW as TextureView, f as uniformParsers, bX as STATE_BITS, bY as isSafari, k as extensions, bZ as AbstractGlGraphicsAdaptor, M as Matrix, b_ as compileHighShaderGlProgram, b$ as colorBitGl, c0 as localUniformBitGl, c1 as roundPixelsBitGl, c2 as generateTextureBatchBitGl, c3 as getBatchSamplersUniformGroup, H as AbstractRenderer, R as RendererType } from "./index-Xs5M5-Gg.js";
+import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, a as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeBoxes, b as textureBitGl } from "./getTexelRangeBoxes-DatY2IEs.js";
+import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-ChS8uGRA.js";
+import "./Filter-B-JLcuOi.js";
+import "./RenderTexture-XZYGPcH-.js";
 class GlBatchAdaptor {
   constructor() {
     this._tempState = State.for2d();
@@ -147,6 +145,87 @@ class GlBufferSystem {
    */
   updateBuffer(buffer) {
     const glBuffer = this.getGlBuffer(buffer);
+    this._upload(buffer, glBuffer, glBuffer.type);
+    return glBuffer;
+  }
+  /**
+   * Writes bytes into a buffer's GPU storage, creating the storage first if the buffer has none yet.
+   * `buffer.data` is not changed.
+   *
+   * Use it on a buffer created size-only (`new Buffer({ size, usage })`), which keeps no CPU copy, or on a
+   * region never uploaded from the buffer's `data`: a later `buffer.update()` uploads from `data` and would
+   * overwrite the region.
+   *
+   * - The buffer needs `BufferUsage.COPY_DST`. On WebGPU, `offset` and `data.byteLength` must be multiples of 4.
+   * - An index buffer with no `data` is drawn in its `indexFormat` (`uint32` by default), so write indices
+   *   of that type into it.
+   * - Contents written this way exist only on the GPU, so they are lost with the context or device.
+   *   Write them again on the renderer's `contextChange`.
+   * - A buffer with no `data` is never garbage collected, so destroy it when you are done with it. One with
+   *   `data` is restored from `data` after a collection, losing these contents, unless `autoGarbageCollect` is off.
+   * - On WebGPU the write is queued ahead of the frame, which is submitted at the end of the render, so it
+   *   applies to the whole frame, including draws recorded earlier in the same render.
+   * @param buffer - the buffer to write into
+   * @param data - the bytes to write, `data.byteLength` of them starting at `data.byteOffset`
+   * @param offset - the byte offset in the buffer to write at, defaults to 0
+   */
+  write(buffer, data, offset = 0) {
+    const { _gl: gl } = this;
+    const glBuffer = this._ensureStorage(buffer);
+    const webGL1 = this._renderer.context.webGLVersion !== 2;
+    if (webGL1 && glBuffer.type === BUFFER_TYPE.ELEMENT_ARRAY_BUFFER && this._renderer.geometry._activeVao) {
+      this._renderer.geometry.resetState();
+    }
+    const target = webGL1 ? glBuffer.type : gl.COPY_WRITE_BUFFER;
+    gl.bindBuffer(target, glBuffer.buffer);
+    gl.bufferSubData(target, offset, data);
+  }
+  /**
+   * Copies bytes from one buffer to another on the GPU, creating either buffer's GPU storage first if it has
+   * none yet. Use it to move a buffer's contents into a larger one when it grows. Neither buffer's `data` is
+   * changed.
+   *
+   * A later `to.update()` uploads from `to.data` and would overwrite the copied region, so copy into a
+   * size-only buffer (`new Buffer({ size, usage })`) or a region never uploaded from `data`.
+   *
+   * - `from` needs `BufferUsage.COPY_SRC` and `to` needs `BufferUsage.COPY_DST`. On WebGPU, `size` and both
+   *   offsets must be multiples of 4.
+   * - WebGL1 has no buffer-to-buffer copy, so this throws there.
+   * - Contents copied this way exist only on the GPU, so they are lost with the context or device.
+   *   Write them again on the renderer's `contextChange`.
+   * - A buffer with no `data` is never garbage collected, so destroy it when you are done with it. One with
+   *   `data` is restored from `data` after a collection, losing these contents, unless `autoGarbageCollect` is off.
+   * - On WebGPU the copy is submitted ahead of the frame, which is submitted at the end of the render, so it
+   *   applies to the whole frame, including draws recorded earlier in the same render.
+   * @param from - the buffer to copy from
+   * @param to - the buffer to copy into
+   * @param size - the number of bytes to copy
+   * @param fromOffset - the byte offset in `from` to copy from, defaults to 0
+   * @param toOffset - the byte offset in `to` to copy to, defaults to 0
+   */
+  copy(from, to, size, fromOffset = 0, toOffset = 0) {
+    if (this._renderer.context.webGLVersion !== 2) {
+      throw new Error("[GlBufferSystem] Copying between buffers requires WebGL2.");
+    }
+    const { _gl: gl } = this;
+    const source = this._ensureStorage(from).buffer;
+    const destination = this._ensureStorage(to).buffer;
+    gl.bindBuffer(gl.COPY_READ_BUFFER, source);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, destination);
+    gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, fromOffset, toOffset, size);
+  }
+  /**
+   * Returns the buffer's `GlBuffer`, giving it storage if it has none: `getGlBuffer` creates the buffer object,
+   * but only the first upload allocates it. That upload binds the buffer to its own target, which fixes its
+   * type on WebGL2, so for an index buffer the bound vertex array is unbound first to keep it unchanged.
+   * @param buffer - the buffer that needs storage
+   */
+  _ensureStorage(buffer) {
+    const glBuffer = this.getGlBuffer(buffer);
+    if (glBuffer.byteLength >= 0) return glBuffer;
+    if (glBuffer.type === BUFFER_TYPE.ELEMENT_ARRAY_BUFFER && this._renderer.geometry._activeVao) {
+      this._renderer.geometry.resetState();
+    }
     this._upload(buffer, glBuffer, glBuffer.type);
     return glBuffer;
   }
@@ -851,9 +930,9 @@ class GlGeometrySystem {
     const glTopology = topologyToGlMap[topology || geometry.topology];
     instanceCount ?? (instanceCount = geometry.instanceCount);
     if (geometry.indexBuffer) {
-      const byteSize = geometry.indexBuffer.data.BYTES_PER_ELEMENT;
+      const byteSize = geometry.indexBuffer.indexFormat === "uint16" ? 2 : 4;
       const glType = byteSize === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
-      const count = size || geometry.indexCount || geometry.indexBuffer.data.length;
+      const count = size || geometry.indexCount || geometry.indexBuffer._indexLength;
       const byteOffset = (start || 0) * byteSize;
       if (instanceCount !== 1) {
         gl.drawElementsInstanced(glTopology, count, glType, byteOffset, instanceCount);
@@ -1475,7 +1554,7 @@ class GlRenderTargetAdaptor {
     this.clear(renderTarget, clear, clearColor);
     const activeProgram = this._renderer.shader._activeProgram;
     if (colorCount > 1 && activeProgram) {
-      this.setFragmentOutputs(activeProgram);
+      this.setFragmentOutputs(activeProgram, renderTarget);
     }
   }
   /**
@@ -1487,10 +1566,11 @@ class GlRenderTargetAdaptor {
    * Takes the program rather than its outputs so they're only read (and parsed, on first use)
    * for a target that has several attachments.
    * @param program - the bound program; outputs it couldn't read switch every attachment on
+   * @param renderTarget - the target to switch attachments on; defaults to the bound one, which is
+   * still the previous target while `bind` is opening a pass
    * @internal
    */
-  setFragmentOutputs(program) {
-    const renderTarget = this._renderTargetSystem.renderTarget;
+  setFragmentOutputs(program, renderTarget = this._renderTargetSystem.renderTarget) {
     const count = renderTarget?.colorAttachments.length ?? 0;
     if (count < 2 || this._renderer.context.webGLVersion === 1) return;
     const all = (1 << count) - 1;
@@ -2778,6 +2858,8 @@ function mapWebGLBlendModesToPixi(gl) {
   return blendMap;
 }
 const { BLEND, OFFSET, CULLING, DEPTH_TEST, WINDING, DEPTH_MASK } = STATE_BITS;
+const CHECK_BLEND = 0;
+const CHECK_OFFSET = 1;
 const _GlStateSystem = class _GlStateSystem2 {
   constructor(renderer) {
     this._invertFrontFace = false;
@@ -2794,7 +2876,7 @@ const _GlStateSystem = class _GlStateSystem2 {
     this.map[DEPTH_TEST] = this.setDepthTest;
     this.map[WINDING] = this.setFrontFace;
     this.map[DEPTH_MASK] = this.setDepthMask;
-    this.checks = [];
+    this.checks = [null, null];
     this.defaultState = State.for2d();
     renderer.renderTarget.onRenderTargetChange.add(this);
   }
@@ -2829,8 +2911,9 @@ const _GlStateSystem = class _GlStateSystem2 {
       }
       this.stateId = state.data;
     }
-    for (let i = 0; i < this.checks.length; i++) {
-      this.checks[i](this, state);
+    const checks = this.checks;
+    for (let i = 0; i < checks.length; i++) {
+      checks[i]?.(this, state);
     }
   }
   /**
@@ -2842,8 +2925,9 @@ const _GlStateSystem = class _GlStateSystem2 {
     for (let i = 0; i < this.map.length; i++) {
       this.map[i].call(this, !!(state.data & 1 << i));
     }
-    for (let i = 0; i < this.checks.length; i++) {
-      this.checks[i](this, state);
+    const checks = this.checks;
+    for (let i = 0; i < checks.length; i++) {
+      checks[i]?.(this, state);
     }
     this.stateId = state.data;
   }
@@ -2852,7 +2936,7 @@ const _GlStateSystem = class _GlStateSystem2 {
    * @param value - Turn on or off WebGl blending.
    */
   setBlend(value) {
-    this._updateCheck(_GlStateSystem2._checkBlendMode, value);
+    this.checks[CHECK_BLEND] = value ? _GlStateSystem2._checkBlendMode : null;
     this.gl[value ? "enable" : "disable"](this.gl.BLEND);
   }
   /**
@@ -2860,7 +2944,7 @@ const _GlStateSystem = class _GlStateSystem2 {
    * @param value - Turn on or off webgl polygon offset testing.
    */
   setOffset(value) {
-    this._updateCheck(_GlStateSystem2._checkPolygonOffset, value);
+    this.checks[CHECK_OFFSET] = value ? _GlStateSystem2._checkPolygonOffset : null;
     this.gl[value ? "enable" : "disable"](this.gl.POLYGON_OFFSET_FILL);
   }
   /**
@@ -2959,23 +3043,6 @@ const _GlStateSystem = class _GlStateSystem2 {
     this.setBlendMode("normal");
   }
   /**
-   * Checks to see which updates should be checked based on which settings have been activated.
-   *
-   * For example, if blend is enabled then we should check the blend modes each time the state is changed
-   * or if polygon fill is activated then we need to check if the polygon offset changes.
-   * The idea is that we only check what we have too.
-   * @param func - the checking function to add or remove
-   * @param value - should the check function be added or removed.
-   */
-  _updateCheck(func, value) {
-    const index = this.checks.indexOf(func);
-    if (value && index === -1) {
-      this.checks.push(func);
-    } else if (!value && index !== -1) {
-      this.checks.splice(index, 1);
-    }
-  }
-  /**
    * A private little wrapper function that we call to check the blend mode.
    * @param system - the System to perform the state check on
    * @param state - the state that the blendMode will pulled from
@@ -3023,49 +3090,37 @@ class GlTexture {
   destroy() {
   }
 }
-const tempRects = [new Rectangle(), new Rectangle(), new Rectangle()];
+const tempBoxes = Array.from({ length: 5 }, () => ({
+  x: 0,
+  y: 0,
+  z: 0,
+  width: 0,
+  height: 0,
+  depthOrArrayLayers: 0
+}));
 const glUploadBufferImageResource = {
   id: "buffer",
   upload(source, glTexture, gl, _webGLVersion, targetOverride, forceAllocation = false) {
     const target = targetOverride || glTexture.target;
     const resource = source.resource;
-    if (target === GL_TARGETS.TEXTURE_3D || target === GL_TARGETS.TEXTURE_2D_ARRAY) {
-      if (forceAllocation || glTexture.width !== source.width || glTexture.height !== source.height) {
-        gl.texImage3D(
-          target,
-          0,
-          glTexture.internalFormat,
-          source.width,
-          source.height,
-          source.depthOrArrayLayers,
-          0,
-          glTexture.format,
-          glTexture.type,
-          resource
-        );
-      } else {
-        gl.texSubImage3D(
-          target,
-          0,
-          0,
-          0,
-          0,
-          source.width,
-          source.height,
-          source.depthOrArrayLayers,
-          glTexture.format,
-          glTexture.type,
-          resource
-        );
-      }
-      glTexture.width = source.width;
-      glTexture.height = source.height;
-      return;
-    }
-    const texelCount = source.width * source.height;
+    const is3D = target === GL_TARGETS.TEXTURE_3D || target === GL_TARGETS.TEXTURE_2D_ARRAY;
+    const texelCount = source.width * source.height * source.depthOrArrayLayers;
     const needsAllocation = forceAllocation || glTexture.width !== source.width || glTexture.height !== source.height;
     const isPartial = source._updateStart > 0 || source._updateEnd < texelCount;
-    if (needsAllocation) {
+    if (needsAllocation && is3D) {
+      gl.texImage3D(
+        target,
+        0,
+        glTexture.internalFormat,
+        source.width,
+        source.height,
+        source.depthOrArrayLayers,
+        0,
+        glTexture.format,
+        glTexture.type,
+        resource
+      );
+    } else if (needsAllocation) {
       gl.texImage2D(
         target,
         0,
@@ -3079,28 +3134,63 @@ const glUploadBufferImageResource = {
       );
     } else if (isPartial) {
       const elementsPerTexel = resource.length / texelCount;
-      const count = getTexelRangeRects(
+      const count = getTexelRangeBoxes(
         source._updateStart,
         source._updateEnd,
         source.width,
         source.height,
-        tempRects
+        source.depthOrArrayLayers,
+        tempBoxes
       );
       for (let i = 0; i < count; i++) {
-        const rect = tempRects[i];
-        const offset = (rect.y * source.width + rect.x) * elementsPerTexel;
-        gl.texSubImage2D(
-          target,
-          0,
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height,
-          glTexture.format,
-          glTexture.type,
-          resource.subarray(offset, offset + rect.width * rect.height * elementsPerTexel)
+        const box = tempBoxes[i];
+        const offset = ((box.z * source.height + box.y) * source.width + box.x) * elementsPerTexel;
+        const data = resource.subarray(
+          offset,
+          offset + box.width * box.height * box.depthOrArrayLayers * elementsPerTexel
         );
+        if (is3D) {
+          gl.texSubImage3D(
+            target,
+            0,
+            box.x,
+            box.y,
+            box.z,
+            box.width,
+            box.height,
+            box.depthOrArrayLayers,
+            glTexture.format,
+            glTexture.type,
+            data
+          );
+        } else {
+          gl.texSubImage2D(
+            target,
+            0,
+            box.x,
+            box.y,
+            box.width,
+            box.height,
+            glTexture.format,
+            glTexture.type,
+            data
+          );
+        }
       }
+    } else if (is3D) {
+      gl.texSubImage3D(
+        target,
+        0,
+        0,
+        0,
+        0,
+        source.width,
+        source.height,
+        source.depthOrArrayLayers,
+        glTexture.format,
+        glTexture.type,
+        resource
+      );
     } else {
       gl.texSubImage2D(
         target,
@@ -3371,10 +3461,14 @@ function uploadImageWebGL1(gl, target, glTexture, textureWidth, textureHeight, _
     resource
   );
 }
-const defaultForceAllocation = isSafari();
+let defaultForceAllocation;
+function getDefaultForceAllocation() {
+  defaultForceAllocation ?? (defaultForceAllocation = isSafari());
+  return defaultForceAllocation;
+}
 const glUploadVideoResource = {
   id: "video",
-  upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation = defaultForceAllocation) {
+  upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation = getDefaultForceAllocation()) {
     if (!source.isValid) {
       const target = targetOverride ?? glTexture.target;
       gl.texImage2D(
@@ -4172,41 +4266,6 @@ _GlTextureSystem.extension = {
 _GlTextureSystem.uploadExtensions = /* @__PURE__ */ Object.create(null);
 let GlTextureSystem = _GlTextureSystem;
 extensions.handleByMap(ExtensionType.TextureUploaderWebGL, GlTextureSystem.uploadExtensions);
-class AbstractGlGraphicsAdaptor {
-  /**
-   * Returns the shader used when the context has no custom shader.
-   * @param _renderData - The render data of the context
-   */
-  _getShader(_renderData) {
-    return this.shader;
-  }
-  execute(graphicsPipe, renderable) {
-    const context = renderable.context;
-    const renderer = graphicsPipe.renderer;
-    const renderData = this._getRenderData(renderer, context);
-    const { batcher, instructions } = renderData;
-    const shader = context.customShader || this._getShader(renderData);
-    shader.groups[0] = renderer.globalUniforms.bindGroup;
-    renderer.state.set(graphicsPipe.state);
-    renderer.shader.bind(shader);
-    renderer.geometry.bind(batcher.geometry, shader.glProgram);
-    const batches = instructions.instructions;
-    for (let i = 0; i < instructions.instructionSize; i++) {
-      const batch = batches[i];
-      if (batch.size) {
-        for (let j = 0; j < batch.textures.count; j++) {
-          renderer.texture.bind(batch.textures.textures[j], j);
-        }
-        renderer.texture.unbindIntegerTextures(batch.textures.count);
-        renderer.geometry.draw(batch.topology, batch.size, batch.start);
-      }
-    }
-  }
-  destroy() {
-    this.shader.destroy(true);
-    this.shader = null;
-  }
-}
 class GlGraphicsAdaptor extends AbstractGlGraphicsAdaptor {
   contextChange(renderer) {
     const uniforms = new UniformGroup({

@@ -1,7 +1,7 @@
-import { a_ as TextureMatrix, aX as UniformGroup, M as Matrix, G as GpuProgram, b as GlProgram, w as warn, T as Texture, a as State, a$ as DefaultBatcher, E as ExtensionType, l as extensions, Q as BigPool, b0 as getGlobalBounds, b1 as Bounds, b2 as TexturePool, a3 as RendererType, b3 as FilterEffect, b4 as Sprite, p as STENCIL_MODES, aZ as CLEAR, b5 as RenderGroup, b6 as multiplyColors, b7 as UPDATE_VISIBLE, b8 as UPDATE_COLOR, b9 as UPDATE_BLEND, m as Container, C as Color, D as DOMAdapter, ba as isIntegerFormat, R as Rectangle, bb as getLocalBounds, bc as Point, a7 as BindGroup, h as Ticker, bd as VERSION, d as deprecation, a1 as CanvasSource, e as GlobalResourceRegistry, J as v8_0_0, be as RenderTarget, bf as RendererInitHook, bg as SystemRunner, v as v8_21_0, f as TextureSource } from "./index-DiNQ12tX.js";
-import { c as clearList, R as RenderTexture } from "./RenderTexture-Chr_PZNq.js";
-import { F as Filter } from "./Filter-D8xuS0PQ.js";
-import { C as CanvasPool } from "./CanvasPool-DbSzmKgE.js";
+import { b2 as TextureMatrix, ag as UniformGroup, M as Matrix, G as GpuProgram, b as GlProgram, w as warn, T as Texture, a as State, b3 as DefaultBatcher, E as ExtensionType, l as extensions, Q as BigPool, b4 as getGlobalBounds, b5 as Bounds, b6 as TexturePool, a3 as RendererType, b7 as FilterEffect, b8 as Sprite, p as STENCIL_MODES, aL as CLEAR, b9 as RenderGroup, ba as clearList, bb as multiplyColors, bc as UPDATE_VISIBLE, bd as UPDATE_COLOR, be as UPDATE_BLEND, m as Container, C as Color, D as DOMAdapter, bf as isIntegerFormat, R as Rectangle, bg as getLocalBounds, bh as Point, ae as BindGroup, h as Ticker, bi as VERSION, e as deprecation, a1 as CanvasSource, f as GlobalResourceRegistry, J as v8_0_0, bj as RenderTarget, bk as RendererInitHook, bl as SystemRunner, v as v8_21_0, c as TextureSource } from "./index-Df7ahPy1.js";
+import { F as Filter } from "./Filter-CJQ2TnAY.js";
+import { R as RenderTexture } from "./RenderTexture-CLR3ZAXE.js";
+import { C as CanvasPool } from "./CanvasPool-BkPXTC-n.js";
 var fragment = "in vec2 vMaskCoord;\nin vec2 vTextureCoord;\n\nuniform sampler2D uTexture;\nuniform sampler2D uMaskTexture;\n\nuniform float uAlpha;\nuniform vec4 uMaskClamp;\nuniform float uInverse;\nuniform float uChannel;\n\nout vec4 finalColor;\n\nvoid main(void)\n{\n    float clip = step(3.5,\n        step(uMaskClamp.x, vMaskCoord.x) +\n        step(uMaskClamp.y, vMaskCoord.y) +\n        step(vMaskCoord.x, uMaskClamp.z) +\n        step(vMaskCoord.y, uMaskClamp.w));\n\n    // TODO look into why this is needed\n    float npmAlpha = uAlpha;\n    vec4 original = texture(uTexture, vTextureCoord);\n    vec4 masky = texture(uMaskTexture, vMaskCoord);\n\n    float a;\n    if (uChannel == 1.0) {\n        a = masky.a * npmAlpha * clip;\n    } else {\n        float alphaMul = 1.0 - npmAlpha * (1.0 - masky.a);\n        a = alphaMul * masky.r * npmAlpha * clip;\n    }\n\n    if (uInverse == 1.0) {\n        a = 1.0 - a;\n    }\n\n    finalColor = original * a;\n}\n";
 var vertex = "in vec2 aPosition;\n\nout vec2 vTextureCoord;\nout vec2 vMaskCoord;\n\n\nuniform vec4 uInputSize;\nuniform vec4 uOutputFrame;\nuniform vec4 uOutputTexture;\nuniform mat3 uFilterMatrix;\n\nvec4 filterVertexPosition(  vec2 aPosition )\n{\n    vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;\n       \n    position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;\n    position.y = position.y * (2.0*uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z;\n\n    return vec4(position, 0.0, 1.0);\n}\n\nvec2 filterTextureCoord(  vec2 aPosition )\n{\n    return aPosition * (uOutputFrame.zw * uInputSize.zw);\n}\n\nvec2 getFilterCoord( vec2 aPosition )\n{\n    return  ( uFilterMatrix * vec3( filterTextureCoord(aPosition), 1.0)  ).xy;\n}   \n\nvoid main(void)\n{\n    gl_Position = filterVertexPosition(aPosition);\n    vTextureCoord = filterTextureCoord(aPosition);\n    vMaskCoord = getFilterCoord(aPosition);\n}\n";
 var source = "struct GlobalFilterUniforms {\n  uInputSize:vec4<f32>,\n  uInputPixel:vec4<f32>,\n  uInputClamp:vec4<f32>,\n  uOutputFrame:vec4<f32>,\n  uGlobalFrame:vec4<f32>,\n  uOutputTexture:vec4<f32>,\n};\n\nstruct MaskUniforms {\n  uFilterMatrix:mat3x3<f32>,\n  uMaskClamp:vec4<f32>,\n  uAlpha:f32,\n  uInverse:f32,\n  uChannel:f32,\n};\n\n@group(0) @binding(0) var<uniform> gfu: GlobalFilterUniforms;\n@group(0) @binding(1) var uTexture: texture_2d<f32>;\n@group(0) @binding(2) var uSampler : sampler;\n\n@group(1) @binding(0) var<uniform> filterUniforms : MaskUniforms;\n@group(1) @binding(1) var uMaskTexture: texture_2d<f32>;\n\nstruct VSOutput {\n    @builtin(position) position: vec4<f32>,\n    @location(0) uv : vec2<f32>,\n    @location(1) filterUv : vec2<f32>,\n};\n\nfn filterVertexPosition(aPosition:vec2<f32>) -> vec4<f32>\n{\n    var position = aPosition * gfu.uOutputFrame.zw + gfu.uOutputFrame.xy;\n\n    position.x = position.x * (2.0 / gfu.uOutputTexture.x) - 1.0;\n    position.y = position.y * (2.0*gfu.uOutputTexture.z / gfu.uOutputTexture.y) - gfu.uOutputTexture.z;\n\n    return vec4(position, 0.0, 1.0);\n}\n\nfn filterTextureCoord( aPosition:vec2<f32> ) -> vec2<f32>\n{\n    return aPosition * (gfu.uOutputFrame.zw * gfu.uInputSize.zw);\n}\n\nfn globalTextureCoord( aPosition:vec2<f32> ) -> vec2<f32>\n{\n  return  (aPosition.xy / gfu.uGlobalFrame.zw) + (gfu.uGlobalFrame.xy / gfu.uGlobalFrame.zw);\n}\n\nfn getFilterCoord(aPosition:vec2<f32> ) -> vec2<f32>\n{\n  return ( filterUniforms.uFilterMatrix * vec3( filterTextureCoord(aPosition), 1.0)  ).xy;\n}\n\nfn getSize() -> vec2<f32>\n{\n  return gfu.uGlobalFrame.zw;\n}\n\n@vertex\nfn mainVertex(\n  @location(0) aPosition : vec2<f32>,\n) -> VSOutput {\n  return VSOutput(\n   filterVertexPosition(aPosition),\n   filterTextureCoord(aPosition),\n   getFilterCoord(aPosition)\n  );\n}\n\n@fragment\nfn mainFragment(\n  @location(0) uv: vec2<f32>,\n  @location(1) filterUv: vec2<f32>,\n  @builtin(position) position: vec4<f32>\n) -> @location(0) vec4<f32> {\n\n    var maskClamp = filterUniforms.uMaskClamp;\n    var uAlpha = filterUniforms.uAlpha;\n\n    var clip = step(3.5,\n      step(maskClamp.x, filterUv.x) +\n      step(maskClamp.y, filterUv.y) +\n      step(filterUv.x, maskClamp.z) +\n      step(filterUv.y, maskClamp.w));\n\n    var mask = textureSample(uMaskTexture, uSampler, filterUv);\n    var source = textureSample(uTexture, uSampler, uv);\n\n    var a: f32;\n    if (filterUniforms.uChannel == 1.0) {\n        a = mask.a * uAlpha * clip;\n    } else {\n        var alphaMul = 1.0 - uAlpha * (1.0 - mask.a);\n        a = alphaMul * mask.r * uAlpha * clip;\n    }\n\n    if (filterUniforms.uInverse == 1.0) {\n        a = 1.0 - a;\n    }\n\n    return source * a;\n}\n";
@@ -2788,8 +2788,7 @@ class RenderTargetSystem {
     flipY = options.flipY;
     frame = options.frame;
     const renderTarget = this.getRenderTarget(renderSurface);
-    const didChange = this.renderTarget !== renderTarget || !!renderTarget.flipY !== !!flipY;
-    this.renderTarget = renderTarget;
+    const didChange = this.renderTarget !== renderTarget || !!this._bindState.flipY !== !!flipY;
     const gpuRenderTarget = this.getGpuRenderTarget(renderTarget);
     if (renderTarget.pixelWidth !== gpuRenderTarget.width || renderTarget.pixelHeight !== gpuRenderTarget.height) {
       this.adaptor.resizeGpuRenderTarget(renderTarget);
@@ -2802,12 +2801,6 @@ class RenderTargetSystem {
     if (layer < 0 || layer >= layerCount) {
       throw new Error(`[RenderTargetSystem] layer ${layer} is out of bounds (layer count=${layerCount}).`);
     }
-    const bindState = this._bindState;
-    bindState.target = renderSurface;
-    bindState.frame = frame ? this._bindFrame.copyFrom(frame) : void 0;
-    bindState.mipLevel = mipLevel;
-    bindState.layer = layer;
-    bindState.flipY = flipY;
     const pixelWidth = Math.max(source2.pixelWidth >> mipLevel, 1);
     const pixelHeight = Math.max(source2.pixelHeight >> mipLevel, 1);
     if (!frame && renderSurface instanceof Texture) {
@@ -2858,6 +2851,13 @@ class RenderTargetSystem {
       !renderTarget.isRoot !== !!renderTarget.flipY
     );
     this.adaptor.startRenderPass(renderTarget, clear, clearColor, viewport, mipLevel, layer);
+    this.renderTarget = renderTarget;
+    const bindState = this._bindState;
+    bindState.target = renderSurface;
+    bindState.frame = options.frame ? this._bindFrame.copyFrom(options.frame) : void 0;
+    bindState.mipLevel = mipLevel;
+    bindState.layer = layer;
+    bindState.flipY = flipY;
     if (didChange) {
       this.onRenderTargetChange.emit(renderTarget);
     }
