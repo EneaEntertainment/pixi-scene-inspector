@@ -1,4 +1,11 @@
 import {
+    animatedSpritePlaybackInfo,
+    animatedSpriteSetFrame,
+    animatedSpriteSetLoop,
+    animatedSpriteSetSpeed,
+    isAnimatedSpriteLike,
+} from '../../page-ops/animated-sprite';
+import {
     hitAreaTypeLabel,
     readHitArea,
     writeHitAreaNumber,
@@ -10,13 +17,6 @@ import {
     setMaskClipping,
     setMaskInverse,
 } from '../../page-ops/mask';
-import {
-    animatedSpritePlaybackInfo,
-    animatedSpriteSetFrame,
-    animatedSpriteSetLoop,
-    animatedSpriteSetSpeed,
-    isAnimatedSpriteLike,
-} from '../../page-ops/animated-sprite';
 import {
     model3dAnimationNames,
     model3dAnimationSelection,
@@ -42,6 +42,7 @@ import {
     spinePlaybackInfo,
     spineSetAnimationSelection,
     spineSetLoop,
+    spineSetTimeScale,
 } from '../../page-ops/spine';
 import { nodeHasTexture, nodeTextureName, setNodeTextureByName } from '../../page-ops/texture';
 import { isPixi8 } from '../../page-ops/types';
@@ -520,6 +521,20 @@ function appendAnimationMaps(
 
                     spineSetAnimationSelection(node, name, value);
                     spineSetLoop(node, value);
+                },
+            });
+        }
+
+        if (allow('animation.timeScale'))
+        {
+            numbers.push({
+                key: 'animation.timeScale',
+
+                get: () => spinePlaybackInfo(node).timeScale,
+
+                set: (value) =>
+                {
+                    spineSetTimeScale(node, value);
                 },
             });
         }

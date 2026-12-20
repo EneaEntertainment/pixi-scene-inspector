@@ -74,6 +74,7 @@ type CorePropertyKey =
     | 'animation.name'
     | 'animation.loop'
     | 'animation.speed'
+    | 'animation.timeScale'
     | 'animation.frame';
 
 export type PropertyKey = CorePropertyKey | ThreeDPropertyKey;

@@ -11,7 +11,7 @@ import {
     spineSetAnimationSelection,
     spineSetLoop,
     spineSetSkin,
-    spineSetSpeed,
+    spineSetTimeScale,
     spineSkinNames,
     spineStop,
     spineUnwatchEvents,
@@ -215,27 +215,27 @@ export function createSpineSection(onExportClick: () => void): SpineSection
     let lastKeys: Array<SpineEventKey> = [];
     const pulseTimers = new Map<HTMLElement, number>();
 
-    const speedSpec: NumberFieldSpec = {
-        key       : 'animation.speed',
-        label     : 'speed',
+    const timeScaleSpec: NumberFieldSpec = {
+        key       : 'animation.timeScale',
+        label     : 'timeScale',
         step      : 0.1,
         dragAccel : 0.1,
         min       : 0,
     };
 
-    const speedField: NumberField = createNumberField(speedSpec, (_key, value) =>
+    const timeScaleField: NumberField = createNumberField(timeScaleSpec, (_key, value) =>
     {
         if (boundNode === null)
         {
             return;
         }
 
-        spineSetSpeed(boundNode, value);
+        spineSetTimeScale(boundNode, value);
     });
 
-    speedField.root.style.marginBottom = '16px';
+    timeScaleField.root.style.marginBottom = '16px';
 
-    ui.body.append(skinRow, transport.row, speedField.root, transport.controls, keysRow);
+    ui.body.append(skinRow, transport.row, timeScaleField.root, transport.controls, keysRow);
 
     function clearPulses()
     {
@@ -527,9 +527,9 @@ export function createSpineSection(onExportClick: () => void): SpineSection
         setSkinOptions(skinNames);
         setOptions(names);
 
-        if (!speedField.isBusy())
+        if (!timeScaleField.isBusy())
         {
-            speedField.setDisplay(info.speed);
+            timeScaleField.setDisplay(info.timeScale);
         }
 
         renderControls();
@@ -631,7 +631,7 @@ export function createSpineSection(onExportClick: () => void): SpineSection
         destroy: () =>
         {
             hide();
-            speedField.destroy();
+            timeScaleField.destroy();
             ui.root.remove();
         },
     };

@@ -99,7 +99,7 @@ export type SpinePlaybackInfo = {
     playing: boolean;
     paused: boolean;
     loop: boolean;
-    speed: number;
+    timeScale: number;
 };
 
 export type SpineAnimationSelection = {
@@ -267,7 +267,7 @@ function timeScaleOf(state: SpineAnimationState | undefined): number
     return typeof state?.timeScale === 'number' ? state.timeScale : 1;
 }
 
-function spineSpeedOf(node: PixiNode): number
+function spineTimeScaleOf(node: PixiNode): number
 {
     const playback = playbackByNode.get(node);
 
@@ -667,7 +667,7 @@ export function spinePlaybackInfo(node: PixiNode): SpinePlaybackInfo
             playing       : false,
             paused        : false,
             loop          : false,
-            speed         : spineSpeedOf(node),
+            timeScale     : spineTimeScaleOf(node),
         };
     }
 
@@ -680,10 +680,10 @@ export function spinePlaybackInfo(node: PixiNode): SpinePlaybackInfo
 
     return {
         animationName,
-        playing : !paused && !finished,
-        paused  : paused && !finished,
+        playing   : !paused && !finished,
+        paused    : paused && !finished,
         loop,
-        speed   : spineSpeedOf(node),
+        timeScale : spineTimeScaleOf(node),
     };
 }
 
@@ -880,14 +880,14 @@ function applyEntryLoop(entry: SpineTrackEntry, loop: boolean)
     entry.loop = true;
 }
 
-export function spineSetSpeed(node: PixiNode, speed: number): boolean
+export function spineSetTimeScale(node: PixiNode, timeScale: number): boolean
 {
-    if (!Number.isFinite(speed))
+    if (!Number.isFinite(timeScale))
     {
         return false;
     }
 
-    const next = Math.max(0, speed);
+    const next = Math.max(0, timeScale);
     const playback = playbackByNode.get(node);
 
     if (playback !== undefined && playback.heldTimeScale !== null)
