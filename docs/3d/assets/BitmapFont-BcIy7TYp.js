@@ -1,6 +1,6 @@
-import { D as DOMAdapter, T as Texture, C as Color, M as Matrix, t as FillPattern, x as FillGradient, w as warn, y as EventEmitter, z as uid, A as GraphicsContext, H as toFillStyle, I as toStrokeStyle, d as deprecation, J as v8_0_0, K as TextureStyle, R as Rectangle, L as ImageSource, N as Cache, g as groupD8 } from "./index-DiNQ12tX.js";
-import { C as CanvasPool } from "./CanvasPool-DbSzmKgE.js";
-import { c as canvasUtils } from "./canvasUtils-6UjgO8Py.js";
+import { D as DOMAdapter, T as Texture, C as Color, M as Matrix, t as FillPattern, x as FillGradient, w as warn, y as EventEmitter, z as uid, A as GraphicsContext, H as toFillStyle, I as toStrokeStyle, e as deprecation, J as v8_0_0, K as TextureStyle, R as Rectangle, L as ImageSource, N as Cache, g as groupD8 } from "./index-Df7ahPy1.js";
+import { C as CanvasPool } from "./CanvasPool-BkPXTC-n.js";
+import { c as canvasUtils } from "./canvasUtils-PnvhS5lW.js";
 class LRU {
   /**
    * Creates a new LRU cache instance.
@@ -1014,7 +1014,7 @@ const _CanvasTextMetrics = class _CanvasTextMetrics2 {
    *
    * Note: This is an unstable API, Chrome < 94 use `textLetterSpacing`, later versions use `letterSpacing`.
    * @see CanvasTextMetrics.experimentalLetterSpacing
-   * @see https://developer.mozilla.org/en-US/docs/Web/API/ICanvasRenderingContext2D/letterSpacing
+   * @see https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/letterSpacing
    * @see https://developer.chrome.com/origintrials/#/view_trial/3585991203293757441
    */
   static get experimentalLetterSpacingSupported() {
@@ -1354,7 +1354,7 @@ const _CanvasTextMetrics = class _CanvasTextMetrics2 {
       try {
         const c = new OffscreenCanvas(0, 0);
         const context = c.getContext("2d", contextSettings);
-        if (context?.measureText) {
+        if (context?.measureText("M").width >= 0) {
           _CanvasTextMetrics2.__canvas = c;
           return c;
         }
@@ -1411,10 +1411,7 @@ const genericFontFamilies = [
 ];
 function fontStringFromTextStyle(style) {
   const fontSizeString = typeof style.fontSize === "number" ? `${style.fontSize}px` : style.fontSize;
-  let fontFamilies = style.fontFamily;
-  if (!Array.isArray(style.fontFamily)) {
-    fontFamilies = style.fontFamily.split(",");
-  }
+  const fontFamilies = Array.isArray(style.fontFamily) ? [...style.fontFamily] : style.fontFamily.split(",");
   for (let i = fontFamilies.length - 1; i >= 0; i--) {
     let fontFamily = fontFamilies[i].trim();
     if (!/([\"\'])[^\'\"]+\1/.test(fontFamily) && !genericFontFamilies.includes(fontFamily)) {

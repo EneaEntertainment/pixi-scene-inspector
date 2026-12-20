@@ -1,14 +1,4 @@
-import { T as Texture, c as TextureSource } from "./index-Cnx_I-HM.js";
-function clearList(list, index) {
-  index || (index = 0);
-  for (let j = index; j < list.length; j++) {
-    if (list[j]) {
-      list[j] = null;
-    } else {
-      break;
-    }
-  }
-}
+import { T as Texture, c as TextureSource } from "./index-Xs5M5-Gg.js";
 class RenderTexture extends Texture {
   /**
    * Creates a RenderTexture. Pass `dynamic: true` in options to allow resizing after creation.
@@ -40,6 +30,5 @@ class RenderTexture extends Texture {
   }
 }
 export {
-  RenderTexture as R,
-  clearList as c
+  RenderTexture as R
 };

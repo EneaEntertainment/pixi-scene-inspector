@@ -1,41 +1,5 @@
-import { bq as DataStoreBuffer, a5 as BufferResource, br as BUFFER_CALL_BYTES, a3 as RendererType, bs as alignToDataTextureRows, T as Texture, bt as createDataTextureSource, a6 as Buffer3D, q as BufferUsage, bu as uploadFloatRange, bv as BUFFER_SPAN_FLOOR_BYTES, w as warn, bw as dataTextureSize, aT as BufferImageSource, j as isMobile, bx as Box, aY as Matrix4, aX as UniformGroup, ac as MAX_SHADOW_SLOTS, a7 as BindGroup, by as iblSamplingFuncsBit, aQ as fullscreenTriangleGeometry, a as State, bz as toneOutputBits, aZ as CLEAR, R as Rectangle, bA as RenderPass, bB as createShadowRenderTarget, aa as DEPTH_EMPTY, bC as CameraData, bD as Vector3, bE as SHADOW_QUALITY_SIZE, bF as cascadeRenderSkip, bG as updateRateFor, bH as updateSpotShadowMatrices, bI as warnOnce, aO as cascadeCountFor, bJ as Sphere, bK as LIGHT_DEPTH_LANES, bL as LIGHT_TILE_LANES, aG as srgbEncodeBit, aK as collectTextureNames, bM as mergeMaterialStruct, bN as derivativeTangentFrameBit, o as getAttributeInfoFromFormat, aj as bindingFields, ak as bindingType, bO as createStructLayout, O as GCManagedHash, b2 as TexturePool, z as uid, bP as alignTo4Bytes, bQ as Geometry, e as GlobalResourceRegistry, bR as Container3D, bS as prepareCamera, aL as getCameraData } from "./index-DiNQ12tX.js";
-import { i as isSafari } from "./isSafari-btZpYp7o.js";
-import { R as RenderTexture, c as clearList } from "./RenderTexture-Chr_PZNq.js";
-const copyGeometryData = (geometry, buffer, u32Buffer, _fl64Buffer, offset) => {
-  const { center, radius } = geometry.boundsSphere;
-  buffer[offset] = center.x;
-  buffer[offset + 1] = center.y;
-  buffer[offset + 2] = center.z;
-  buffer[offset + 3] = geometry.dynamic ? -1 : radius + geometry._morphBoundsExpansion;
-  if (geometry.morphTargetCount > 0) {
-    const packed = geometry._morphDeltaBase >= 0;
-    u32Buffer[offset + 4] = packed ? geometry._morphDeltaBase : 0;
-    u32Buffer[offset + 5] = packed ? geometry.morphTargetCount : 0;
-    u32Buffer[offset + 6] = packed ? geometry._geometryAtlasAllocation?.baseVertex || 0 : 0;
-  }
-};
-var GeometryDataStoreBuffer = class extends DataStoreBuffer {
-  constructor(initialSize = 100) {
-    super({
-      stride: 8,
-      indexKey: "_geometryDataIndex",
-      copier: copyGeometryData,
-      initialSize
-    });
-  }
-  /**
-  * Never adopts another store's row, whose index may name a row here, but frees it there and takes a
-  * new one, so two live renderers drawing one geometry swap its row every frame
-  */
-  set(geometry) {
-    const old = geometry._geometryDataStore;
-    if (old !== this) {
-      old?.remove(geometry);
-      geometry._geometryDataStore = this;
-    }
-    return super.set(geometry);
-  }
-};
+import { aP as BufferResource, bt as BUFFER_CALL_BYTES, a3 as RendererType, bu as alignToDataTextureRows, T as Texture, bv as createDataTextureSource, aO as Buffer3D, q as BufferUsage, bw as uploadFloatRange, bx as BUFFER_SPAN_FLOOR_BYTES, ae as BindGroup, ag as UniformGroup, by as iblSamplingFuncsBit, b1 as fullscreenTriangleGeometry, a as State, E as ExtensionType, bz as CubeTexture, as as CUBETEXTURE_EMPTY, bA as generateIblSpecialCubemap, bB as Box, ah as Matrix4, al as MAX_SHADOW_SLOTS, aI as RenderPassBit, bC as writeHemisphere, bD as addLinearRgb, bE as toneOutputBits, aL as CLEAR, R as Rectangle, bF as RenderPass, aT as DrawModeBit, bG as createShadowRenderTarget, ar as DEPTH_EMPTY, aJ as castsShadowThisFrame, aK as cascadeCountFor, bH as CameraData, z as uid, bI as Vector3, bh as Point, bJ as SHADOW_QUALITY_SIZE, bK as cascadeRenderSkip, bL as updateRateFor, bM as updateSpotShadowMatrices, bN as warnOnce, aD as srgbEncodeBit, bO as derivativeTangentFrameBit, o as getAttributeInfoFromFormat, a5 as bindingFields, a6 as bindingType, bP as mergeMaterialStruct, bQ as createStructLayout, aq as resolveShaderBits, O as GCManagedHash, b6 as TexturePool, bR as alignTo4Bytes, bS as Geometry, f as GlobalResourceRegistry, bT as DataStoreBuffer, w as warn, bU as dataTextureSize, aa as BufferImageSource, ba as clearList, bV as Container3D, bW as prepareCamera, bX as getCameraData } from "./index-Df7ahPy1.js";
+import { R as RenderTexture } from "./RenderTexture-CLR3ZAXE.js";
 var MaterialRowResource = class extends BufferResource {
   constructor(options) {
     super(options);
@@ -51,9 +15,13 @@ function leastCommonMultiple(a, b) {
   return a / x * b;
 }
 var MaterialDataStoreBuffer = class {
+  /** @internal */
   data;
   _retiredTextures = [];
-  /** Growth replaces it, so read it each frame rather than holding it */
+  /**
+  * Growth replaces it, so read it each frame rather than holding it
+  * @internal
+  */
   texture;
   /** The uniform view, `null` until a {@link uniformResource} call and again after growth retires it */
   _buffer = null;
@@ -66,10 +34,14 @@ var MaterialDataStoreBuffer = class {
   _dirtyQueue = [];
   _dirtyCount = 0;
   _ranges = /* @__PURE__ */ new Uint32Array(64);
-  /** Bumped when growth replaces the GPU views, so whatever bound the old ones must bind again */
+  /**
+  * Bumped when growth replaces the GPU views, so whatever bound the old ones must bind again
+  * @internal
+  */
   bufferVersion = 0;
-  /** Per-call fee for uniform writes; `Infinity` on WebGL, where pixi uploads only the last range set before a bind */
+  /** Per-call fee for uniform writes; `Infinity` makes WebGL upload one span */
   _bufferCallBytes = 0;
+  /** @internal */
   constructor(options) {
     const { alignment, rendererType } = options;
     if (!(alignment > 0)) throw new Error(`MaterialDataStoreBuffer: renderer.limits.minUniformBufferOffsetAlignment is ${alignment}; the limits system fills it in after the renderer has a context`);
@@ -82,6 +54,7 @@ var MaterialDataStoreBuffer = class {
   /**
   * Does nothing once the store is destroyed, so a late `material.update()` can't leave the material
   * flagged as queued on a store that never drains
+  * @internal
   */
   enqueueDirty(material) {
     if (!this.data || material._storeQueued) return;
@@ -89,12 +62,16 @@ var MaterialDataStoreBuffer = class {
     this._dirtyQueue[this._dirtyCount++] = material;
   }
   /**
-  * Places the material at once, since callers write its index into mesh rows in the same walk;
-  * another store's place is handed back, as in `GeometryDataStoreBuffer.set`
+  * Gives the material a row in the store and queues its data for the next upload
+  *
+  * The row's index is in {@link BaseMaterial3D#materialIndex | materialIndex} when the call returns, so your `update`
+  * can write it into its own data straight away. Calling it again for a material that has a row here does nothing. A
+  * material has a row in one store at a time, so this takes it out of another renderer's store.
+  * @param material - The material to hold.
   */
   register(material) {
     const old = material._uploadQueue;
-    if (old === this && material._materialIndex !== -1) return;
+    if (old === this && material.materialIndex !== -1) return;
     if (old && old !== this) old.remove(material);
     material._uploadQueue = this;
     material._storeQueued = false;
@@ -102,27 +79,33 @@ var MaterialDataStoreBuffer = class {
     this.enqueueDirty(material);
   }
   /**
-  * Reads the material's data for the place's length, so call it before the data is dropped; once the
-  * store is destroyed it only resets the index
+  * Reads the material's data for the row's length, so call it before the data is dropped; once the store is
+  * destroyed it only resets the row. Clears `_uploadQueue`, so `update` skips the material if it's still queued
+  * @internal
   */
   remove(material) {
-    const index = material._materialIndex;
+    const index = material.materialIndex;
     if (index < 0) return;
-    material._materialIndex = -1;
+    material.materialIndex = -1;
+    material._uploadQueue = null;
+    material._storeQueued = false;
     if (!this.data) return;
     const units = this._units(material);
     let free = this._freePlaces.get(units);
     if (!free) this._freePlaces.set(units, free = []);
     free.push(index);
   }
-  /** Cached on the material, and replaced once growth or a re-registration moves its place */
+  /**
+  * Cached on the material, and replaced once growth or a re-registration moves its row
+  * @internal
+  */
   uniformResource(material) {
     const buffer = this._buffer ??= new Buffer3D({
       data: this.data,
       usage: BufferUsage.UNIFORM | BufferUsage.COPY_DST,
       label: "MaterialStore"
     });
-    const offset = material._materialIndex * BYTES_PER_TEXEL;
+    const offset = material.materialIndex * BYTES_PER_TEXEL;
     let resource = material._uniformResource;
     if (resource && resource.buffer === buffer && resource.offset === offset) return resource;
     resource?.destroy(false);
@@ -136,6 +119,7 @@ var MaterialDataStoreBuffer = class {
   /**
   * Resets the count before the drain, so a throw can't leave it counting nulled entries; skips a
   * material whose `_uploadQueue` is no longer this store
+  * @internal
   */
   update() {
     const queue = this._dirtyQueue;
@@ -153,7 +137,7 @@ var MaterialDataStoreBuffer = class {
       if (material._uploadQueue !== this) continue;
       material._storeQueued = false;
       const f32 = material.data._f32;
-      const start = material._materialIndex * 4;
+      const start = material.materialIndex * 4;
       const end = start + f32.length;
       data.set(f32, start);
       if (rangeCount * 2 + 2 > this._ranges.length) {
@@ -183,6 +167,7 @@ var MaterialDataStoreBuffer = class {
     }
     else buffer.update(spanBytes, min * 4);
   }
+  /** @internal */
   destroy() {
     if (!this.data) return;
     this._buffer?.destroy();
@@ -203,7 +188,7 @@ var MaterialDataStoreBuffer = class {
     return Math.ceil(material.data._f32.byteLength / this._alignment);
   }
   _allocate(material) {
-    if (material._materialIndex >= 0) return;
+    if (material.materialIndex >= 0) return;
     const units = this._units(material);
     let index = this._freePlaces.get(units)?.pop();
     if (index === void 0) {
@@ -212,7 +197,7 @@ var MaterialDataStoreBuffer = class {
       index = this._end * this._texelsPerUnit;
       this._end += units;
     }
-    material._materialIndex = index;
+    material.materialIndex = index;
   }
   /**
   * Retires the GPU views rather than destroying them, since a view that drew earlier this frame
@@ -234,495 +219,6 @@ var MaterialDataStoreBuffer = class {
     this.bufferVersion++;
   }
 };
-const FLOATS_PER_DELTA = 4;
-var MorphStoreBuffer = class {
-  data;
-  _buffer = null;
-  _bufferResource = null;
-  /** Bumped when growth replaces the buffer, so whatever bound the old one must bind again */
-  bufferVersion = 0;
-  _deltaCursor = 0;
-  /** The arena's capacity, which is also the weights base; weight slots are relative to it */
-  _deltaCapacity = 0;
-  _weightCursor = 0;
-  _freeSlots = /* @__PURE__ */ new Map();
-  _freeDeltaBlocks = /* @__PURE__ */ new Map();
-  _minDirty = Infinity;
-  _maxDirty = -Infinity;
-  _retiredBuffers = [];
-  _texture = null;
-  _textureSource = null;
-  constructor(options = {}) {
-    this._deltaCapacity = options.deltaCapacity ?? 4096;
-    const weightCapacity = alignWeightCapacity(this._deltaCapacity, options.weightCapacity ?? 1024);
-    this.data = new Float32Array(this._deltaCapacity + weightCapacity);
-  }
-  get buffer() {
-    return this._buffer ??= new Buffer3D({
-      data: this.data,
-      usage: BufferUsage.STORAGE | BufferUsage.COPY_DST | BufferUsage.COPY_SRC,
-      label: "MorphStoreBuffer",
-      shrinkToFit: false
-    });
-  }
-  get bufferResource() {
-    return this._bufferResource ??= new BufferResource({ buffer: this.buffer });
-  }
-  get texture() {
-    return this._texture || this._initTexture();
-  }
-  /**
-  * Target `i`'s delta for vertex `vid` sits at `base + (vid * targetCount + i) * stride`, as the morph
-  * bits read it. Releases the raw targets, so a geometry another store packed draws unmorphed here
-  */
-  uploadDeltas(geometry) {
-    const old = geometry._morphStore;
-    if (old === this) return;
-    if (old) {
-      old.freeDeltas(geometry);
-      warn(`MorphStoreBuffer: geometry #${geometry.uid} was packed by another renderer and draws unmorphed here`);
-      return;
-    }
-    const targets = geometry._morphTargets;
-    if (!targets || targets.length === 0) return;
-    const withNormals = geometry.hasMorphNormals;
-    const stride = withNormals ? 8 : FLOATS_PER_DELTA;
-    const targetCount = targets.length;
-    const vertexCount = targets[0].positions.length / 3;
-    const floats = vertexCount * targetCount * stride;
-    const recycled = this._freeDeltaBlocks.get(floats);
-    let base;
-    if (recycled && recycled.length > 0) base = recycled.pop();
-    else {
-      base = this._deltaCursor;
-      if (base + floats > this._deltaCapacity) this._growArena(base + floats);
-      this._deltaCursor += floats;
-    }
-    const maxDeltaSq = new Float64Array(targetCount);
-    const data = this.data;
-    for (let vid = 0; vid < vertexCount; vid++) {
-      const src = vid * 3;
-      for (let i = 0; i < targetCount; i++) {
-        const dst = base + (vid * targetCount + i) * stride;
-        const p = targets[i].positions;
-        const dx = p[src];
-        const dy = p[src + 1];
-        const dz = p[src + 2];
-        data[dst] = dx;
-        data[dst + 1] = dy;
-        data[dst + 2] = dz;
-        data[dst + 3] = 0;
-        const lengthSq = dx * dx + dy * dy + dz * dz;
-        if (lengthSq > maxDeltaSq[i]) maxDeltaSq[i] = lengthSq;
-        if (withNormals) {
-          const n = targets[i].normals;
-          data[dst + 4] = n[src];
-          data[dst + 5] = n[src + 1];
-          data[dst + 6] = n[src + 2];
-          data[dst + 7] = 0;
-        }
-      }
-    }
-    let expansion = 0;
-    for (let i = 0; i < targetCount; i++) expansion += Math.sqrt(maxDeltaSq[i]);
-    geometry._morphBoundsExpansion = expansion;
-    geometry._morphDeltaBase = base;
-    geometry._morphDeltaFloats = floats;
-    geometry._morphStore = this;
-    geometry._morphTargets = null;
-    this._markDirty(base, base + floats - 1);
-  }
-  /** The release for `uploadDeltas`, from `Geometry3D.destroy`; once the store is destroyed it only resets the geometry */
-  freeDeltas(geometry) {
-    const base = geometry._morphDeltaBase;
-    if (base < 0) return;
-    const floats = geometry._morphDeltaFloats;
-    geometry._morphDeltaBase = -1;
-    geometry._morphDeltaFloats = 0;
-    geometry._morphStore = null;
-    if (!this.data) return;
-    recycle(this._freeDeltaBlocks, floats, base);
-  }
-  /** Packs every geometry before placing any weights, since arena growth moves the weights base */
-  sync(morphedMeshes) {
-    for (let i = 0; i < morphedMeshes.length; i++) this.uploadDeltas(morphedMeshes[i].geometry);
-    const weightsBase = this._deltaCapacity;
-    for (let i = 0; i < morphedMeshes.length; i++) {
-      const mesh = morphedMeshes[i];
-      const morph = mesh._morph;
-      if (morph._store !== this) {
-        morph._store?.freeSlot(morph);
-        this.allocSlot(morph);
-      }
-      const absolute = weightsBase + morph._slot;
-      if (morph._weightIndex !== absolute) {
-        morph._weightIndex = absolute;
-        mesh._markStoreDirty();
-      }
-      this.writeWeights(morph);
-    }
-    this.update();
-  }
-  allocSlot(morph) {
-    let size = 1;
-    while (size < morph.weights.length) size <<= 1;
-    const free = this._freeSlots.get(size);
-    let slot;
-    if (free && free.length > 0) slot = free.pop();
-    else {
-      slot = this._weightCursor;
-      if (this._deltaCapacity + slot + size > this.data.length) this._growWeights(slot + size);
-      this._weightCursor += size;
-    }
-    morph._slot = slot;
-    morph._slotSize = size;
-    morph._store = this;
-  }
-  /** Once the store is destroyed it only resets the morph */
-  freeSlot(morph) {
-    const slot = morph._slot;
-    if (slot < 0) return;
-    const size = morph._slotSize;
-    morph._slot = -1;
-    morph._slotSize = 0;
-    morph._store = null;
-    if (!this.data) return;
-    recycle(this._freeSlots, size, slot);
-  }
-  /**
-  * Marks the slot for upload only when a copied value differs, the only change tracking weights have;
-  * the copy stops at the slot's size, in case `weights` grew
-  */
-  writeWeights(morph) {
-    const weights = morph.weights;
-    const data = this.data;
-    const base = this._deltaCapacity + morph._slot;
-    const count = Math.min(weights.length, morph._slotSize);
-    let changed = false;
-    for (let i = 0; i < count; i++) {
-      const value = weights[i];
-      if (data[base + i] !== value) {
-        data[base + i] = value;
-        changed = true;
-      }
-    }
-    if (changed) this._markDirty(base, base + count - 1);
-  }
-  update() {
-    if (this._minDirty > this._maxDirty) return;
-    this._buffer?.update((this._maxDirty - this._minDirty + 1) * 4, this._minDirty * 4);
-    if (this._textureSource) uploadFloatRange(this._textureSource, this._minDirty, this._maxDirty + 1);
-    this._minDirty = Infinity;
-    this._maxDirty = -Infinity;
-  }
-  _freeRetired() {
-    for (let i = 0; i < this._retiredBuffers.length; i++) this._retiredBuffers[i].destroy();
-    this._retiredBuffers.length = 0;
-  }
-  destroy() {
-    if (!this.data) return;
-    this._bufferResource?.destroy(false);
-    this._buffer?.destroy();
-    this._freeRetired();
-    this._texture?.destroy(true);
-    this._texture = null;
-    this._textureSource = null;
-    this.data = null;
-    this._buffer = null;
-    this._bufferResource = null;
-  }
-  _markDirty(from, to) {
-    if (from < this._minDirty) this._minDirty = from;
-    if (to > this._maxDirty) this._maxDirty = to;
-  }
-  _growArena(requiredFloats) {
-    let capacity = this._deltaCapacity;
-    while (capacity < requiredFloats) capacity *= 2;
-    this._reallocate(capacity, this.data.length - this._deltaCapacity);
-  }
-  _growWeights(requiredFloats) {
-    let capacity = this.data.length - this._deltaCapacity;
-    while (capacity < requiredFloats) capacity *= 2;
-    this._reallocate(this._deltaCapacity, capacity);
-  }
-  /** Retires the buffer rather than destroying it, since draws recorded earlier still bind it; `destroy` frees it */
-  _reallocate(newDeltaCapacity, newWeightCapacity) {
-    newWeightCapacity = alignWeightCapacity(newDeltaCapacity, newWeightCapacity);
-    const newData = new Float32Array(newDeltaCapacity + newWeightCapacity);
-    newData.set(this.data.subarray(0, this._deltaCursor), 0);
-    newData.set(this.data.subarray(this._deltaCapacity, this._deltaCapacity + this._weightCursor), newDeltaCapacity);
-    this.data = newData;
-    this._deltaCapacity = newDeltaCapacity;
-    if (this._buffer) {
-      this._retiredBuffers.push(this._buffer);
-      this._buffer = null;
-      this._bufferResource = null;
-    }
-    this.bufferVersion++;
-    if (this._textureSource) {
-      const { width, height } = dataTextureSize(this.data.length);
-      this._textureSource.resource = this.data;
-      if (this._textureSource.width !== width || this._textureSource.height !== height) this._textureSource.resize(width, height);
-      this._textureSource.update();
-    }
-  }
-  _initTexture() {
-    const { width, height } = dataTextureSize(this.data.length);
-    this._textureSource = new BufferImageSource({
-      resource: this.data,
-      width,
-      height,
-      format: "rgba32float",
-      scaleMode: "nearest",
-      alphaMode: "no-premultiply-alpha"
-    });
-    this._texture = new Texture({ source: this._textureSource });
-    return this._texture;
-  }
-};
-function recycle(lists, size, offset) {
-  let free = lists.get(size);
-  if (!free) {
-    free = [];
-    lists.set(size, free);
-  }
-  free.push(offset);
-}
-function alignWeightCapacity(deltaCapacity, weightCapacity) {
-  const total = deltaCapacity + weightCapacity;
-  return weightCapacity + (alignToDataTextureRows(total) - total);
-}
-function resolveCullProducer(mode, gpuCompaction) {
-  return mode === "gpu" && !gpuCompaction ? "cpu" : mode;
-}
-const cpuSubmission = {};
-const CPU_SUBMISSION_WEBKIT = {
-  forward: 5e4,
-  shadow: 2e4
-};
-let _webKit;
-function cpuSubmissionLimit(pass) {
-  const set = cpuSubmission[pass];
-  if (set !== void 0) return set;
-  _webKit ??= isMobile.apple.device || isSafari();
-  return _webKit ? CPU_SUBMISSION_WEBKIT[pass] : 0;
-}
-const _batchPlanes = /* @__PURE__ */ new Float32Array(24);
-function transformFrustumToBatch(planes, f32) {
-  const b00 = f32[0];
-  const b01 = f32[1];
-  const b02 = f32[2];
-  const b10 = f32[4];
-  const b11 = f32[5];
-  const b12 = f32[6];
-  const b20 = f32[8];
-  const b21 = f32[9];
-  const b22 = f32[10];
-  const btx = f32[12];
-  const bty = f32[13];
-  const btz = f32[14];
-  if (b00 === 1 && b11 === 1 && b22 === 1 && b01 === 0 && b02 === 0 && b10 === 0 && b12 === 0 && b20 === 0 && b21 === 0 && btx === 0 && bty === 0 && btz === 0) return planes;
-  for (let p = 0; p < 6; p++) {
-    const o = p * 4;
-    const nx = planes[o];
-    const ny = planes[o + 1];
-    const nz = planes[o + 2];
-    const tx = b00 * nx + b01 * ny + b02 * nz;
-    const ty = b10 * nx + b11 * ny + b12 * nz;
-    const tz = b20 * nx + b21 * ny + b22 * nz;
-    const inv = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz);
-    _batchPlanes[o] = tx * inv;
-    _batchPlanes[o + 1] = ty * inv;
-    _batchPlanes[o + 2] = tz * inv;
-    _batchPlanes[o + 3] = (btx * nx + bty * ny + btz * nz + planes[o + 3]) * inv;
-  }
-  return _batchPlanes;
-}
-function detectSharedCacheInvalidation(atlases, materialStore, data, morphStore, geometryStore) {
-  let invalidated = false;
-  if (data.lastAtlasBufferVersion !== atlases.bufferVersion) {
-    data.lastAtlasBufferVersion = atlases.bufferVersion;
-    invalidated = true;
-  }
-  if (data.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
-    data.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
-    invalidated = true;
-  }
-  if (data.lastMorphStoreBufferVersion !== morphStore.bufferVersion) {
-    data.lastMorphStoreBufferVersion = morphStore.bufferVersion;
-    invalidated = true;
-  }
-  if (geometryStore && data.lastGeometryStoreBufferVersion !== geometryStore.bufferVersion) {
-    data.lastGeometryStoreBufferVersion = geometryStore.bufferVersion;
-    invalidated = true;
-  }
-  return invalidated;
-}
-const CASCADE_BLEND_FRACTION = 0.1;
-const _invViewProj = new Matrix4();
-const _lightSpaceFromClip = new Matrix4();
-const _sliceBounds = /* @__PURE__ */ new Float64Array(4);
-function computeCascadeSplits(near, far, count, lambda, out) {
-  out.length = count;
-  for (let i = 1; i <= count; i++) {
-    const t = i / count;
-    const log = near * Math.pow(far / near, t);
-    const uniform = near + (far - near) * t;
-    out[i - 1] = lambda * log + (1 - lambda) * uniform;
-  }
-  return out;
-}
-function prepareLightSpaceTransform(camera, inverseLightMatrix) {
-  _invViewProj.getInverse(camera.viewProjection);
-  _lightSpaceFromClip.multiplyMatrices(inverseLightMatrix, _invViewProj);
-}
-function getFrustumSliceBoundsInLightSpace(nearZ, farZ) {
-  const e = _lightSpaceFromClip.elements;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  let sumX = 0;
-  let sumY = 0;
-  for (let k = 0; k < 2; k++) {
-    const nz = k === 0 ? nearZ : farZ;
-    for (let iy = -1; iy <= 1; iy += 2) for (let ix = -1; ix <= 1; ix += 2) {
-      const x = e[0] * ix + e[4] * iy + e[8] * nz + e[12];
-      const y = e[1] * ix + e[5] * iy + e[9] * nz + e[13];
-      const z = e[2] * ix + e[6] * iy + e[10] * nz + e[14];
-      const w = e[3] * ix + e[7] * iy + e[11] * nz + e[15];
-      const lz = z / w;
-      sumX += x / w;
-      sumY += y / w;
-      if (lz < minZ) minZ = lz;
-      if (lz > maxZ) maxZ = lz;
-    }
-  }
-  _sliceBounds[0] = minZ;
-  _sliceBounds[1] = maxZ;
-  _sliceBounds[2] = sumX * 0.125;
-  _sliceBounds[3] = sumY * 0.125;
-}
-function distanceToNdcZ(camera, distance) {
-  const proj = camera.projection.elements;
-  return (proj[10] * -distance + proj[14]) / (proj[11] * -distance + proj[15]);
-}
-function applyOrthoZRange01(projection, near, far) {
-  const te = projection.elements;
-  const zScale = 1 / (near - far);
-  te[10] = zScale;
-  te[14] = near * zScale;
-}
-function snapCentreToTexel(centre, halfExtent, mapSize) {
-  const texelWorld = 2 * halfExtent / mapSize;
-  return Math.floor(centre / texelWorld) * texelWorld;
-}
-function computeCascadeMatrix(camera, splitNear, splitFar, outProjection, mapSize, applyWebGPUZRangeFix = true) {
-  getFrustumSliceBoundsInLightSpace(distanceToNdcZ(camera, splitNear), distanceToNdcZ(camera, splitFar));
-  const pe = camera.projection.elements;
-  const spread = camera.mode === "orthographic" ? 1 : splitFar;
-  const halfFarH = spread / pe[5];
-  const halfFarW = spread / pe[0];
-  const halfDepth = (splitFar - splitNear) * 0.5;
-  const r = Math.sqrt(halfFarW * halfFarW + halfFarH * halfFarH + halfDepth * halfDepth);
-  const near = -_sliceBounds[1] - r * DEPTH_EXTENSION;
-  const far = -_sliceBounds[0];
-  const centreX = snapCentreToTexel(_sliceBounds[2], r, mapSize);
-  const centreY = snapCentreToTexel(_sliceBounds[3], r, mapSize);
-  outProjection.makeOrthographic(centreX - r, centreX + r, centreY + r, centreY - r, near, far);
-  if (applyWebGPUZRangeFix) applyOrthoZRange01(outProjection, near, far);
-}
-const _lightSpaceBox = new Box();
-const DEPTH_EXTENSION = 4;
-function computeFixedBoxMatrix(boundsWorld, inverseLightMatrix, outProjection, mapSize, applyWebGPUZRangeFix = true) {
-  boundsWorld.applyMatrix4(inverseLightMatrix, _lightSpaceBox);
-  const { min, max } = _lightSpaceBox;
-  const halfX = (max.x - min.x) * 0.5 * 1.1;
-  const halfY = (max.y - min.y) * 0.5 * 1.1;
-  const centreX = snapCentreToTexel((min.x + max.x) * 0.5, halfX, mapSize);
-  const centreY = snapCentreToTexel((min.y + max.y) * 0.5, halfY, mapSize);
-  const near = -max.z - Math.max(halfX, halfY) * DEPTH_EXTENSION;
-  const far = -min.z;
-  outProjection.makeOrthographic(centreX - halfX, centreX + halfX, centreY + halfY, centreY - halfY, near, far);
-  if (applyWebGPUZRangeFix) applyOrthoZRange01(outProjection, near, far);
-}
-function createGlobalUniformGroup(lightData, shadowData, extra) {
-  return new UniformGroup({
-    uGlobalLightParams: {
-      value: new Float32Array([
-        0,
-        0,
-        0,
-        0
-      ]),
-      type: "vec4<f32>"
-    },
-    uTime: {
-      value: 0,
-      type: "f32"
-    },
-    uFogColor: {
-      value: new Float32Array([
-        0,
-        0,
-        0
-      ]),
-      type: "vec3<f32>"
-    },
-    uDisplayExposure: {
-      value: 1,
-      type: "f32"
-    },
-    uFogParams: {
-      value: new Float32Array([
-        0,
-        0,
-        0
-      ]),
-      type: "vec3<f32>"
-    },
-    uExposure: {
-      value: 1,
-      type: "f32"
-    },
-    uHemisphereSky: {
-      value: new Float32Array([
-        0,
-        0,
-        0
-      ]),
-      type: "vec3<f32>"
-    },
-    uHemisphereGround: {
-      value: new Float32Array([
-        0,
-        0,
-        0
-      ]),
-      type: "vec3<f32>"
-    },
-    uHemisphereUp: {
-      value: new Float32Array([
-        0,
-        1,
-        0
-      ]),
-      type: "vec3<f32>"
-    },
-    ...extra,
-    uLightData: {
-      value: lightData,
-      type: "vec4<f32>",
-      size: 128
-    },
-    uShadowData: {
-      value: shadowData,
-      type: "vec4<f32>",
-      size: MAX_SHADOW_SLOTS * 6
-    }
-  }, {
-    isStatic: true,
-    ubo: true
-  });
-}
 const brdfLutGlslTemplate = {
   gl: {
     vertex: `#version 300 es
@@ -910,6 +406,258 @@ function generateBrdfLut(options) {
   shader.destroy();
   return texture;
 }
+var EnvironmentSystem = class {
+  /** @ignore */
+  static extension = {
+    type: [ExtensionType.WebGLSystem, ExtensionType.WebGPUSystem],
+    name: "environment3d"
+  };
+  _renderer;
+  _brdfLutTexture;
+  _prefilteredEnvironments = /* @__PURE__ */ new Map();
+  /**
+  * Unloads rather than destroys the cube, since a view's bind group may hold it until its next frame,
+  * and pixi warns when a resource dies under a bind group
+  */
+  _onEnvironmentDestroy = (source) => {
+    this._prefilteredEnvironments.get(source)?.source.unload();
+    this._prefilteredEnvironments.delete(source);
+  };
+  constructor(renderer) {
+    this._renderer = renderer;
+  }
+  /** The BRDF lookup texture, made the first time a view draws with an environment */
+  getBrdfLut() {
+    return this._brdfLutTexture ||= generateBrdfLut({ renderer: this._renderer });
+  }
+  /** The prefiltered copy of a cube environment, made on its first use and kept until the cube is destroyed */
+  getPrefilteredEnvironment(env) {
+    if (!(env instanceof CubeTexture) || env.source.destroyed) return CUBETEXTURE_EMPTY.source;
+    let cube = this._prefilteredEnvironments.get(env.source);
+    if (!cube) {
+      cube = generateIblSpecialCubemap({
+        renderer: this._renderer,
+        sourceTexture: env
+      });
+      this._prefilteredEnvironments.set(env.source, cube);
+      env.source.once("destroy", this._onEnvironmentDestroy);
+    }
+    return cube.source;
+  }
+  /** Pixi destroys the view pipes first, so their views unload before the cubes they bind go */
+  destroy() {
+    this._brdfLutTexture?.destroy(true);
+    this._brdfLutTexture = void 0;
+    for (const [source, cube] of this._prefilteredEnvironments) {
+      source.off("destroy", this._onEnvironmentDestroy);
+      cube.destroy(true);
+    }
+    this._prefilteredEnvironments = null;
+  }
+};
+const CASCADE_BLEND_FRACTION = {
+  hard: 0,
+  pcf: 0.1,
+  "pcf-high": 0.1
+};
+const _invViewProj = new Matrix4();
+const _lightSpaceFromClip = new Matrix4();
+const _sliceBounds = /* @__PURE__ */ new Float64Array(4);
+function computeCascadeSplits(near, far, count, lambda, out) {
+  out.length = count;
+  for (let i = 1; i <= count; i++) {
+    const t = i / count;
+    const log = near * Math.pow(far / near, t);
+    const uniform = near + (far - near) * t;
+    out[i - 1] = lambda * log + (1 - lambda) * uniform;
+  }
+  return out;
+}
+function prepareLightSpaceTransform(camera, inverseLightMatrix) {
+  _invViewProj.getInverse(camera.viewProjection);
+  _lightSpaceFromClip.multiplyMatrices(inverseLightMatrix, _invViewProj);
+}
+function getFrustumSliceBoundsInLightSpace(nearZ, farZ) {
+  const e = _lightSpaceFromClip.elements;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  let sumX = 0;
+  let sumY = 0;
+  for (let k = 0; k < 2; k++) {
+    const nz = k === 0 ? nearZ : farZ;
+    for (let iy = -1; iy <= 1; iy += 2) for (let ix = -1; ix <= 1; ix += 2) {
+      const x = e[0] * ix + e[4] * iy + e[8] * nz + e[12];
+      const y = e[1] * ix + e[5] * iy + e[9] * nz + e[13];
+      const z = e[2] * ix + e[6] * iy + e[10] * nz + e[14];
+      const w = e[3] * ix + e[7] * iy + e[11] * nz + e[15];
+      const lz = z / w;
+      sumX += x / w;
+      sumY += y / w;
+      if (lz < minZ) minZ = lz;
+      if (lz > maxZ) maxZ = lz;
+    }
+  }
+  _sliceBounds[0] = minZ;
+  _sliceBounds[1] = maxZ;
+  _sliceBounds[2] = sumX * 0.125;
+  _sliceBounds[3] = sumY * 0.125;
+}
+function distanceToNdcZ(camera, distance) {
+  const proj = camera.projection.elements;
+  return (proj[10] * -distance + proj[14]) / (proj[11] * -distance + proj[15]);
+}
+function applyOrthoZRange01(projection, near, far) {
+  const te = projection.elements;
+  const zScale = 1 / (near - far);
+  te[10] = zScale;
+  te[14] = near * zScale;
+}
+function snapCentreToTexel(centre, halfExtent, mapSize) {
+  const texelWorld = 2 * halfExtent / mapSize;
+  return Math.floor(centre / texelWorld) * texelWorld;
+}
+function computeCascadeMatrix(camera, splitNear, splitFar, outProjection, mapSize, applyWebGPUZRangeFix = true) {
+  getFrustumSliceBoundsInLightSpace(distanceToNdcZ(camera, splitNear), distanceToNdcZ(camera, splitFar));
+  const pe = camera.projection.elements;
+  const perspective = camera.mode === "perspective";
+  const spread = perspective ? splitFar : 1;
+  const shear = perspective ? splitFar - splitNear : 0;
+  const halfFarH = (spread + shear * Math.abs(camera.viewOffset.y)) / pe[5];
+  const halfFarW = (spread + shear * Math.abs(camera.viewOffset.x)) / pe[0];
+  const halfDepth = (splitFar - splitNear) * 0.5;
+  const r = Math.sqrt(halfFarW * halfFarW + halfFarH * halfFarH + halfDepth * halfDepth);
+  const near = -_sliceBounds[1] - r * DEPTH_EXTENSION;
+  const far = -_sliceBounds[0];
+  const centreX = snapCentreToTexel(_sliceBounds[2], r, mapSize);
+  const centreY = snapCentreToTexel(_sliceBounds[3], r, mapSize);
+  outProjection.makeOrthographic(centreX - r, centreX + r, centreY + r, centreY - r, near, far);
+  if (applyWebGPUZRangeFix) applyOrthoZRange01(outProjection, near, far);
+  return biasScale(near, far, r);
+}
+const _lightSpaceBox = new Box();
+const DEPTH_EXTENSION = 40;
+function biasScale(near, far, halfWidth) {
+  const range = far - near;
+  return (range - 36 * halfWidth) / range;
+}
+function computeFixedBoxMatrix(boundsWorld, inverseLightMatrix, outProjection, mapSize, applyWebGPUZRangeFix = true) {
+  boundsWorld.applyMatrix4(inverseLightMatrix, _lightSpaceBox);
+  const { min, max } = _lightSpaceBox;
+  const halfX = (max.x - min.x) * 0.5 * 1.1;
+  const halfY = (max.y - min.y) * 0.5 * 1.1;
+  const centreX = snapCentreToTexel((min.x + max.x) * 0.5, halfX, mapSize);
+  const centreY = snapCentreToTexel((min.y + max.y) * 0.5, halfY, mapSize);
+  const halfMax = Math.max(halfX, halfY);
+  const near = -max.z - halfMax * DEPTH_EXTENSION;
+  const far = -min.z;
+  outProjection.makeOrthographic(centreX - halfX, centreX + halfX, centreY + halfY, centreY - halfY, near, far);
+  if (applyWebGPUZRangeFix) applyOrthoZRange01(outProjection, near, far);
+  return biasScale(near, far, halfMax);
+}
+function createGlobalUniformGroup(lightData, shadowData, extra) {
+  return new UniformGroup({
+    uGlobalLightParams: {
+      value: new Float32Array([
+        0,
+        0,
+        0,
+        0
+      ]),
+      type: "vec4<f32>"
+    },
+    uTime: {
+      value: 0,
+      type: "f32"
+    },
+    uFogColor: {
+      value: new Float32Array([
+        0,
+        0,
+        0
+      ]),
+      type: "vec3<f32>"
+    },
+    uDisplayExposure: {
+      value: 1,
+      type: "f32"
+    },
+    uFogParams: {
+      value: new Float32Array([
+        0,
+        0,
+        0
+      ]),
+      type: "vec3<f32>"
+    },
+    uExposure: {
+      value: 1,
+      type: "f32"
+    },
+    uHemisphereSky: {
+      value: new Float32Array([
+        0,
+        0,
+        0
+      ]),
+      type: "vec3<f32>"
+    },
+    uHemisphereGround: {
+      value: new Float32Array([
+        0,
+        0,
+        0
+      ]),
+      type: "vec3<f32>"
+    },
+    uHemisphereUp: {
+      value: new Float32Array([
+        0,
+        1,
+        0
+      ]),
+      type: "vec3<f32>"
+    },
+    ...extra,
+    uLightData: {
+      value: lightData,
+      type: "vec4<f32>",
+      size: 128
+    },
+    uShadowData: {
+      value: shadowData,
+      type: "vec4<f32>",
+      size: MAX_SHADOW_SLOTS * 6
+    }
+  }, {
+    isStatic: true,
+    ubo: true
+  });
+}
+function prepareLights(view3d, lights, globalData) {
+  const shadowPass = view3d.passByBit[RenderPassBit.SHADOW];
+  shadowPass?.beginFrame(view3d);
+  const globalUniforms = globalData.globalUniformGroup.uniforms;
+  const globalLightParams = globalUniforms.uGlobalLightParams;
+  globalLightParams[0] = 0;
+  globalLightParams[1] = 0;
+  globalLightParams[2] = 0;
+  const environment = view3d.environment;
+  if (environment !== null && !(environment instanceof CubeTexture)) writeHemisphere(environment, globalUniforms.uHemisphereSky, globalUniforms.uHemisphereGround, globalUniforms.uHemisphereUp);
+  const lightDataList = view3d._lightDataList;
+  lightDataList.reset();
+  for (let i = 0; i < lights.length; i++) {
+    const light = lights[i];
+    if (!light._worldVisible) continue;
+    if (light.type === "ambient") {
+      addLinearRgb(globalLightParams, 0, light.color, light.intensity);
+      continue;
+    }
+    if (lightDataList.count >= 32) continue;
+    shadowPass?.prepareShadow(light, view3d);
+    lightDataList.add(light);
+  }
+  globalLightParams[3] = lightDataList.count;
+}
 const scratchBind = {
   target: null,
   clear: CLEAR.NONE
@@ -1022,7 +770,11 @@ var ColorOutputDraw = class {
     renderer.renderTarget.bind(scratchBind);
     scratchBind.target = null;
     pipe.setViewport(scratchViewport.set(x, y, viewport.width, viewport.height));
-    pipe.renderGeometry(fullscreenTriangleGeometry(), shader, this._state);
+    renderer.encoder.draw({
+      geometry: fullscreenTriangleGeometry(),
+      shader,
+      state: this._state
+    });
     this._bindGroup.setResource(Texture.WHITE.source, "uSource");
   }
   destroy() {
@@ -1031,14 +783,12 @@ var ColorOutputDraw = class {
     this._bindGroup.destroy();
   }
 };
-function cachesDrawWork(desc) {
-  return (desc.cache ?? (desc.sort === "key" ? "auto" : "never")) === "auto";
-}
 const tempEyeMatrix = new Matrix4();
 const tempEye = new Vector3();
-const _scratchSphere = new Sphere();
-const _scratchBox = new Box();
+const tempFrameSize = new Point();
 const _scratchVec = new Vector3();
+const FAR_PLANE_OFFSET = 16;
+const NEAR_PLANE_OFFSET = 20;
 const DEFAULT_SHADOW_BIAS = 1e-3;
 const SPOT_SHADOW_NORMAL_BIAS = 0.15;
 const SHADOW_NORMAL_BIAS_TEXELS = 3;
@@ -1064,10 +814,22 @@ var ShadowRenderPassBase = class extends RenderPass {
   * one its layers hold
   */
   targetVersion = 0;
-  /** Kept so `unload`, which runs outside a frame, can unbind the map it frees */
+  /** Kept so `unload`, `destroy` and `releaseShadow`, which run outside a frame, reach the view */
   _view3d = null;
+  /** Refilled per cascade, so a frame allocates none */
+  _drawOptions = {
+    passBit: this.bit,
+    mode: DrawModeBit.DEPTH,
+    cameraData: null,
+    cullFrustum: null,
+    passUid: -1,
+    sort: "key",
+    cacheable: true
+  };
   /** The graph's handle on the shadow map, imported in `createDefaultGraph3D` */
   shadowMapHandle;
+  /** The view's global shadow-map slot, taken in `setup` */
+  _shadowMapBinding;
   constructor(options) {
     super(options);
     this.shadowMapHandle = options.shadowMapHandle;
@@ -1096,7 +858,7 @@ var ShadowRenderPassBase = class extends RenderPass {
     return this._quality;
   }
   /**
-  * Start-of-frame bookkeeping; the lighting system calls it every frame, even when the pass is
+  * Start-of-frame bookkeeping; `prepareLights` calls it every frame, even when the pass is
   * skipped, and nothing is bound yet, so a new `shadowQuality` can free the map here
   */
   beginFrame(view3d) {
@@ -1105,9 +867,48 @@ var ShadowRenderPassBase = class extends RenderPass {
     this._frameCount++;
     view3d._shadowDataList.reset();
   }
-  /** Frees the shadow map; the next frame that needs shadows makes it again and every light re-renders */
+  /**
+  * Frees the shadow map and every light's cascades; the next frame that needs shadows makes them again and every
+  * light re-renders
+  */
   unload() {
+    this._releaseAllShadows();
     this._releaseTarget();
+  }
+  /** Frees a light's cascades and drops its shadow data; the view calls it when the light leaves */
+  releaseShadow(light) {
+    if (!light._gpuShadowData) return;
+    this._releaseShadowCascades(light._gpuShadowData, 0);
+    light._gpuShadowData = null;
+  }
+  /**
+  * Frees the cascades from `first` up, with their camera buffers, which pixi's GC skips on WebGPU. Each pipe of the
+  * view hears `releasePass` for them, so it frees what it keeps, such as the mesh pipe's cull
+  */
+  _releaseShadowCascades(data, first) {
+    const cascades = data.cascades;
+    if (!cascades || cascades.length <= first) return;
+    const pipes = this._view3d?._pipes;
+    for (let i = first; i < cascades.length; i++) {
+      const slot = cascades[i];
+      if (!slot) continue;
+      slot.cameraData.destroy();
+      if (!pipes) continue;
+      for (let p = 0; p < pipes.length; p++) pipes[p].releasePass?.(slot.uid);
+    }
+    cascades.length = first;
+  }
+  /**
+  * Calls `releaseShadow` and then `refreshShadows()` on each of the view's lights, since a light's new data starts
+  * current and a slow update rate would otherwise skip its redraw
+  */
+  _releaseAllShadows() {
+    const lights = this._view3d?.lights;
+    if (!lights) return;
+    for (let i = 0; i < lights.length; i++) {
+      this.releaseShadow(lights[i]);
+      lights[i].refreshShadows();
+    }
   }
   /**
   * Unbinds the map before destroying it, so no bundle replays the freed view; pixi's
@@ -1128,7 +929,7 @@ var ShadowRenderPassBase = class extends RenderPass {
   * change; it compares with the slot itself, since the view can re-create its global group
   */
   _bindShadowSource(view3d, source) {
-    const { group, slot } = view3d._graph.globalTextureBindings.shadowMap;
+    const { group, slot } = this._shadowMapBinding;
     if (group.getResource(slot) === source) return;
     group.setResource(source, slot);
     view3d._invalidateBundleCaches();
@@ -1136,25 +937,45 @@ var ShadowRenderPassBase = class extends RenderPass {
   /** Declares the shadow map as a produce, so the graph binds no target and the pass binds its own layers */
   setup(b) {
     b.produce(this.shadowMapHandle);
+    this._shadowMapBinding = b.globalTextureBindings.shadowMap;
   }
-  /**
-  * Skips the frame when no light can cast or no mesh is in the shadow pass; hidden casters count,
-  * so the WebGPU pass still releases a hidden light's cull results for batches that left the view
-  */
+  /** Skips the frame when no light can cast or no pipe has anything in the shadow pass, hidden or not */
   condition(session) {
     const lights = session.lights;
     for (let i = 0; i < lights.length; i++) if (lights[i].canCastShadow) return this._hasCasters(session.view3d);
     return false;
   }
-  /** Whether any mesh is in the shadow pass this frame, hidden ones included; read once per frame */
+  /** Whether any pipe has anything in the shadow pass this frame, hidden or not; read once per frame */
   _hasCasters(view3d) {
     if (this._hasCastersFrame === this._frameCount) return this._hasCastersValue;
     this._hasCastersFrame = this._frameCount;
-    const batches = view3d._meshBatches;
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
     let hasCasters = false;
-    for (let i = 0; i < batches.length && !hasCasters; i++) hasCasters = (batches[i].drawLists[this.bit]?.view.count ?? 0) > 0;
+    for (let i = 0; i < pipes.length && !hasCasters; i++) hasCasters = pipes[i].hasDraws(this.bit);
     this._hasCastersValue = hasCasters;
     return hasCasters;
+  }
+  /**
+  * Asks each pipe to prepare each cascade it will draw, before any layer is bound. Each cascade's `uid` is the draw's
+  * `passUid`, so the mesh pipe keeps a cull per cascade
+  */
+  prepare(session) {
+    const { view3d, lights } = session;
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
+    const options = this._drawOptions;
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
+      if (!castsShadowThisFrame(light)) continue;
+      const cascadeCount = cascadeCountFor(light);
+      for (let c = 0; c < cascadeCount; c++) {
+        const slot = this._cascadeSlot(light, c);
+        if (!slot.needsRender) continue;
+        options.passUid = slot.uid;
+        options.cameraData = slot.cameraData;
+        options.cullFrustum = slot.cameraData.frustum;
+        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(options, session);
+      }
+    }
   }
   /** The light's shadow data, created on first use */
   getShadowGPUData(light) {
@@ -1172,8 +993,10 @@ var ShadowRenderPassBase = class extends RenderPass {
   _cascadeSlot(light, cascadeIndex) {
     const cascades = this.getShadowGPUData(light).cascades ??= [];
     return cascades[cascadeIndex] ??= {
+      uid: uid("passUid"),
       cameraData: new CameraData(),
       bias: 0,
+      biasScale: 1,
       normalBias: 0,
       mapSize: 0,
       cascadeCount: 0,
@@ -1182,15 +1005,19 @@ var ShadowRenderPassBase = class extends RenderPass {
     };
   }
   /**
-  * Writes a fitted cascade's matrices and cull volume into its camera data, so a cascade throttled
-  * off later frames keeps a frustum that matches its frozen matrices
+  * Writes a fitted cascade's matrices and cull volume into its camera data, so a cascade throttled off later frames
+  * keeps a frustum that matches its frozen matrices. An orthographic map culls with its far plane in place of its near
+  * plane, since `shadowDepthClampBit` draws casters past the near plane. A plane with a zero normal in its place turns
+  * into NaN in `transformFrustumToBatch`
   */
-  _commitCascadeCamera(slot, view, projection) {
+  _commitCascadeCamera(slot, view, projection, mapSize) {
     tempEyeMatrix.getInverse(view);
     tempEyeMatrix.extractPosition(tempEye);
     const cameraData = slot.cameraData;
-    cameraData.set(tempEye, view, projection);
+    tempFrameSize.set(mapSize, mapSize);
+    cameraData.set(tempEye, view, projection, tempFrameSize);
     cameraData.frustum.setFromProjectionMatrix(cameraData.viewProjection);
+    if (projection.elements[15] === 1) cameraData.frustum.planesData.copyWithin(NEAR_PLANE_OFFSET, FAR_PLANE_OFFSET, 20);
   }
   /**
   * Fits a light's shadow and fills its cascade slots for `uShadowData`; a cascade its update rate
@@ -1201,6 +1028,7 @@ var ShadowRenderPassBase = class extends RenderPass {
     const camera = view3d.camera;
     const shadowData = this.getShadowGPUData(light);
     const { inverseLightMatrix, lightProjectionMatrix } = shadowData;
+    this._releaseShadowCascades(shadowData, cascadeCountFor(light));
     const targetStale = shadowData.targetVersion !== this.targetVersion;
     const mapSize = SHADOW_QUALITY_SIZE[this._quality];
     const forceUpdate = light._shadowRefreshRequested;
@@ -1212,19 +1040,19 @@ var ShadowRenderPassBase = class extends RenderPass {
       if (!renderSkip) {
         if (light.type === "spot") {
           updateSpotShadowMatrices(light, inverseLightMatrix, lightProjectionMatrix, this._applyZRangeFix);
-          this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix);
+          this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix, mapSize);
           slot.normalBias = light.shadow.normalBias ?? SPOT_SHADOW_NORMAL_BIAS;
         } else {
           const bounds = light.shadow.bounds ?? this._resolveAutoShadowBounds(light, view3d, mapSize);
           if (bounds !== void 0 && !bounds.isEmpty()) {
             inverseLightMatrix.getInverse(light.worldTransform);
-            computeFixedBoxMatrix(bounds, inverseLightMatrix, lightProjectionMatrix, mapSize, this._applyZRangeFix);
-            this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix);
+            slot.biasScale = computeFixedBoxMatrix(bounds, inverseLightMatrix, lightProjectionMatrix, mapSize, this._applyZRangeFix);
+            this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix, mapSize);
             slot.normalBias = this._resolveNormalBias(light, lightProjectionMatrix, mapSize);
           }
         }
       }
-      slot.bias = bias;
+      slot.bias = bias * slot.biasScale;
       slot.mapSize = mapSize;
       slot.cascadeCount = 0;
       slot.splits = null;
@@ -1245,11 +1073,11 @@ var ShadowRenderPassBase = class extends RenderPass {
       const renderSkip = cascadeRenderSkip(updateRateFor(update, c), this._frameCount, forceUpdate);
       if (!renderSkip) {
         const splitNear = c === 0 ? camera.near : splits[c - 1];
-        computeCascadeMatrix(camera, splitNear, splits[c], lightProjectionMatrix, mapSize, this._applyZRangeFix);
-        this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix);
+        slot.biasScale = computeCascadeMatrix(camera, splitNear, splits[c], lightProjectionMatrix, mapSize, this._applyZRangeFix);
+        this._commitCascadeCamera(slot, inverseLightMatrix, lightProjectionMatrix, mapSize);
         slot.normalBias = this._resolveNormalBias(light, lightProjectionMatrix, mapSize);
       }
-      slot.bias = bias;
+      slot.bias = bias * slot.biasScale;
       slot.mapSize = mapSize;
       slot.cascadeCount = c === 0 && cascadeCount > 1 ? cascadeCount : 0;
       if (c > 0) slot.splits = null;
@@ -1282,42 +1110,18 @@ var ShadowRenderPassBase = class extends RenderPass {
     return box;
   }
   _countSceneCasters(view3d) {
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
     let count = 0;
-    const batches = view3d._meshBatches;
-    for (let b = 0; b < batches.length; b++) {
-      const batch = batches[b];
-      if (!batch.renderData._worldVisible) continue;
-      const pd = batch.drawLists[this.bit];
-      if (pd) count += pd.view.count;
-    }
+    for (let i = 0; i < pipes.length; i++) count += pipes[i].renderableCount?.(this.bit) ?? 0;
     return count;
   }
-  /**
-  * World-space box around every visible shadow caster, gathered once per frame; the scene batch,
-  * always first, holds world-space spheres, and a {@link BatchedMesh3D}'s are batch-local
-  */
+  /** World-space box around every visible shadow caster, gathered once per frame */
   _ensureSceneCasterBounds(view3d) {
     if (this._sceneBoundsFrame === this._frameCount) return this._sceneCasterBounds;
     this._sceneBoundsFrame = this._frameCount;
     const box = this._sceneCasterBounds.makeEmpty();
-    const batches = view3d._meshBatches;
-    for (let b = 0; b < batches.length; b++) {
-      const batch = batches[b];
-      if (!batch.renderData._worldVisible) continue;
-      const list = batch.drawLists[this.bit];
-      if (!list || list.view.count === 0) continue;
-      const batchMatrix = b === 0 ? null : batch.renderData.worldTransform;
-      const items = list.view.items;
-      const renderableIndices = list.view.renderableIndices;
-      for (let i = 0; i < list.view.count; i++) {
-        const item = items[renderableIndices[i]];
-        if (item._worldVisible === 0) continue;
-        const sphere = item.boundingSphere;
-        if (sphere.radius < 0) continue;
-        const world = batchMatrix ? sphere.applyMatrix4(batchMatrix, _scratchSphere) : sphere;
-        box.union(world.getBounds(_scratchBox));
-      }
-    }
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
+    for (let i = 0; i < pipes.length; i++) pipes[i].renderableBounds?.(this.bit, box);
     return box;
   }
   _warnIfShadowBoxLarge(bounds, mapSize) {
@@ -1333,7 +1137,7 @@ var ShadowRenderPassBase = class extends RenderPass {
   }
   /**
   * Claims a light's shadow slots, fits it, and adds its slots to the view's shadow list; the
-  * lighting systems' one entry point, so they never track shadow state
+  * one entry point for `prepareLights`, so it never tracks shadow state
   */
   prepareShadow(light, view3d) {
     const list = view3d._shadowDataList;
@@ -1366,69 +1170,12 @@ var ShadowRenderPassBase = class extends RenderPass {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
+    this._releaseAllShadows();
     this._view3d = null;
     this._releaseTarget();
     super.destroy();
   }
 };
-function calculateTransparentDistances(renderables, transformData, cameraPos) {
-  const camX = cameraPos.x;
-  const camY = cameraPos.y;
-  const camZ = cameraPos.z;
-  const items = renderables.items;
-  const renderableIndices = renderables.renderableIndices;
-  const count = renderables.count;
-  for (let i = 0; i < count; i++) {
-    const renderable = items[renderableIndices[i]];
-    const matrixOffset = renderable._storeIndex * 24;
-    const dx = transformData[matrixOffset + 12] - camX;
-    const dy = transformData[matrixOffset + 13] - camY;
-    const dz = transformData[matrixOffset + 14] - camZ;
-    renderable._sortKey = -(dx * dx + dy * dy + dz * dz);
-  }
-  renderables.sortForced((m) => m._sortKey);
-}
-function calculateDistancesFromWorldMatrix(renderables, cameraPos) {
-  const camX = cameraPos.x;
-  const camY = cameraPos.y;
-  const camZ = cameraPos.z;
-  const items = renderables.items;
-  const renderableIndices = renderables.renderableIndices;
-  const count = renderables.count;
-  for (let i = 0; i < count; i++) {
-    const renderable = items[renderableIndices[i]];
-    const e = renderable.worldTransform.elements;
-    const dx = e[12] - camX;
-    const dy = e[13] - camY;
-    const dz = e[14] - camZ;
-    renderable._sortKey = -(dx * dx + dy * dy + dz * dz);
-  }
-  renderables.sortForced((m) => m._sortKey);
-}
-function calculateDistancesFromStore(renderables, cameraPos, storeF32, batchMatrix) {
-  const camX = cameraPos.x;
-  const camY = cameraPos.y;
-  const camZ = cameraPos.z;
-  const bm = batchMatrix.elements;
-  const items = renderables.items;
-  const renderableIndices = renderables.renderableIndices;
-  const count = renderables.count;
-  for (let i = 0; i < count; i++) {
-    const renderable = items[renderableIndices[i]];
-    const s = renderable._storeIndex * 24;
-    const tx = storeF32[s + 12];
-    const ty = storeF32[s + 13];
-    const tz = storeF32[s + 14];
-    const wx = bm[0] * tx + bm[4] * ty + bm[8] * tz + bm[12];
-    const wy = bm[1] * tx + bm[5] * ty + bm[9] * tz + bm[13];
-    const wz = bm[2] * tx + bm[6] * ty + bm[10] * tz + bm[14];
-    const dx = wx - camX;
-    const dy = wy - camY;
-    const dz = wz - camZ;
-    renderable._sortKey = -(dx * dx + dy * dy + dz * dz);
-  }
-  renderables.sortForced((m) => m._sortKey);
-}
 const alphaOpaqueBit = {
   name: "alphaOpaque",
   gpu: { fragment: { end: `
@@ -1447,9 +1194,10 @@ const cameraBit = {
     uViewProjectionMatrix: "mat4x4<f32>",
     uPreviousViewProjectionMatrix: "mat4x4<f32>",
     uViewportUVScale: "vec2<f32>",
-    uLightTileTransform: "vec4<f32>",
-    uLightTiles: `array<vec4<i32>, ${LIGHT_TILE_LANES}>`,
-    uLightDepthMasks: `array<vec4<i32>, ${LIGHT_DEPTH_LANES}>`,
+    uFrameSize: "vec2<f32>",
+    uNearFar: "vec2<f32>",
+    uLightTiles: `array<vec4<i32>, 36>`,
+    uLightDepthMasks: `array<vec4<i32>, 8>`,
     uLightDepthPlane: "vec4<f32>"
   } }
 };
@@ -1502,155 +1250,9 @@ const flatShadingBit = {
   normal = dot(flatNormal, normal) >= 0.0 ? flatNormal : -flatNormal;
 ` } }
 };
-const materialBits = /* @__PURE__ */ new Map();
-function materialBindingsBit(bits, form) {
-  const count = collectTextureNames(bits).length;
-  const hasRow = form === "direct" && Object.keys(mergeMaterialStruct(bits)).length > 0;
-  const key = `${count}|${form}|${hasRow}`;
-  let bit = materialBits.get(key);
-  if (bit) return bit;
-  const batch = Object.fromEntries(Array.from({ length: count }, (_, t) => t).flatMap((t) => [[`uMaterialTexture${t}`, "texture_2d<f32>"], [`uMaterialSampler${t}`, "sampler"]]));
-  if (hasRow) batch.material = "uniform<Material>";
-  bit = {
-    name: `materialBindings:${count}:${form}${hasRow ? ":material" : ""}`,
-    bindings: { batch }
-  };
-  materialBits.set(key, bit);
-  return bit;
-}
-const NORMAL_GPU = `
-  worldNormal = bbRight * normal.x + bbUp * normal.y + bbNormal * normal.z;
-`;
-const NORMAL_GL = `
-  worldNormal = bbRight * normal.x + bbUp * normal.y + bbNormal * normal.z;
-`;
-function sphericalGpu(lit) {
-  return `
-  let bbRight = vec3<f32>(camera.uViewMatrix[0][0], camera.uViewMatrix[1][0], camera.uViewMatrix[2][0]);
-  let bbUp    = vec3<f32>(camera.uViewMatrix[0][1], camera.uViewMatrix[1][1], camera.uViewMatrix[2][1]);
-  let bbNormal = cross(bbRight, bbUp);
-
-  let bbScaleX = length(modelMatrix[0].xyz);
-  let bbScaleY = length(modelMatrix[1].xyz);
-  let bbScaleZ = length(modelMatrix[2].xyz);
-
-  worldPosition = vec4<f32>(
-    modelMatrix[3].xyz
-      + bbRight * (position.x * bbScaleX)
-      + bbUp * (position.y * bbScaleY)
-      + bbNormal * (position.z * bbScaleZ),
-    1.0
-  );
-  clipPosition = camera.uViewProjectionMatrix * worldPosition;
-${lit ? NORMAL_GPU : ""}`;
-}
-function sphericalGl(lit) {
-  return `
-  vec3 bbRight = vec3(uViewMatrix[0][0], uViewMatrix[1][0], uViewMatrix[2][0]);
-  vec3 bbUp    = vec3(uViewMatrix[0][1], uViewMatrix[1][1], uViewMatrix[2][1]);
-  vec3 bbNormal = cross(bbRight, bbUp);
-
-  float bbScaleX = length(modelMatrix[0].xyz);
-  float bbScaleY = length(modelMatrix[1].xyz);
-  float bbScaleZ = length(modelMatrix[2].xyz);
-
-  worldPosition = vec4(
-    modelMatrix[3].xyz
-      + bbRight * (position.x * bbScaleX)
-      + bbUp * (position.y * bbScaleY)
-      + bbNormal * (position.z * bbScaleZ),
-    1.0
-  );
-  gl_Position = uViewProjectionMatrix * worldPosition;
-${lit ? NORMAL_GL : ""}`;
-}
-function cylindricalGpu(lit) {
-  return `
-  let bbColX = modelMatrix[0].xyz;
-  let bbColY = modelMatrix[1].xyz;
-  let bbScaleX = length(bbColX);
-  let bbScaleY = length(bbColY);
-  let bbScaleZ = length(modelMatrix[2].xyz);
-  let bbCentre = modelMatrix[3].xyz;
-
-  var bbUp = vec3<f32>(0.0, 1.0, 0.0);
-  if (bbScaleY > 1e-8) { bbUp = bbColY / bbScaleY; }
-
-  let bbToCam = camera.uCameraPosition - bbCentre;
-  let bbFlat = bbToCam - bbUp * dot(bbToCam, bbUp);
-  let bbFlatLenSq = dot(bbFlat, bbFlat);
-
-  var bbRight = vec3<f32>(1.0, 0.0, 0.0);
-  if (bbFlatLenSq > 1e-8) {
-    bbRight = cross(bbUp, bbFlat) * inverseSqrt(bbFlatLenSq);
-  } else if (bbScaleX > 1e-8) {
-    bbRight = bbColX / bbScaleX;
-  }
-
-  let bbNormal = cross(bbRight, bbUp);
-
-  worldPosition = vec4<f32>(
-    bbCentre
-      + bbRight * (position.x * bbScaleX)
-      + bbUp * (position.y * bbScaleY)
-      + bbNormal * (position.z * bbScaleZ),
-    1.0
-  );
-  clipPosition = camera.uViewProjectionMatrix * worldPosition;
-${lit ? NORMAL_GPU : ""}`;
-}
-function cylindricalGl(lit) {
-  return `
-  vec3 bbColX = modelMatrix[0].xyz;
-  vec3 bbColY = modelMatrix[1].xyz;
-  float bbScaleX = length(bbColX);
-  float bbScaleY = length(bbColY);
-  float bbScaleZ = length(modelMatrix[2].xyz);
-  vec3 bbCentre = modelMatrix[3].xyz;
-
-  vec3 bbUp = vec3(0.0, 1.0, 0.0);
-  if (bbScaleY > 1e-8) { bbUp = bbColY / bbScaleY; }
-
-  vec3 bbToCam = uCameraPosition - bbCentre;
-  vec3 bbFlat = bbToCam - bbUp * dot(bbToCam, bbUp);
-  float bbFlatLenSq = dot(bbFlat, bbFlat);
-
-  vec3 bbRight = vec3(1.0, 0.0, 0.0);
-  if (bbFlatLenSq > 1e-8) {
-    bbRight = cross(bbUp, bbFlat) * inversesqrt(bbFlatLenSq);
-  } else if (bbScaleX > 1e-8) {
-    bbRight = bbColX / bbScaleX;
-  }
-
-  vec3 bbNormal = cross(bbRight, bbUp);
-
-  worldPosition = vec4(
-    bbCentre
-      + bbRight * (position.x * bbScaleX)
-      + bbUp * (position.y * bbScaleY)
-      + bbNormal * (position.z * bbScaleZ),
-    1.0
-  );
-  gl_Position = uViewProjectionMatrix * worldPosition;
-${lit ? NORMAL_GL : ""}`;
-}
-const cache$2 = /* @__PURE__ */ Object.create(null);
-function getMeshBillboardBit(mode, lit) {
-  const key = `${mode}:${lit}`;
-  const existing = cache$2[key];
-  if (existing) return existing;
-  if (mode === "none") throw new Error("[meshBillboardBits] billboardMode 'none' has no bit — the caller must skip injection.");
-  const spherical = mode === "spherical";
-  const bit = {
-    name: `meshBillboard${spherical ? "Spherical" : "Cylindrical"}${lit ? "Lit" : ""}`,
-    gpu: { vertex: { afterTransform: spherical ? sphericalGpu(lit) : cylindricalGpu(lit) } },
-    gl: { vertex: { afterTransform: spherical ? sphericalGl(lit) : cylindricalGl(lit) } }
-  };
-  cache$2[key] = bit;
-  return bit;
-}
 const normalBit = {
   name: "normal",
+  level: "shape",
   attributes: { aNormal: "float32x3" },
   gpu: { vertex: { input: "normal = input.aNormal;" } },
   gl: { vertex: { input: "normal = aNormal;" } }
@@ -1659,18 +1261,18 @@ const normalMappingBit = {
   name: "normalMapping",
   requires: [derivativeTangentFrameBit],
   gpu: { fragment: { material: `
-  let normalMapSample = sampleNormal(input.vUV).rgb;
+  let normalMapSample = sampleNormal(normalUV).rgb;
   var tangentNormal = normalMapSample * 2.0 - 1.0;
   tangentNormal = vec3<f32>(tangentNormal.xy * material.normalScale, tangentNormal.z);
-  let tbnMatrix = calculateTBN(normal, input.vPosition, input.vUV);
+  let tbnMatrix = calculateTBN(normal, input.vPosition, normalUV);
   normal = normalize(tbnMatrix * tangentNormal);
 ` } },
   gl: { fragment: { material: `
   {
-  vec3 normalMapSample = sampleNormal(vUV).rgb;
+  vec3 normalMapSample = sampleNormal(normalUV).rgb;
   vec3 tangentNormal = normalMapSample * 2.0 - 1.0;
   tangentNormal.xy *= material.normalScale;
-  mat3 tbnMatrix = calculateTBN(normal, vPosition, vUV);
+  mat3 tbnMatrix = calculateTBN(normal, vPosition, normalUV);
   normal = normalize(tbnMatrix * tangentNormal);
   }
 ` } }
@@ -1699,9 +1301,9 @@ const noShadowBit = {
     }
     ` }
 };
-const cache$1 = /* @__PURE__ */ Object.create(null);
+const cache = /* @__PURE__ */ Object.create(null);
 function getPositionBit(format) {
-  const existing = cache$1[format];
+  const existing = cache[format];
   if (existing) return existing;
   if (getAttributeInfoFromFormat(format).size < 3) throw new Error(`[positionBit] aPosition needs three components, got ${format}`);
   const xyz = format === "float32x3" ? "aPosition" : "aPosition.xyz";
@@ -1711,7 +1313,7 @@ function getPositionBit(format) {
     gpu: { vertex: { input: `position = vec4<f32>(vec3<f32>(input.${xyz}), 1.0);` } },
     gl: { vertex: { input: `position = vec4(vec3(${xyz}), 1.0);` } }
   };
-  cache$1[format] = bit;
+  cache[format] = bit;
   return bit;
 }
 const RenderableStruct = {
@@ -1760,6 +1362,13 @@ const ShadowDataStructGl = {
   shadowParams: "vec4<f32>",
   cascadeSplits: "vec4<f32>"
 };
+const shadowDepthClampBit = {
+  name: "shadowDepthClamp",
+  gpu: { vertex: { end: `
+  clipPosition.z = select(clipPosition.z, max(clipPosition.z, 0.0), camera.uProjectionMatrix[3][3] == 1.0);` } },
+  gl: { vertex: { end: `
+  gl_Position.z = uProjectionMatrix[3][3] == 1.0 ? max(gl_Position.z, -1.0) : gl_Position.z;` } }
+};
 const SHADOW_TAPS = {
   hard: [[0, 0]],
   pcf: [
@@ -1800,7 +1409,7 @@ const tangentNormalMappingBit = {
 `
     },
     fragment: { material: `
-  let normalMapSample = sampleNormal(input.vUV).rgb;
+  let normalMapSample = sampleNormal(normalUV).rgb;
   var tangentNormal = normalMapSample * 2.0 - 1.0;
   tangentNormal = vec3<f32>(tangentNormal.xy * material.normalScale, tangentNormal.z);
   let tbnMatrix = mat3x3<f32>(
@@ -1824,7 +1433,7 @@ const tangentNormalMappingBit = {
 `
     },
     fragment: { material: `
-  vec3 normalMapSample = sampleNormal(vUV).rgb;
+  vec3 normalMapSample = sampleNormal(normalUV).rgb;
   vec3 tangentNormal = normalMapSample * 2.0 - 1.0;
   tangentNormal.xy *= material.normalScale;
   mat3 tbnMatrix = mat3(
@@ -1836,25 +1445,30 @@ const tangentNormalMappingBit = {
 ` }
   }
 };
-const cache = /* @__PURE__ */ Object.create(null);
+const uvsBits = /* @__PURE__ */ Object.create(null);
+const uvs1Bits = /* @__PURE__ */ Object.create(null);
 function getUvsBit(format) {
-  const existing = cache[format];
-  if (existing) return existing;
-  const bit = {
+  return uvsBits[format] ??= {
     name: `uvs:${format}`,
-    overrideDefs: { HAS_UVS: {
-      type: "u32",
-      required: true
-    } },
+    level: "shape",
     attributes: { aUV: format },
     gpu: { vertex: { input: "uv = vec2<f32>(input.aUV);" } },
     gl: { vertex: { input: "uv = vec2(aUV);" } }
   };
-  cache[format] = bit;
-  return bit;
+}
+function getUvs1Bit(format) {
+  return uvs1Bits[format] ??= {
+    name: `uvs1:${format}`,
+    level: "shape",
+    attributes: { aUV1: format },
+    interStage: { vUV1: "vec2<f32>" },
+    gpu: { vertex: { end: "output.vUV1 = vec2<f32>(input.aUV1);" } },
+    gl: { vertex: { end: "vUV1 = vec2(aUV1);" } }
+  };
 }
 const vertexColorBit = {
   name: "vertexColor",
+  level: "cutout",
   attributes: { aColor: "float32x4" },
   interStage: { vColor: "vec4<f32>" },
   gpu: {
@@ -1938,6 +1552,11 @@ function collectStageReads(bits, platform, stage, declared, into) {
     }
   }
 }
+function assertNoInstanceReads(bits) {
+  const reader = bits.find((bit) => bit.bindings?.instance);
+  if (!reader) return;
+  throw new Error(`[instanceData] Bit "${reader.name}" reads instance data, which only the mesh pipe provides. Draw it as a BatchedMesh3D slot and declare the fields in the batch's instanceData option.`);
+}
 function resolveInstanceAccess(bits, platform, layout, template) {
   if (!layout) {
     const reader = bits.find((bit) => bit.bindings?.instance);
@@ -1968,14 +1587,14 @@ function resolveInstanceAccess(bits, platform, layout, template) {
 }
 function assertInstanceSlots(template, platform, access) {
   const fragmentReads = access.varyings.length > 0;
+  const vertex = (platform === "gpu" ? template.gpu : template.gl?.vertex) ?? "";
   let missing = null;
   if (platform === "gpu") {
-    const source = template.gpu ?? "";
-    if (!source.includes("{{vertexStoreAccess}}")) missing = "{{vertexStoreAccess}}";
-    else if (fragmentReads && !source.includes("{{fragmentStoreAccess}}")) missing = "{{fragmentStoreAccess}}";
-  } else if (!template.gl?.vertex.includes("{{storeAccess}}")) missing = "{{storeAccess}} in its vertex source";
+    if (!vertex.includes("{{vertexStoreAccess}}")) missing = "{{vertexStoreAccess}} in its template";
+    else if (fragmentReads && !template.gpu.includes("{{fragmentStoreAccess}}")) missing = "{{fragmentStoreAccess}} in its template";
+  } else if (!vertex.includes("{{storeAccess}}")) missing = "{{storeAccess}} in its vertex source";
   else if (fragmentReads && !template.gl.fragment.includes("{{storeAccess}}")) missing = "{{storeAccess}} in its fragment source";
-  if (missing) throw new Error(`[instanceData] A bit reads instance data, but the shader template has no ${missing}. Add the slot where the draw's store row is in scope, or use the material's own template.`);
+  if (missing) throw new Error(`[instanceData] A bit reads instance data, but the shader has no ${missing}. Add the slot where the draw's store row is in scope, or use the material's own template.`);
 }
 const materialStructPackPlugin = { preCompile(context) {
   const structs = context.data.structs;
@@ -2040,6 +1659,16 @@ New (from '${bit.name}'): ${JSON.stringify(normalized)}`);
   }
   return defs;
 }
+function declaredOverrides(overrides, bits) {
+  const declared = {};
+  const resolved = resolveShaderBits(bits);
+  for (let i = 0; i < resolved.length; i++) {
+    const defs = resolved[i].overrideDefs;
+    if (!defs) continue;
+    for (const name in defs) if (name in overrides) declared[name] = overrides[name];
+  }
+  return declared;
+}
 function formatWgslLiteral(type, value) {
   if (type === "u32") return `${Math.trunc(value)}u`;
   if (type === "i32") return `${Math.trunc(value)}`;
@@ -2090,18 +1719,13 @@ function compileShader(context, plugins) {
   }
   return fillTemplateSlots(context.templateString, slotCode);
 }
-function addWithRequired(bit, resolved, seen) {
-  if (seen.has(bit)) return;
-  seen.add(bit);
-  const requires = bit.requires;
-  if (requires) for (let i = 0; i < requires.length; i++) addWithRequired(requires[i], resolved, seen);
-  resolved.push(bit);
-}
-function resolveShaderBits(bits) {
-  const resolved = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (let i = 0; i < bits.length; i++) addWithRequired(bits[i], resolved, seen);
-  return resolved;
+const BIT_LEVEL_ORDER = {
+  shape: 0,
+  cutout: 1,
+  color: 2
+};
+function isBitInLevel(bit, level) {
+  return BIT_LEVEL_ORDER[bit.level ?? "color"] <= BIT_LEVEL_ORDER[level];
 }
 function validateCamera(view3d) {
   const { camera } = view3d;
@@ -2519,6 +2143,432 @@ var GeometryAtlasPool = class GeometryAtlasPool2 {
     this._atlases = /* @__PURE__ */ Object.create(null);
   }
 };
+let scratchCap = 0;
+let distBuf = /* @__PURE__ */ new ArrayBuffer(0);
+let distF32 = new Float32Array(distBuf);
+let distU32 = new Uint32Array(distBuf);
+let renderOrders = /* @__PURE__ */ new Int32Array(0);
+function ensureScratch(count) {
+  if (count <= scratchCap) return;
+  scratchCap = Math.max(256, count + (count >> 1));
+  distBuf = new ArrayBuffer(scratchCap * 4);
+  distF32 = new Float32Array(distBuf);
+  distU32 = new Uint32Array(distBuf);
+  renderOrders = new Int32Array(scratchCap);
+}
+function calculateTransparentDistances(renderables, transformData, cameraPos) {
+  const order = renderables.beginForcedSort();
+  if (!order) return;
+  const count = renderables.count;
+  ensureScratch(count);
+  const camX = cameraPos.x;
+  const camY = cameraPos.y;
+  const camZ = cameraPos.z;
+  const items = renderables.items;
+  const dF32 = distF32;
+  const first = items[order[0]];
+  const firstOrder = first.renderOrder;
+  let offset = first._storeIndex * 24;
+  let dx = transformData[offset + 12] - camX;
+  let dy = transformData[offset + 13] - camY;
+  let dz = transformData[offset + 14] - camZ;
+  dF32[0] = dx * dx + dy * dy + dz * dz;
+  let i = 1;
+  for (; i < count; i++) {
+    const renderable = items[order[i]];
+    if (renderable.renderOrder !== firstOrder) break;
+    offset = renderable._storeIndex * 24;
+    dx = transformData[offset + 12] - camX;
+    dy = transformData[offset + 13] - camY;
+    dz = transformData[offset + 14] - camZ;
+    dF32[i] = dx * dx + dy * dy + dz * dz;
+  }
+  if (i === count) {
+    renderables.finishForcedSort(dF32, distU32, renderOrders, firstOrder, firstOrder);
+    return;
+  }
+  const ro = renderOrders;
+  ro.fill(firstOrder, 0, i);
+  let minOrder = firstOrder;
+  let maxOrder = firstOrder;
+  for (; i < count; i++) {
+    const renderable = items[order[i]];
+    const rOrder = renderable.renderOrder;
+    ro[i] = rOrder;
+    if (rOrder < minOrder) minOrder = rOrder;
+    if (rOrder > maxOrder) maxOrder = rOrder;
+    offset = renderable._storeIndex * 24;
+    dx = transformData[offset + 12] - camX;
+    dy = transformData[offset + 13] - camY;
+    dz = transformData[offset + 14] - camZ;
+    dF32[i] = dx * dx + dy * dy + dz * dz;
+  }
+  renderables.finishForcedSort(dF32, distU32, ro, minOrder, maxOrder);
+}
+function calculateDistancesFromStore(renderables, cameraPos, storeF32, batchMatrix) {
+  const order = renderables.beginForcedSort();
+  if (!order) return;
+  const count = renderables.count;
+  ensureScratch(count);
+  const bm = batchMatrix.elements;
+  const bm0 = bm[0];
+  const bm1 = bm[1];
+  const bm2 = bm[2];
+  const bm4 = bm[4];
+  const bm5 = bm[5];
+  const bm6 = bm[6];
+  const bm8 = bm[8];
+  const bm9 = bm[9];
+  const bm10 = bm[10];
+  const tx0 = bm[12] - cameraPos.x;
+  const ty0 = bm[13] - cameraPos.y;
+  const tz0 = bm[14] - cameraPos.z;
+  const items = renderables.items;
+  const dF32 = distF32;
+  const first = items[order[0]];
+  const firstOrder = first.renderOrder;
+  let s = first._storeIndex * 24;
+  let tx = storeF32[s + 12];
+  let ty = storeF32[s + 13];
+  let tz = storeF32[s + 14];
+  let dx = bm0 * tx + bm4 * ty + bm8 * tz + tx0;
+  let dy = bm1 * tx + bm5 * ty + bm9 * tz + ty0;
+  let dz = bm2 * tx + bm6 * ty + bm10 * tz + tz0;
+  dF32[0] = dx * dx + dy * dy + dz * dz;
+  let i = 1;
+  for (; i < count; i++) {
+    const renderable = items[order[i]];
+    if (renderable.renderOrder !== firstOrder) break;
+    s = renderable._storeIndex * 24;
+    tx = storeF32[s + 12];
+    ty = storeF32[s + 13];
+    tz = storeF32[s + 14];
+    dx = bm0 * tx + bm4 * ty + bm8 * tz + tx0;
+    dy = bm1 * tx + bm5 * ty + bm9 * tz + ty0;
+    dz = bm2 * tx + bm6 * ty + bm10 * tz + tz0;
+    dF32[i] = dx * dx + dy * dy + dz * dz;
+  }
+  if (i === count) {
+    renderables.finishForcedSort(dF32, distU32, renderOrders, firstOrder, firstOrder);
+    return;
+  }
+  const ro = renderOrders;
+  ro.fill(firstOrder, 0, i);
+  let minOrder = firstOrder;
+  let maxOrder = firstOrder;
+  for (; i < count; i++) {
+    const renderable = items[order[i]];
+    const rOrder = renderable.renderOrder;
+    ro[i] = rOrder;
+    if (rOrder < minOrder) minOrder = rOrder;
+    if (rOrder > maxOrder) maxOrder = rOrder;
+    s = renderable._storeIndex * 24;
+    tx = storeF32[s + 12];
+    ty = storeF32[s + 13];
+    tz = storeF32[s + 14];
+    dx = bm0 * tx + bm4 * ty + bm8 * tz + tx0;
+    dy = bm1 * tx + bm5 * ty + bm9 * tz + ty0;
+    dz = bm2 * tx + bm6 * ty + bm10 * tz + tz0;
+    dF32[i] = dx * dx + dy * dy + dz * dz;
+  }
+  renderables.finishForcedSort(dF32, distU32, ro, minOrder, maxOrder);
+}
+const copyGeometryData = (geometry, buffer, u32Buffer, _fl64Buffer, offset) => {
+  const { center, radius } = geometry.boundsSphere;
+  buffer[offset] = center.x;
+  buffer[offset + 1] = center.y;
+  buffer[offset + 2] = center.z;
+  buffer[offset + 3] = geometry.dynamic ? -1 : radius + geometry._morphBoundsExpansion;
+  if (geometry.morphTargetCount > 0) {
+    const packed = geometry._morphDeltaBase >= 0;
+    u32Buffer[offset + 4] = packed ? geometry._morphDeltaBase : 0;
+    u32Buffer[offset + 5] = packed ? geometry.morphTargetCount : 0;
+    u32Buffer[offset + 6] = packed ? geometry._geometryAtlasAllocation?.baseVertex || 0 : 0;
+  }
+};
+var GeometryDataStoreBuffer = class extends DataStoreBuffer {
+  constructor(initialSize = 100) {
+    super({
+      stride: 8,
+      indexKey: "_geometryDataIndex",
+      copier: copyGeometryData,
+      initialSize
+    });
+  }
+  /**
+  * Never adopts another store's row, whose index may name a row here, but frees it there and takes a
+  * new one, so two live renderers drawing one geometry swap its row every frame. Doesn't rewrite the row of a geometry
+  * without morph targets, since that row depends only on `boundsSphere` and `dynamic`, both set at construction
+  */
+  set(geometry) {
+    const old = geometry._geometryDataStore;
+    if (old === this) {
+      if (geometry._geometryDataIndex >= 0 && geometry.morphTargetCount === 0) return geometry._geometryDataIndex;
+    } else {
+      old?.remove(geometry);
+      geometry._geometryDataStore = this;
+    }
+    return super.set(geometry);
+  }
+};
+const FLOATS_PER_DELTA = 4;
+var MorphStoreBuffer = class {
+  data;
+  _buffer = null;
+  _bufferResource = null;
+  /** Bumped when growth replaces the buffer, so whatever bound the old one must bind again */
+  bufferVersion = 0;
+  _deltaCursor = 0;
+  /** The arena's capacity, which is also the weights base; weight slots are relative to it */
+  _deltaCapacity = 0;
+  _weightCursor = 0;
+  _freeSlots = /* @__PURE__ */ new Map();
+  _freeDeltaBlocks = /* @__PURE__ */ new Map();
+  _minDirty = Infinity;
+  _maxDirty = -Infinity;
+  _retiredBuffers = [];
+  _texture = null;
+  _textureSource = null;
+  constructor(options = {}) {
+    this._deltaCapacity = options.deltaCapacity ?? 4096;
+    const weightCapacity = alignWeightCapacity(this._deltaCapacity, options.weightCapacity ?? 1024);
+    this.data = new Float32Array(this._deltaCapacity + weightCapacity);
+  }
+  get buffer() {
+    return this._buffer ??= new Buffer3D({
+      data: this.data,
+      usage: BufferUsage.STORAGE | BufferUsage.COPY_DST | BufferUsage.COPY_SRC,
+      label: "MorphStoreBuffer",
+      shrinkToFit: false
+    });
+  }
+  get bufferResource() {
+    return this._bufferResource ??= new BufferResource({ buffer: this.buffer });
+  }
+  get texture() {
+    return this._texture || this._initTexture();
+  }
+  /**
+  * Target `i`'s delta for vertex `vid` sits at `base + (vid * targetCount + i) * stride`, as the morph
+  * bits read it. Releases the raw targets, so a geometry another store packed draws unmorphed here
+  */
+  uploadDeltas(geometry) {
+    const old = geometry._morphStore;
+    if (old === this) return;
+    if (old) {
+      old.freeDeltas(geometry);
+      warn(`MorphStoreBuffer: geometry #${geometry.uid} was packed by another renderer and draws unmorphed here`);
+      return;
+    }
+    const targets = geometry._morphTargets;
+    if (!targets || targets.length === 0) return;
+    const withNormals = geometry.hasMorphNormals;
+    const stride = withNormals ? 8 : FLOATS_PER_DELTA;
+    const targetCount = targets.length;
+    const vertexCount = targets[0].positions.length / 3;
+    const floats = vertexCount * targetCount * stride;
+    const recycled = this._freeDeltaBlocks.get(floats);
+    let base;
+    if (recycled && recycled.length > 0) base = recycled.pop();
+    else {
+      base = this._deltaCursor;
+      if (base + floats > this._deltaCapacity) this._growArena(base + floats);
+      this._deltaCursor += floats;
+    }
+    const maxDeltaSq = new Float64Array(targetCount);
+    const data = this.data;
+    for (let vid = 0; vid < vertexCount; vid++) {
+      const src = vid * 3;
+      for (let i = 0; i < targetCount; i++) {
+        const dst = base + (vid * targetCount + i) * stride;
+        const p = targets[i].positions;
+        const dx = p[src];
+        const dy = p[src + 1];
+        const dz = p[src + 2];
+        data[dst] = dx;
+        data[dst + 1] = dy;
+        data[dst + 2] = dz;
+        data[dst + 3] = 0;
+        const lengthSq = dx * dx + dy * dy + dz * dz;
+        if (lengthSq > maxDeltaSq[i]) maxDeltaSq[i] = lengthSq;
+        if (withNormals) {
+          const n = targets[i].normals;
+          data[dst + 4] = n[src];
+          data[dst + 5] = n[src + 1];
+          data[dst + 6] = n[src + 2];
+          data[dst + 7] = 0;
+        }
+      }
+    }
+    let expansion = 0;
+    for (let i = 0; i < targetCount; i++) expansion += Math.sqrt(maxDeltaSq[i]);
+    geometry._morphBoundsExpansion = expansion;
+    geometry._morphDeltaBase = base;
+    geometry._morphDeltaFloats = floats;
+    geometry._morphStore = this;
+    geometry._morphTargets = null;
+    this._markDirty(base, base + floats - 1);
+  }
+  /** The release for `uploadDeltas`, from `Geometry3D.destroy`; once the store is destroyed it only resets the geometry */
+  freeDeltas(geometry) {
+    const base = geometry._morphDeltaBase;
+    if (base < 0) return;
+    const floats = geometry._morphDeltaFloats;
+    geometry._morphDeltaBase = -1;
+    geometry._morphDeltaFloats = 0;
+    geometry._morphStore = null;
+    if (!this.data) return;
+    recycle(this._freeDeltaBlocks, floats, base);
+  }
+  /** Packs every geometry before placing any weights, since arena growth moves the weights base */
+  sync(morphedMeshes) {
+    for (let i = 0; i < morphedMeshes.length; i++) this.uploadDeltas(morphedMeshes[i].geometry);
+    const weightsBase = this._deltaCapacity;
+    for (let i = 0; i < morphedMeshes.length; i++) {
+      const mesh = morphedMeshes[i];
+      const morph = mesh._morph;
+      if (morph._store !== this) {
+        morph._store?.freeSlot(morph);
+        this.allocSlot(morph);
+      }
+      const absolute = weightsBase + morph._slot;
+      if (morph._weightIndex !== absolute) {
+        morph._weightIndex = absolute;
+        mesh._markStoreDirty();
+      }
+      this.writeWeights(morph);
+    }
+    this.update();
+  }
+  allocSlot(morph) {
+    let size = 1;
+    while (size < morph.weights.length) size <<= 1;
+    const free = this._freeSlots.get(size);
+    let slot;
+    if (free && free.length > 0) slot = free.pop();
+    else {
+      slot = this._weightCursor;
+      if (this._deltaCapacity + slot + size > this.data.length) this._growWeights(slot + size);
+      this._weightCursor += size;
+    }
+    morph._slot = slot;
+    morph._slotSize = size;
+    morph._store = this;
+  }
+  /** Once the store is destroyed it only resets the morph */
+  freeSlot(morph) {
+    const slot = morph._slot;
+    if (slot < 0) return;
+    const size = morph._slotSize;
+    morph._slot = -1;
+    morph._slotSize = 0;
+    morph._store = null;
+    if (!this.data) return;
+    recycle(this._freeSlots, size, slot);
+  }
+  /**
+  * Marks the slot for upload only when a copied value differs, the only change tracking weights have;
+  * the copy stops at the slot's size, in case `weights` grew
+  */
+  writeWeights(morph) {
+    const weights = morph.weights;
+    const data = this.data;
+    const base = this._deltaCapacity + morph._slot;
+    const count = Math.min(weights.length, morph._slotSize);
+    let changed = false;
+    for (let i = 0; i < count; i++) {
+      const value = weights[i];
+      if (data[base + i] !== value) {
+        data[base + i] = value;
+        changed = true;
+      }
+    }
+    if (changed) this._markDirty(base, base + count - 1);
+  }
+  update() {
+    if (this._minDirty > this._maxDirty) return;
+    this._buffer?.update((this._maxDirty - this._minDirty + 1) * 4, this._minDirty * 4);
+    if (this._textureSource) uploadFloatRange(this._textureSource, this._minDirty, this._maxDirty + 1);
+    this._minDirty = Infinity;
+    this._maxDirty = -Infinity;
+  }
+  _freeRetired() {
+    for (let i = 0; i < this._retiredBuffers.length; i++) this._retiredBuffers[i].destroy();
+    this._retiredBuffers.length = 0;
+  }
+  destroy() {
+    if (!this.data) return;
+    this._bufferResource?.destroy(false);
+    this._buffer?.destroy();
+    this._freeRetired();
+    this._texture?.destroy(true);
+    this._texture = null;
+    this._textureSource = null;
+    this.data = null;
+    this._buffer = null;
+    this._bufferResource = null;
+  }
+  _markDirty(from, to) {
+    if (from < this._minDirty) this._minDirty = from;
+    if (to > this._maxDirty) this._maxDirty = to;
+  }
+  _growArena(requiredFloats) {
+    let capacity = this._deltaCapacity;
+    while (capacity < requiredFloats) capacity *= 2;
+    this._reallocate(capacity, this.data.length - this._deltaCapacity);
+  }
+  _growWeights(requiredFloats) {
+    let capacity = this.data.length - this._deltaCapacity;
+    while (capacity < requiredFloats) capacity *= 2;
+    this._reallocate(this._deltaCapacity, capacity);
+  }
+  /** Retires the buffer rather than destroying it, since draws recorded earlier still bind it; `destroy` frees it */
+  _reallocate(newDeltaCapacity, newWeightCapacity) {
+    newWeightCapacity = alignWeightCapacity(newDeltaCapacity, newWeightCapacity);
+    const newData = new Float32Array(newDeltaCapacity + newWeightCapacity);
+    newData.set(this.data.subarray(0, this._deltaCursor), 0);
+    newData.set(this.data.subarray(this._deltaCapacity, this._deltaCapacity + this._weightCursor), newDeltaCapacity);
+    this.data = newData;
+    this._deltaCapacity = newDeltaCapacity;
+    if (this._buffer) {
+      this._retiredBuffers.push(this._buffer);
+      this._buffer = null;
+      this._bufferResource = null;
+    }
+    this.bufferVersion++;
+    if (this._textureSource) {
+      const { width, height } = dataTextureSize(this.data.length);
+      this._textureSource.resource = this.data;
+      if (this._textureSource.width !== width || this._textureSource.height !== height) this._textureSource.resize(width, height);
+      this._textureSource.update();
+    }
+  }
+  _initTexture() {
+    const { width, height } = dataTextureSize(this.data.length);
+    this._textureSource = new BufferImageSource({
+      resource: this.data,
+      width,
+      height,
+      format: "rgba32float",
+      scaleMode: "nearest",
+      alphaMode: "no-premultiply-alpha"
+    });
+    this._texture = new Texture({ source: this._textureSource });
+    return this._texture;
+  }
+};
+function recycle(lists, size, offset) {
+  let free = lists.get(size);
+  if (!free) {
+    free = [];
+    lists.set(size, free);
+  }
+  free.push(offset);
+}
+function alignWeightCapacity(deltaCapacity, weightCapacity) {
+  const total = deltaCapacity + weightCapacity;
+  return weightCapacity + (alignToDataTextureRows(total) - total);
+}
 const TEMP_PARENT_3D = /* @__PURE__ */ (() => {
   const p = new Container3D();
   p._worldVisible = 1;
@@ -2565,153 +2615,21 @@ function updateTransformAndChildren3D(container, parent, updateTick, transformDi
   const length = children.length;
   for (let i = 0; i < length; i++) updateTransformAndChildren3D(children[i], container, updateTick, transformDirty, visibleDirty);
 }
-function updateView3DScene(view3d, pipe, session) {
+function updateView3DScene(view3d, session) {
   updateView3DTransforms(view3d);
   validateCamera(view3d);
   prepareCamera(view3d.camera, session);
   const frame = getCameraData(view3d.camera).frame;
   if (frame.width <= 0 || frame.height <= 0) return false;
   view3d._syncShadowSampling();
-  refillBonePit(view3d);
-  pipe._morphStoreBuffer.sync(view3d._morphedMeshes.items);
-  updateSceneBatch(view3d, pipe);
-  updateUserBatches(view3d, pipe);
-  restampMorphedGeometry(view3d, pipe);
-  invalidateGrownStores(view3d);
-  const batches = view3d._meshBatches;
-  for (let b = 0; b < batches.length; b++) batches[b].applyEdits();
   return true;
-}
-function refillBonePit(view3d) {
-  view3d._bonePit.clear();
-  const skinnedMeshes = view3d._skinnedMeshes.items;
-  for (let i = 0; i < view3d._skinnedMeshes.items.length; i++) {
-    const mesh = skinnedMeshes[i];
-    const skeleton = mesh.skeleton;
-    skeleton.updateWorld();
-    const base = view3d._bonePit.add(skeleton);
-    if (mesh._lastBonePitIndex !== base) {
-      mesh._lastBonePitIndex = base;
-      mesh._markStoreDirty();
-    }
-  }
-  view3d._bonePit.update();
-}
-function updateSceneBatch(view3d, pipe) {
-  const geomStore = pipe.geometryDataStoreBuffer;
-  const queue = view3d._renderablesToUpdate;
-  const queued = queue.list;
-  const queuedCount = queue.index;
-  for (let i = 0; i < queuedCount; i++) {
-    const renderable = queued[i];
-    renderable.didRenderableUpdate = false;
-    if (renderable._view3d !== view3d) continue;
-    const material = renderable.material;
-    const membershipMask = renderable.renderPassMask;
-    if (membershipMask !== renderable._lastRenderPass) view3d._sceneBatch.setPassesAt(view3d._meshSlots.getIndex(renderable), membershipMask);
-    let rebuildsLists = false;
-    if (renderable._lastDescriptorDirtyId !== material._descriptorDirtyId) {
-      rebuildsLists = renderable._lastDescriptorDirtyId !== -1;
-      renderable._lastDescriptorDirtyId = material._descriptorDirtyId;
-      renderable._batchDirty = true;
-    }
-    if (renderable._lastRenderPass === 0) continue;
-    const geometry = renderable.geometry;
-    const unpacked = geometry._geometryAtlasAllocation === null && !geometry.dynamic;
-    if (renderable._batchDirty || unpacked) {
-      renderable._batchDirty = false;
-      rebuildsLists ||= unpacked && geometry._atlasVacated;
-      pipe.renderer.material3d.ensureMaterial(renderable, view3d._sceneBatch, view3d);
-      if (!geometry.dynamic) geometry._geometryAtlasAllocation = pipe.atlasPool.allocate(geometry);
-      geomStore.set(geometry);
-      let bits = renderable.renderPassMask & view3d._dirtyHookBits;
-      while (bits) {
-        const bit = bits & -bits;
-        view3d.passByBit[bit].onRenderableDirty(renderable, view3d._sceneBatch, rebuildsLists);
-        bits ^= bit;
-      }
-    }
-    if (renderable._storeDirty) {
-      renderable._storeDirty = false;
-      view3d._sceneBatch.storeBuffer.set(renderable);
-    }
-  }
-  const requeued = queue.index - queuedCount;
-  for (let i = 0; i < requeued; i++) queued[i] = queued[queuedCount + i];
-  clearList(queued, requeued);
-  queue.index = requeued;
-  view3d._sceneBatch.storeBuffer.update();
-}
-function updateUserBatches(view3d, pipe) {
-  const geomStore = pipe.geometryDataStoreBuffer;
-  for (let b = 1; b < view3d._meshBatches.length; b++) {
-    const batch = view3d._meshBatches[b];
-    batch.writeBatchWorldMatrix(batch.renderData.worldTransform);
-    const dirtyIndices = batch._dirtyIndices;
-    const dirtyCount = batch._dirtyCount;
-    for (let d = 0; d < dirtyCount; d++) {
-      const item = batch.items[dirtyIndices[d]];
-      item._batchDirty = false;
-      const passes = item._lastRenderPass;
-      if (passes === 0) continue;
-      const material = item.material;
-      let rebuildsLists = item.geometry._geometryAtlasAllocation === null && !item.geometry.dynamic && item.geometry._atlasVacated;
-      if (item._lastDescriptorDirtyId !== material._descriptorDirtyId) {
-        rebuildsLists ||= item._lastDescriptorDirtyId !== -1;
-        item._lastDescriptorDirtyId = material._descriptorDirtyId;
-      }
-      pipe.renderer.material3d.ensureMaterial(item, batch, view3d);
-      if (!item.geometry.dynamic) item.geometry._geometryAtlasAllocation = pipe.atlasPool.allocate(item.geometry);
-      geomStore.set(item.geometry);
-      batch.storeBuffer.u32Data[item._storeIndex * 24 + 17] = material._materialIndex;
-      batch.storeBuffer.u32Data[item._storeIndex * 24 + 18] = item.geometry._geometryDataIndex;
-      batch.storeBuffer.markDirty(item._storeIndex);
-      let bits = passes & view3d._dirtyHookBits;
-      while (bits) {
-        const bit = bits & -bits;
-        view3d.passByBit[bit].onRenderableDirty(item, batch, rebuildsLists);
-        bits ^= bit;
-      }
-    }
-    batch._dirtyCount = 0;
-    batch.storeBuffer.update();
-    batch.instanceStoreBuffer?.update();
-  }
-}
-function restampMorphedGeometry(view3d, pipe) {
-  const geomStore = pipe.geometryDataStoreBuffer;
-  const atlasBufferVersion = pipe.atlasPool.bufferVersion;
-  if (view3d._lastAtlasBufferVersion !== atlasBufferVersion) {
-    view3d._lastAtlasBufferVersion = atlasBufferVersion;
-    const morphedMeshes = view3d._morphedMeshes.items;
-    for (let i = 0; i < morphedMeshes.length; i++) geomStore.set(morphedMeshes[i].geometry);
-  }
-}
-function invalidateGrownStores(view3d) {
-  for (let b = 0; b < view3d._meshBatches.length; b++) {
-    const batch = view3d._meshBatches[b];
-    const storeVersion = batch.storeBuffer.bufferVersion;
-    if (batch._lastStoreBufferVersion !== storeVersion) {
-      batch._lastStoreBufferVersion = storeVersion;
-      batch.invalidateDrawCaches();
-    }
-  }
-  const boneVersion = view3d._bonePit.bufferVersion;
-  if (view3d._lastBonePitBufferVersion !== boneVersion) {
-    view3d._lastBonePitBufferVersion = boneVersion;
-    view3d._invalidateDrawCaches();
-  }
 }
 var View3DGlobalData = class {
   globalUniformGroup;
   globalBindGroup;
   globalTextureBindings;
-  /** Last-seen `bufferVersion` of each shared store; `-1` makes the first render rebuild the draw caches */
+  /** Last-seen `bufferVersion` of the material store; `-1` makes the first render rebuild the draw caches */
   lastMaterialStoreBufferVersion = -1;
-  /** Separate from `View3D._lastAtlasBufferVersion` on purpose; that field says why */
-  lastAtlasBufferVersion = -1;
-  lastMorphStoreBufferVersion = -1;
-  lastGeometryStoreBufferVersion = -1;
   _destroyed = false;
   constructor(globalUniformGroup, globalBindGroup, globalTextureBindings) {
     this.globalUniformGroup = globalUniformGroup;
@@ -2727,59 +2645,56 @@ var View3DGlobalData = class {
   }
 };
 export {
-  calculateDistancesFromStore as $,
-  noShadowBit as A,
-  BoneMatrixStruct as B,
+  vertexColorBit as A,
+  alphaOpaqueBit as B,
   CASCADE_BLEND_FRACTION as C,
-  normalBit as D,
-  transformFrustumToBatch as E,
-  cpuSubmissionLimit as F,
-  GeometryDataStruct as G,
-  resolveCullProducer as H,
-  ShadowRenderPassBase as I,
-  calculateTransparentDistances as J,
-  GeometryDataStoreBuffer as K,
-  LightStructGpu as L,
+  displayColorSpaceBit as D,
+  noShadowBit as E,
+  isBitInLevel as F,
+  GeometryDataStoreBuffer as G,
+  declaredOverrides as H,
+  normalBit as I,
+  ShadowRenderPassBase as J,
+  shadowDepthClampBit as K,
+  LightStructGl as L,
   MorphStoreBuffer as M,
-  GeometryAtlasPool as N,
-  View3DGCRegistry as O,
-  MaterialDataStoreBuffer as P,
-  cachesDrawWork as Q,
-  RenderableInstanceStruct as R,
-  SHADOW_TAPS as S,
-  ColorOutputDraw as T,
-  generateBrdfLut as U,
+  View3DGCRegistry as N,
+  ColorOutputDraw as O,
+  updateView3DScene as P,
+  prepareLights as Q,
+  EnvironmentSystem as R,
+  ShadowDataStructGl as S,
+  GeometryDataStruct as T,
+  BoneMatrixStruct as U,
   View3DGlobalData as V,
-  updateView3DScene as W,
-  detectSharedCacheInvalidation as X,
-  ShadowDataStructGl as Y,
-  LightStructGl as Z,
-  emitOverridesGlsl as _,
-  RenderableStruct as a,
-  calculateDistancesFromWorldMatrix as a0,
-  resolveInstanceAccess as b,
-  createGlobalUniformGroup as c,
-  collectOverrideDefs as d,
-  emitOverridesWgsl as e,
-  collectSlotCode as f,
-  getCachedTemplateSlots as g,
-  resolveShaderBits as h,
+  RenderableInstanceStruct as W,
+  RenderableStruct as X,
+  emitOverridesWgsl as Y,
+  LightStructGpu as Z,
+  resolveInstanceAccess as a,
+  calculateTransparentDistances as b,
+  calculateDistancesFromStore as c,
+  GeometryAtlasPool as d,
+  SHADOW_TAPS as e,
+  emitOverridesGlsl as f,
+  getPositionBit as g,
+  collectOverrideDefs as h,
   instanceVaryingName as i,
-  compileShader as j,
-  cameraBit as k,
+  collectSlotCode as j,
+  getCachedTemplateSlots as k,
   layoutStructTexels as l,
-  materialBindingsBit as m,
-  getPositionBit as n,
-  materialStructPackPlugin as o,
-  getUvsBit as p,
-  doubleSidedNormalBit as q,
+  compileShader as m,
+  createGlobalUniformGroup as n,
+  MaterialDataStoreBuffer as o,
+  cameraBit as p,
+  assertNoInstanceReads as q,
   readsInstanceData as r,
-  selectColorSpaceBit as s,
-  flatShadingBit as t,
-  tangentNormalMappingBit as u,
-  normalMappingBit as v,
-  vertexColorBit as w,
-  getMeshBillboardBit as x,
-  alphaOpaqueBit as y,
-  displayColorSpaceBit as z
+  materialStructPackPlugin as s,
+  selectColorSpaceBit as t,
+  getUvsBit as u,
+  getUvs1Bit as v,
+  doubleSidedNormalBit as w,
+  flatShadingBit as x,
+  tangentNormalMappingBit as y,
+  normalMappingBit as z
 };

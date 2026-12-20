@@ -1,6 +1,6 @@
-import { h as Ticker, U as UPDATE_PRIORITY, i as isMobile, r as removeItems, F as FederatedEvent, E as ExtensionType, j as EventSystem, k as extensions, C as Container } from "./index-Cnx_I-HM.js";
-import "./webworkerAll-ClUr2HSr.js";
-import "./Filter-CiP-THq_.js";
+import { h as Ticker, U as UPDATE_PRIORITY, i as isMobile, r as removeItems, F as FederatedEvent, E as ExtensionType, j as EventSystem, k as extensions, C as Container } from "./index-Xs5M5-Gg.js";
+import "./webworkerAll-CUBl6Ado.js";
+import "./Filter-B-JLcuOi.js";
 class CanvasObserver {
   constructor(options) {
     this._lastTransform = "";
@@ -23,8 +23,10 @@ class CanvasObserver {
     };
     this._domElement = options.domElement;
     this._renderer = options.renderer;
-    if (globalThis.OffscreenCanvas && this._renderer.canvas instanceof OffscreenCanvas) return;
-    this._canvas = this._renderer.canvas;
+    const canvas = this._renderer.canvas;
+    if (globalThis.OffscreenCanvas && canvas instanceof OffscreenCanvas) return;
+    if (typeof canvas.getBoundingClientRect !== "function") return;
+    this._canvas = canvas;
     this._attachObserver();
   }
   /** The canvas element that this CanvasObserver is associated with. */
@@ -33,7 +35,7 @@ class CanvasObserver {
   }
   /** Attaches the DOM element to the canvas parent if it is not already attached. */
   ensureAttached() {
-    if (!this._domElement.parentNode && this._canvas.parentNode) {
+    if (!this._domElement.parentNode && this._canvas?.parentNode) {
       this._canvas.parentNode.appendChild(this._domElement);
       this.updateTranslation();
     }
@@ -645,22 +647,22 @@ class DOMPipe {
    */
   constructor(renderer) {
     this._attachedDomElements = [];
+    this._domElement = null;
+    this._canvasObserver = null;
     this._renderer = renderer;
     this._renderer.runners.postrender.add(this);
-    this._renderer.runners.init.add(this);
-    this._domElement = document.createElement("div");
-    this._domElement.style.position = "absolute";
-    this._domElement.style.top = "0";
-    this._domElement.style.left = "0";
-    this._domElement.style.pointerEvents = "none";
-    this._domElement.style.zIndex = "1000";
   }
-  /** Initializes the DOMPipe, setting up the main DOM element and adding it to the document body. */
-  init() {
-    this._canvasObserver = new CanvasObserver({
-      domElement: this._domElement,
-      renderer: this._renderer
-    });
+  /** The main DOM element that acts as a container for other DOM elements, created on first use. */
+  get domElement() {
+    if (!this._domElement) {
+      this._domElement = document.createElement("div");
+      this._domElement.style.position = "absolute";
+      this._domElement.style.top = "0";
+      this._domElement.style.left = "0";
+      this._domElement.style.pointerEvents = "none";
+      this._domElement.style.zIndex = "1000";
+    }
+    return this._domElement;
   }
   /**
    * Adds a renderable DOM container to the list of attached elements.
@@ -690,9 +692,11 @@ class DOMPipe {
   postrender() {
     const attachedDomElements = this._attachedDomElements;
     if (attachedDomElements.length === 0) {
-      this._domElement.remove();
+      this._domElement?.remove();
       return;
     }
+    const domElement = this.domElement;
+    this._canvasObserver ?? (this._canvasObserver = new CanvasObserver({ domElement, renderer: this._renderer }));
     this._canvasObserver.ensureAttached();
     for (let i = 0; i < attachedDomElements.length; i++) {
       const domContainer = attachedDomElements[i];
@@ -702,10 +706,10 @@ class DOMPipe {
         attachedDomElements.splice(i, 1);
         i--;
       } else {
-        if (!this._domElement.contains(element)) {
+        if (!domElement.contains(element)) {
           element.style.position = "absolute";
           element.style.pointerEvents = "auto";
-          this._domElement.appendChild(element);
+          domElement.appendChild(element);
         }
         const wt = domContainer.worldTransform;
         const anchor = domContainer._anchor;
@@ -725,8 +729,10 @@ class DOMPipe {
       domContainer.element?.remove();
     }
     this._attachedDomElements.length = 0;
-    this._domElement.remove();
-    this._canvasObserver.destroy();
+    this._domElement?.remove();
+    this._domElement = null;
+    this._canvasObserver?.destroy();
+    this._canvasObserver = null;
     this._renderer = null;
   }
 }

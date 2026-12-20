@@ -1,9 +1,9 @@
-import { O as GCManagedHash, P as InstructionSet, E as ExtensionType, a as State, Q as BigPool, V as BatchableGraphics, l as extensions, W as GraphicsContextSystem, X as ViewContainer, A as GraphicsContext, d as deprecation, J as v8_0_0, g as groupD8, Y as bgr2rgb, Z as multiplyHexColors, M as Matrix, w as warn, _ as shapeBuilders, $ as buildLine, C as Color, T as Texture, a0 as generateTextureMatrix, x as FillGradient, t as FillPattern, a1 as CanvasSource, D as DOMAdapter, a2 as AbstractRenderer, a3 as RendererType } from "./index-DiNQ12tX.js";
-import { c as color32BitToUniform, R as RenderTargetSystem, S as SharedSystems, B as BlendModePipe, a as BatcherPipe, b as SpritePipe, d as RenderGroupPipe, A as AlphaMaskPipe, C as CustomRenderPipe } from "./RenderTargetSystem-Cl8gObSh.js";
-import { c as canvasUtils, a as canUseNewCanvasBlendModes } from "./canvasUtils-6UjgO8Py.js";
-import "./RenderTexture-Chr_PZNq.js";
-import "./Filter-D8xuS0PQ.js";
-import "./CanvasPool-DbSzmKgE.js";
+import { O as GCManagedHash, P as InstructionSet, E as ExtensionType, a as State, Q as BigPool, V as BatchableGraphics, l as extensions, W as GraphicsContextSystem, X as ViewContainer, A as GraphicsContext, e as deprecation, J as v8_0_0, g as groupD8, Y as bgr2rgb, Z as multiplyHexColors, M as Matrix, w as warn, _ as shapeBuilders, $ as buildLine, C as Color, T as Texture, a0 as generateTextureMatrix, x as FillGradient, t as FillPattern, a1 as CanvasSource, D as DOMAdapter, a2 as AbstractRenderer, a3 as RendererType } from "./index-Df7ahPy1.js";
+import { c as color32BitToUniform, R as RenderTargetSystem, S as SharedSystems, B as BlendModePipe, a as BatcherPipe, b as SpritePipe, d as RenderGroupPipe, A as AlphaMaskPipe, C as CustomRenderPipe } from "./RenderTargetSystem-Dch9yDyU.js";
+import { c as canvasUtils, a as canUseNewCanvasBlendModes } from "./canvasUtils-PnvhS5lW.js";
+import "./Filter-CJQ2TnAY.js";
+import "./RenderTexture-CLR3ZAXE.js";
+import "./CanvasPool-BkPXTC-n.js";
 class CanvasGraphicsContext {
   constructor() {
     this.isBatchable = false;
@@ -425,15 +425,21 @@ class Graphics extends ViewContainer {
   }
   /**
    * Destroys this graphics renderable and optionally its context.
-   * @param options - Options parameter. A boolean will act as if all options
    *
-   * If the context was created by this graphics and `destroy(false)` or `destroy()` is called
-   * then the context will still be destroyed.
+   * A context created by this graphics is destroyed by default, even if options such as
+   * `{ children: true }` are passed. Pass `{ context: false }` to preserve it.
    *
-   * If you want to explicitly not destroy this context that this graphics created,
-   * then you should pass destroy({ context: false })
+   * When the context is destroyed, `texture: true` also destroys the current fill and
+   * stroke textures, even if `context` is omitted. This applies when those options are
+   * passed down by a parent's `destroy({ children: true, texture: true })`.
+   * A plain `Texture` keeps its source unless `textureSource: true` is also passed.
+   * A `FillGradient` or `FillPattern` is always destroyed together with its source.
+   * Leave `texture` unset to keep shared fills alive.
    *
-   * If the context was passed in as an argument to the constructor then it will not be destroyed
+   * An externally supplied context is only destroyed by `destroy(true)` or
+   * `destroy({ context: true })`.
+   * @param options - Options parameter. `true` acts as if all options have been set to `true`,
+   *  including `texture` and `textureSource`. `false` behaves like `destroy()`
    * @example
    * ```ts
    * // Destroy the graphics and its context
@@ -443,10 +449,11 @@ class Graphics extends ViewContainer {
    * ```
    */
   destroy(options) {
-    if (this._ownedContext && !options) {
-      this._ownedContext.destroy(options);
-    } else if (options === true || options?.context === true) {
+    const destroyContext = typeof options === "object" ? options?.context : void 0;
+    if (options === true || destroyContext === true) {
       this._context.destroy(options);
+    } else if (destroyContext !== false) {
+      this._ownedContext?.destroy(options);
     }
     this._context?.off("update", this.onViewUpdate, this);
     this._context?.off("unload", this.unload, this);
