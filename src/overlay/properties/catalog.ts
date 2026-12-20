@@ -708,6 +708,7 @@ const TEXTURE_EXPORT_PROPS: Array<ExportPropSpec> = [
 const ANIMATION_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'animation', id: 'animation' },
     { kind: 'number', id: 'animation.timeScale', key: 'animation.timeScale' },
+    { kind: 'number', id: 'animation.animationSpeed', key: 'animation.animationSpeed' },
     { kind: 'number', id: 'animation.speed', key: 'animation.speed' },
     { kind: 'number', id: 'animation.frame', key: 'animation.frame' },
 ];

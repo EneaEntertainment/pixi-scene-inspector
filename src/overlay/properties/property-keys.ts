@@ -74,6 +74,7 @@ type CorePropertyKey =
     | 'animation.name'
     | 'animation.loop'
     | 'animation.speed'
+    | 'animation.animationSpeed'
     | 'animation.timeScale'
     | 'animation.frame';
 

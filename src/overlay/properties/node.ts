@@ -23,6 +23,7 @@ import {
     model3dPlay,
     model3dPlaybackInfo,
     model3dSetAnimationSelection,
+    model3dSetAnimationSpeed,
     model3dSetLoop,
     resolveModel3DPlayerHost,
 } from '../../page-ops/model-3d';
@@ -633,6 +634,20 @@ function appendAnimationMaps(
 
                     model3dSetAnimationSelection(host, name, value);
                     model3dSetLoop(host, value);
+                },
+            });
+        }
+
+        if (allow('animation.animationSpeed'))
+        {
+            numbers.push({
+                key: 'animation.animationSpeed',
+
+                get: () => model3dPlaybackInfo(host).animationSpeed,
+
+                set: (value) =>
+                {
+                    model3dSetAnimationSpeed(host, value);
                 },
             });
         }

@@ -260,7 +260,7 @@ No extra setup beyond the usual `__PIXI_APP__` (and optional `__PIXI_CACHE__`). 
 
 - Transform includes `z` (position / scale / origin), `depth` when present, and Euler `rotation` / `angle` when the object exposes them.
 - Sections when applicable: **Light**, **Camera**, **View3D** (exposure, tone mapping, shadow quality / filter, environment, fog), **Mesh3D** (cast / receive shadow).
-- **Animation** (Model3D): clip list with play / pause / resume / stop and loop (same transport UI as Spine).
+- **Animation** (Model3D): clip list with play / pause / resume / stop, loop, and `animationSpeed` (negative plays backwards).
 - **Aim**: `lookAt` target (`x` / `y` / `z`) for aimable 3D nodes (e.g. lights / cameras that expose it).
 
 **Highlight gizmo**
