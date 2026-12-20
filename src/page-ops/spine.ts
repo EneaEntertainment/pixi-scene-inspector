@@ -6,6 +6,29 @@ type SpineNamedRef = {
     name?: string;
 };
 
+type SpineEventData = {
+    name?: string;
+};
+
+type SpineEventPayload = {
+    time?: number;
+    data?: SpineEventData;
+};
+
+export type SpineFiredEvent = {
+    name: string;
+    time: number;
+};
+
+type SpineTimeline = {
+    events?: Array<SpineEventPayload>;
+    frames?: Array<number>;
+};
+
+type SpineAnimationData = SpineNamedRef & {
+    timelines?: Array<SpineTimeline>;
+};
+
 type SpineTrackEntry = {
     loop: boolean;
     trackTime?: number;
@@ -19,12 +42,14 @@ type SpineTrackEntry = {
 
 type SpineAnimationListener = {
     complete?: (entry: SpineTrackEntry) => void;
+    event?: (entry: SpineTrackEntry, event: SpineEventPayload) => void;
 };
 
 type SpineSkeletonData = {
-    animations?: Array<SpineNamedRef>;
+    animations?: Array<SpineAnimationData>;
     skins?: Array<SpineNamedRef>;
     findSkin?: (skinName: string) => SpineNamedRef | null;
+    findAnimation?: (animationName: string) => SpineAnimationData | null;
 };
 
 type SpineSkeleton = {
@@ -43,6 +68,7 @@ type SpineAnimationState = {
     getTrack?: (trackIndex: number) => SpineTrackEntry | null;
     addListener?: (listener: SpineAnimationListener) => void;
     removeListener?: (listener: SpineAnimationListener) => void;
+    listeners?: Array<SpineAnimationListener>;
     apply?: (skeleton: SpineSkeleton) => void;
 };
 
@@ -61,11 +87,19 @@ type Playback = {
     heldTimeScale: number | null;
 };
 
+type EventWatch = {
+    state: SpineAnimationState;
+    listener: SpineAnimationListener;
+    animationName: string;
+    onEvent: (event: SpineFiredEvent) => void;
+};
+
 export type SpinePlaybackInfo = {
     animationName: string | undefined;
     playing: boolean;
     paused: boolean;
     loop: boolean;
+    timeScale: number;
 };
 
 export type SpineAnimationSelection = {
@@ -73,9 +107,15 @@ export type SpineAnimationSelection = {
     loop: boolean;
 };
 
+export type SpineEventKey = {
+    name: string;
+    time: number;
+};
+
 const TRACK = 0;
 const playbackByNode = new WeakMap<PixiNode, Playback>();
 const selectionByNode = new WeakMap<PixiNode, SpineAnimationSelection>();
+const eventWatchByNode = new WeakMap<PixiNode, EventWatch>();
 
 function asSpine(node: PixiNode): SpineNode
 {
@@ -124,6 +164,82 @@ function namedList(
     return namesFrom(pick(spine.spineData));
 }
 
+function skeletonDataOf(spine: SpineNode): SpineSkeletonData | undefined
+{
+    if (spine.skeleton?.data !== undefined)
+    {
+        return spine.skeleton.data;
+    }
+
+    return spine.spineData;
+}
+
+function findAnimationData(data: SpineSkeletonData | undefined, animationName: string): SpineAnimationData | null
+{
+    if (data === undefined || animationName === '')
+    {
+        return null;
+    }
+
+    if (typeof data.findAnimation === 'function')
+    {
+        try
+        {
+            return data.findAnimation(animationName) ?? null;
+        }
+        catch
+        {
+            void 0;
+        }
+    }
+
+    const animations = data.animations;
+
+    if (animations === undefined)
+    {
+        return null;
+    }
+
+    for (let i = 0; i < animations.length; i++)
+    {
+        const animation = animations[i];
+
+        if (animation?.name === animationName)
+        {
+            return animation;
+        }
+    }
+
+    return null;
+}
+
+function eventNameOf(event: SpineEventPayload | undefined): string | undefined
+{
+    const name = event?.data?.name;
+
+    if (typeof name !== 'string' || name === '')
+    {
+        return undefined;
+    }
+
+    return name;
+}
+
+function eventTimeOf(event: SpineEventPayload | undefined, fallback: number | undefined): number | undefined
+{
+    if (typeof event?.time === 'number')
+    {
+        return event.time;
+    }
+
+    if (typeof fallback === 'number')
+    {
+        return fallback;
+    }
+
+    return undefined;
+}
+
 function currentEntry(node: SpineNode): SpineTrackEntry | null
 {
     const state = node.state;
@@ -144,6 +260,23 @@ function currentEntry(node: SpineNode): SpineTrackEntry | null
     }
 
     return state.tracks?.[TRACK] ?? null;
+}
+
+function timeScaleOf(state: SpineAnimationState | undefined): number
+{
+    return typeof state?.timeScale === 'number' ? state.timeScale : 1;
+}
+
+function spineTimeScaleOf(node: PixiNode): number
+{
+    const playback = playbackByNode.get(node);
+
+    if (playback !== undefined && playback.heldTimeScale !== null)
+    {
+        return playback.heldTimeScale;
+    }
+
+    return timeScaleOf(asSpine(node).state);
 }
 
 function restoreTimeScale(playback: Playback)
@@ -228,6 +361,182 @@ function ensurePlayback(node: SpineNode): Playback | null
 export function spineAnimationNames(node: PixiNode): Array<string>
 {
     return namedList(asSpine(node), (data) => data?.animations);
+}
+
+export function spineAnimationEventKeys(node: PixiNode, animationName: string): Array<SpineEventKey>
+{
+    const animation = findAnimationData(skeletonDataOf(asSpine(node)), animationName);
+    const timelines = animation?.timelines;
+
+    if (timelines === undefined)
+    {
+        return [];
+    }
+
+    const keys: Array<SpineEventKey> = [];
+
+    for (let i = 0; i < timelines.length; i++)
+    {
+        const timeline = timelines[i];
+        const events = timeline?.events;
+
+        if (!Array.isArray(events))
+        {
+            continue;
+        }
+
+        for (let j = 0; j < events.length; j++)
+        {
+            const event = events[j];
+            const name = eventNameOf(event);
+            const time = eventTimeOf(event, timeline.frames?.[j]);
+
+            if (name === undefined || time === undefined)
+            {
+                continue;
+            }
+
+            keys.push({ name, time });
+        }
+    }
+
+    keys.sort((left, right) =>
+    {
+        if (left.time !== right.time)
+        {
+            return left.time - right.time;
+        }
+
+        if (left.name < right.name)
+        {
+            return -1;
+        }
+
+        if (left.name > right.name)
+        {
+            return 1;
+        }
+
+        return 0;
+    });
+
+    return keys;
+}
+
+function listenerAttached(state: SpineAnimationState, listener: SpineAnimationListener): boolean
+{
+    if (!Array.isArray(state.listeners))
+    {
+        return true;
+    }
+
+    return state.listeners.includes(listener);
+}
+
+function firedEventOf(event: SpineEventPayload | undefined): SpineFiredEvent | undefined
+{
+    const name = eventNameOf(event);
+    const time = eventTimeOf(event, undefined);
+
+    if (name === undefined || time === undefined)
+    {
+        return undefined;
+    }
+
+    return { name, time };
+}
+
+export function spineUnwatchEvents(node: PixiNode)
+{
+    const watch = eventWatchByNode.get(node);
+
+    if (watch === undefined)
+    {
+        return;
+    }
+
+    try
+    {
+        watch.state.removeListener?.(watch.listener);
+    }
+    catch
+    {
+        void 0;
+    }
+
+    eventWatchByNode.delete(node);
+}
+
+export function spineWatchEvents(
+    node: PixiNode,
+    animationName: string,
+    onEvent: (event: SpineFiredEvent) => void,
+): boolean
+{
+    const state = asSpine(node).state;
+
+    if (state === undefined || typeof state.addListener !== 'function')
+    {
+        spineUnwatchEvents(node);
+
+        return false;
+    }
+
+    const existing = eventWatchByNode.get(node);
+
+    if (
+        existing !== undefined
+        && existing.state === state
+        && listenerAttached(state, existing.listener)
+    )
+    {
+        existing.animationName = animationName;
+        existing.onEvent = onEvent;
+
+        return true;
+    }
+
+    if (existing !== undefined)
+    {
+        spineUnwatchEvents(node);
+    }
+
+    const watch: EventWatch = {
+        state,
+        animationName,
+        onEvent,
+        listener: {},
+    };
+
+    watch.listener.event = (entry, event) =>
+    {
+        if (watch.animationName !== '' && entry.animation?.name !== watch.animationName)
+        {
+            return;
+        }
+
+        const fired = firedEventOf(event);
+
+        if (fired === undefined)
+        {
+            return;
+        }
+
+        watch.onEvent(fired);
+    };
+
+    try
+    {
+        state.addListener(watch.listener);
+    }
+    catch
+    {
+        return false;
+    }
+
+    eventWatchByNode.set(node, watch);
+
+    return true;
 }
 
 export function spineSetAnimationSelection(node: PixiNode, name: string, loop: boolean)
@@ -358,11 +667,12 @@ export function spinePlaybackInfo(node: PixiNode): SpinePlaybackInfo
             playing       : false,
             paused        : false,
             loop          : false,
+            timeScale     : spineTimeScaleOf(node),
         };
     }
 
     const playback = playbackByNode.get(node);
-    const timeScale = typeof spine.state?.timeScale === 'number' ? spine.state.timeScale : 1;
+    const timeScale = timeScaleOf(spine.state);
     const pausedByUs = !!playback && playback.heldTimeScale !== null && playback.entry === entry;
     const paused = pausedByUs || timeScale === 0;
     const loop = !!entry.loop;
@@ -370,9 +680,10 @@ export function spinePlaybackInfo(node: PixiNode): SpinePlaybackInfo
 
     return {
         animationName,
-        playing : !paused && !finished,
-        paused  : paused && !finished,
+        playing   : !paused && !finished,
+        paused    : paused && !finished,
         loop,
+        timeScale : spineTimeScaleOf(node),
     };
 }
 
@@ -456,9 +767,7 @@ export function spinePause(node: PixiNode): boolean
 
     if (playback.heldTimeScale === null)
     {
-        playback.heldTimeScale = typeof playback.state.timeScale === 'number'
-            ? playback.state.timeScale
-            : 1;
+        playback.heldTimeScale = timeScaleOf(playback.state);
     }
 
     try
@@ -571,6 +880,42 @@ function applyEntryLoop(entry: SpineTrackEntry, loop: boolean)
     entry.loop = true;
 }
 
+export function spineSetTimeScale(node: PixiNode, timeScale: number): boolean
+{
+    if (!Number.isFinite(timeScale))
+    {
+        return false;
+    }
+
+    const next = Math.max(0, timeScale);
+    const playback = playbackByNode.get(node);
+
+    if (playback !== undefined && playback.heldTimeScale !== null)
+    {
+        playback.heldTimeScale = next;
+
+        return true;
+    }
+
+    const state = asSpine(node).state;
+
+    if (state === undefined)
+    {
+        return false;
+    }
+
+    try
+    {
+        state.timeScale = next;
+    }
+    catch
+    {
+        return false;
+    }
+
+    return true;
+}
+
 export function spineSetLoop(node: PixiNode, loop: boolean)
 {
     const entry = currentEntry(asSpine(node));
@@ -625,7 +970,7 @@ export function spineStop(node: PixiNode): boolean
 
     if (playback.heldTimeScale === null)
     {
-        playback.heldTimeScale = typeof playback.state.timeScale === 'number' ? playback.state.timeScale : 1;
+        playback.heldTimeScale = timeScaleOf(playback.state);
     }
 
     const start = typeof entry.animationStart === 'number' ? entry.animationStart : 0;
@@ -664,6 +1009,8 @@ export function spineStop(node: PixiNode): boolean
 
 export function spineRelease(node: PixiNode)
 {
+    spineUnwatchEvents(node);
+
     const playback = playbackByNode.get(node);
 
     if (!playback)

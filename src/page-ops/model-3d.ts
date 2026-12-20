@@ -2,11 +2,17 @@ import { getAnimationSelection, setAnimationSelection } from './animation-select
 
 import type { PixiNode } from './pixi-node';
 
+type AnimationLike = {
+    duration?: number;
+};
+
 type AnimationStateLike = {
     playing: boolean;
     loop: boolean;
     time: number;
     weight: number;
+    animationSpeed: number;
+    animation?: AnimationLike;
     onComplete: (() => void) | null;
     play: () => AnimationStateLike;
     stop: () => AnimationStateLike;
@@ -32,6 +38,7 @@ type Playback = {
     label: string | null;
     onComplete: (() => void) | null;
     paused: boolean;
+    animationSpeed: number;
 };
 
 export type Model3DPlaybackInfo = {
@@ -39,6 +46,7 @@ export type Model3DPlaybackInfo = {
     playing: boolean;
     paused: boolean;
     loop: boolean;
+    animationSpeed: number;
 };
 
 export type Model3DAnimationSelection = {
@@ -144,6 +152,44 @@ function playingLabel(player: AnimationPlayerLike): string | undefined
     return undefined;
 }
 
+function speedOf(state: AnimationStateLike | null | undefined): number
+{
+    return typeof state?.animationSpeed === 'number' && Number.isFinite(state.animationSpeed)
+        ? state.animationSpeed
+        : 1;
+}
+
+function durationOf(state: AnimationStateLike): number
+{
+    const duration = state.animation?.duration;
+
+    return typeof duration === 'number' && Number.isFinite(duration) ? duration : 0;
+}
+
+function playStartTime(state: AnimationStateLike, speed: number): number
+{
+    if (speed < 0)
+    {
+        const duration = durationOf(state);
+
+        return duration > 0 ? duration : 0;
+    }
+
+    return 0;
+}
+
+function applySpeed(state: AnimationStateLike, speed: number)
+{
+    state.animationSpeed = speed;
+}
+
+function speedLabel(node: PixiNode, playback: Playback): string | undefined
+{
+    return playingLabel(playback.player)
+        ?? playback.label
+        ?? model3dAnimationSelection(node)?.name;
+}
+
 function clearCompleteHandler(playback: Playback)
 {
     if (!playback.label)
@@ -185,11 +231,14 @@ function ensurePlayback(node: PixiNode): Playback | null
         playbackByNode.delete(node);
     }
 
+    const playing = playingLabel(player);
+    const playingState = playing ? stateFor(player, playing) : null;
     const playback: Playback = {
         player,
-        label      : null,
-        onComplete : null,
-        paused     : false,
+        label          : null,
+        onComplete     : null,
+        paused         : false,
+        animationSpeed : speedOf(playingState),
     };
 
     playbackByNode.set(node, playback);
@@ -238,10 +287,11 @@ export function model3dPlaybackInfo(node: PixiNode): Model3DPlaybackInfo
     if (!player)
     {
         return {
-            animationName : undefined,
-            playing       : false,
-            paused        : false,
-            loop          : false,
+            animationName  : undefined,
+            playing        : false,
+            paused         : false,
+            loop           : false,
+            animationSpeed : 1,
         };
     }
 
@@ -254,10 +304,11 @@ export function model3dPlaybackInfo(node: PixiNode): Model3DPlaybackInfo
     if (!animationName)
     {
         return {
-            animationName : undefined,
-            playing       : false,
-            paused        : false,
-            loop          : false,
+            animationName  : undefined,
+            playing        : false,
+            paused         : false,
+            loop           : false,
+            animationSpeed : playback?.animationSpeed ?? 1,
         };
     }
 
@@ -266,10 +317,11 @@ export function model3dPlaybackInfo(node: PixiNode): Model3DPlaybackInfo
     if (!state)
     {
         return {
-            animationName : undefined,
-            playing       : false,
-            paused        : false,
-            loop          : false,
+            animationName  : undefined,
+            playing        : false,
+            paused         : false,
+            loop           : false,
+            animationSpeed : playback?.animationSpeed ?? 1,
         };
     }
 
@@ -280,7 +332,8 @@ export function model3dPlaybackInfo(node: PixiNode): Model3DPlaybackInfo
         animationName,
         playing,
         paused,
-        loop: !!state.loop,
+        loop           : !!state.loop,
+        animationSpeed : speedOf(state),
     };
 }
 
@@ -337,6 +390,7 @@ export function model3dPlay(node: PixiNode, animationName: string, loop: boolean
         playback.player.stop();
         state.weight = 1;
         state.loop = loop;
+        applySpeed(state, playback.animationSpeed);
 
         if (loop)
         {
@@ -347,7 +401,7 @@ export function model3dPlay(node: PixiNode, animationName: string, loop: boolean
             bindComplete(playback, state, onComplete);
         }
 
-        state.gotoAndPlay(0);
+        state.gotoAndPlay(playStartTime(state, playback.animationSpeed));
     }
     catch
     {
@@ -421,6 +475,7 @@ export function model3dResume(node: PixiNode, loop: boolean): boolean
     try
     {
         state.loop = loop;
+        applySpeed(state, playback.animationSpeed);
 
         if (loop)
         {
@@ -440,6 +495,48 @@ export function model3dResume(node: PixiNode, loop: boolean): boolean
     }
 
     playback.paused = false;
+
+    return true;
+}
+
+export function model3dSetAnimationSpeed(node: PixiNode, speed: number): boolean
+{
+    if (!Number.isFinite(speed))
+    {
+        return false;
+    }
+
+    const playback = ensurePlayback(node);
+
+    if (!playback)
+    {
+        return false;
+    }
+
+    playback.animationSpeed = speed;
+
+    const label = speedLabel(node, playback);
+
+    if (label === undefined)
+    {
+        return true;
+    }
+
+    const state = stateFor(playback.player, label);
+
+    if (!state)
+    {
+        return false;
+    }
+
+    try
+    {
+        applySpeed(state, speed);
+    }
+    catch
+    {
+        return false;
+    }
 
     return true;
 }

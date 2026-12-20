@@ -1,11 +1,43 @@
-import { readBillboard3D, readMeshShadow3D } from '../../../page-ops/props-3d';
-import { type AppendMapsContext, directBoolean, directString, takeMaps } from './helpers';
+import {
+    readBillboard3D,
+    readMeshHasUvs1,
+    readMeshLayers,
+    readMeshRenderOrder,
+    readMeshRibbonWidthUnits,
+    readMeshShadow3D,
+    writeMeshLayers,
+    writeMeshRenderOrder,
+} from '../../../page-ops/props-3d';
+import { type AppendMapsContext, directBoolean, directNumber, directString, takeMaps } from './helpers';
 
 import type { PixiNode } from '../../../page-ops/pixi-node';
 
+function readOnlyStringMap(
+    ctx: AppendMapsContext,
+    key: 'mesh.hasUvs1' | 'mesh.ribbonWidthUnits',
+    get: () => string | undefined,
+)
+{
+    if (!ctx.allow(key) || typeof get() !== 'string')
+    {
+        return;
+    }
+
+    ctx.strings.push({
+        key,
+
+        get,
+
+        set: () =>
+        {
+            void 0;
+        },
+    });
+}
+
 export function appendMeshMaps(node: PixiNode, ctx: AppendMapsContext)
 {
-    const { allow, booleans, strings } = ctx;
+    const { allow, booleans, strings, numbers } = ctx;
     const mesh = readMeshShadow3D(node);
 
     if (mesh)
@@ -43,6 +75,56 @@ export function appendMeshMaps(node: PixiNode, ctx: AppendMapsContext)
             ),
         );
     }
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'mesh.renderOrder',
+                () => readMeshRenderOrder(node) ?? undefined,
+                (value) =>
+                {
+                    writeMeshRenderOrder(node, value);
+                },
+            ),
+        ),
+    );
+
+    numbers.push(
+        ...takeMaps(
+            allow,
+            directNumber(
+                'mesh.layers',
+                () => readMeshLayers(node) ?? undefined,
+                (value) =>
+                {
+                    writeMeshLayers(node, value);
+                },
+            ),
+        ),
+    );
+
+    readOnlyStringMap(
+        ctx,
+        'mesh.hasUvs1',
+        () =>
+        {
+            const value = readMeshHasUvs1(node);
+
+            if (value === null)
+            {
+                return undefined;
+            }
+
+            return value ? 'true' : 'false';
+        },
+    );
+
+    readOnlyStringMap(
+        ctx,
+        'mesh.ribbonWidthUnits',
+        () => readMeshRibbonWidthUnits(node) ?? undefined,
+    );
 
     const billboard = readBillboard3D(node);
 

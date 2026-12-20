@@ -24,7 +24,13 @@ export {
     isBillboard3D,
     isMeshShadow3D,
     readBillboard3D,
+    readMeshHasUvs1,
+    readMeshLayers,
+    readMeshRenderOrder,
+    readMeshRibbonWidthUnits,
     readMeshShadow3D,
+    writeMeshLayers,
+    writeMeshRenderOrder,
 } from './mesh-props-3d';
 export {
     type FogLike,

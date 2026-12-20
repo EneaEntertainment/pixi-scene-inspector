@@ -1,4 +1,11 @@
 import {
+    animatedSpritePlaybackInfo,
+    animatedSpriteSetFrame,
+    animatedSpriteSetLoop,
+    animatedSpriteSetSpeed,
+    isAnimatedSpriteLike,
+} from '../../page-ops/animated-sprite';
+import {
     hitAreaTypeLabel,
     readHitArea,
     writeHitAreaNumber,
@@ -11,18 +18,12 @@ import {
     setMaskInverse,
 } from '../../page-ops/mask';
 import {
-    animatedSpritePlaybackInfo,
-    animatedSpriteSetFrame,
-    animatedSpriteSetLoop,
-    animatedSpriteSetSpeed,
-    isAnimatedSpriteLike,
-} from '../../page-ops/animated-sprite';
-import {
     model3dAnimationNames,
     model3dAnimationSelection,
     model3dPlay,
     model3dPlaybackInfo,
     model3dSetAnimationSelection,
+    model3dSetAnimationSpeed,
     model3dSetLoop,
     resolveModel3DPlayerHost,
 } from '../../page-ops/model-3d';
@@ -42,6 +43,7 @@ import {
     spinePlaybackInfo,
     spineSetAnimationSelection,
     spineSetLoop,
+    spineSetTimeScale,
 } from '../../page-ops/spine';
 import { nodeHasTexture, nodeTextureName, setNodeTextureByName } from '../../page-ops/texture';
 import { isPixi8 } from '../../page-ops/types';
@@ -524,6 +526,20 @@ function appendAnimationMaps(
             });
         }
 
+        if (allow('animation.timeScale'))
+        {
+            numbers.push({
+                key: 'animation.timeScale',
+
+                get: () => spinePlaybackInfo(node).timeScale,
+
+                set: (value) =>
+                {
+                    spineSetTimeScale(node, value);
+                },
+            });
+        }
+
         return;
     }
 
@@ -618,6 +634,20 @@ function appendAnimationMaps(
 
                     model3dSetAnimationSelection(host, name, value);
                     model3dSetLoop(host, value);
+                },
+            });
+        }
+
+        if (allow('animation.animationSpeed'))
+        {
+            numbers.push({
+                key: 'animation.animationSpeed',
+
+                get: () => model3dPlaybackInfo(host).animationSpeed,
+
+                set: (value) =>
+                {
+                    model3dSetAnimationSpeed(host, value);
                 },
             });
         }

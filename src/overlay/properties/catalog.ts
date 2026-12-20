@@ -67,6 +67,7 @@ export const PROPERTY_SECTION_IDS: Array<PropertyExportSectionId> = [
     'materialUv',
     'materialToon',
     'materialTextures',
+    'materialLightMap',
     'visibility',
     'rendering',
     'interactivity',
@@ -108,6 +109,7 @@ export const PROPERTY_SECTION_TITLES: Record<PropertyExportSectionId, string> = 
     materialUv           : 'UV',
     materialToon         : 'Toon',
     materialTextures     : 'Textures',
+    materialLightMap     : 'Light Map',
     visibility           : 'Visibility',
     rendering            : 'Rendering',
     interactivity        : 'Interactivity',
@@ -684,7 +686,20 @@ function exportPropsFromCatalog(sections: Array<CatalogSectionSpec>): Record<
 
     for (const section of sections)
     {
-        result[section.id] = section.fields.map(catalogFieldToExport);
+        result[section.id] = section.fields.flatMap((field) =>
+        {
+            const spec = catalogFieldToExport(field);
+
+            if (field.kind === 'texture' && field.uvSetKey !== undefined)
+            {
+                return [
+                    spec,
+                    { kind: 'string', id: field.uvSetKey, key: field.uvSetKey },
+                ];
+            }
+
+            return [spec];
+        });
     }
 
     return result;
@@ -707,6 +722,8 @@ const TEXTURE_EXPORT_PROPS: Array<ExportPropSpec> = [
 
 const ANIMATION_EXPORT_PROPS: Array<ExportPropSpec> = [
     { kind: 'animation', id: 'animation' },
+    { kind: 'number', id: 'animation.timeScale', key: 'animation.timeScale' },
+    { kind: 'number', id: 'animation.animationSpeed', key: 'animation.animationSpeed' },
     { kind: 'number', id: 'animation.speed', key: 'animation.speed' },
     { kind: 'number', id: 'animation.frame', key: 'animation.frame' },
 ];

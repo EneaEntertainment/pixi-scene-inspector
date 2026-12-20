@@ -14,9 +14,37 @@ type BillboardLike = PixiNode & {
     billboardMode: string;
 };
 
+type MeshNodeLike = PixiNode & {
+    renderOrder?: number;
+    layers?: number;
+    geometry?: unknown;
+};
+
+type GeometryLike = {
+    attributes?: Record<string, unknown>;
+    widthUnits?: unknown;
+};
+
 function asMesh(node: PixiNode): MeshShadowLike
 {
     return node as MeshShadowLike;
+}
+
+function asMeshNode(node: PixiNode): MeshNodeLike
+{
+    return node as MeshNodeLike;
+}
+
+function readGeometry3D(node: PixiNode): GeometryLike | null
+{
+    const geometry = asMeshNode(node).geometry;
+
+    if (!geometry || typeof geometry !== 'object')
+    {
+        return null;
+    }
+
+    return geometry as GeometryLike;
 }
 
 export function isMeshShadow3D(node: PixiNode | null | undefined): node is MeshShadowLike
@@ -49,4 +77,71 @@ export function readMeshShadow3D(node: PixiNode): MeshShadowLike | null
 export function readBillboard3D(node: PixiNode): BillboardLike | null
 {
     return isBillboard3D(node) ? node : null;
+}
+
+export function readMeshRenderOrder(node: PixiNode): number | null
+{
+    const value = asMeshNode(node).renderOrder;
+
+    return typeof value === 'number' ? value : null;
+}
+
+export function readMeshLayers(node: PixiNode): number | null
+{
+    const value = asMeshNode(node).layers;
+
+    return typeof value === 'number' ? value : null;
+}
+
+export function writeMeshRenderOrder(node: PixiNode, value: number)
+{
+    const mesh = asMeshNode(node);
+
+    if (typeof mesh.renderOrder === 'number')
+    {
+        mesh.renderOrder = value;
+    }
+}
+
+export function writeMeshLayers(node: PixiNode, value: number)
+{
+    const mesh = asMeshNode(node);
+
+    if (typeof mesh.layers === 'number')
+    {
+        mesh.layers = value;
+    }
+}
+
+export function readMeshHasUvs1(node: PixiNode): boolean | null
+{
+    const geometry = readGeometry3D(node);
+
+    if (!geometry)
+    {
+        return null;
+    }
+
+    const attributes = geometry.attributes;
+
+    if (!attributes || typeof attributes !== 'object')
+    {
+        return false;
+    }
+
+    const uvs1 = attributes.aUV1;
+
+    return uvs1 !== undefined && uvs1 !== null;
+}
+
+export function readMeshRibbonWidthUnits(node: PixiNode): string | null
+{
+    const geometry = readGeometry3D(node);
+
+    if (!geometry)
+    {
+        return null;
+    }
+
+    return typeof geometry.widthUnits === 'string' ? geometry.widthUnits : null;
 }

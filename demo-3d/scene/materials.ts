@@ -1,4 +1,4 @@
-import { Matrix } from 'pixi.js';
+import { Cache, Matrix, Texture } from 'pixi.js';
 import {
     Container3D,
     FlatMaterial,
@@ -8,6 +8,32 @@ import {
     SphereGeometry,
 } from '@pixi/3d';
 import { ToonMaterial } from '@pixi/3d/extras';
+
+function bakedLightTexture(): Texture
+{
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 32;
+    canvas.height = 32;
+
+    const ctx = canvas.getContext('2d');
+
+    if (ctx)
+    {
+        ctx.fillStyle = '#c4a574';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = '#6b4a2b';
+        ctx.fillRect(0, 0, 16, 16);
+        ctx.fillRect(16, 16, 16, 16);
+    }
+
+    const texture = Texture.from(canvas);
+
+    texture.label = 'demo3d/baked-light';
+    Cache.set('demo3d/baked-light', texture);
+
+    return texture;
+}
 
 const SPHERE_RADIUS = 0.28;
 const ROW_Z = -3.6;
@@ -123,6 +149,19 @@ export function buildMaterialShowcase(): Container3D
                 metallic   : 1,
                 roughness  : 0.35,
                 anisotropy : { strength: 0.85, rotation: Math.PI / 4 },
+            }),
+        },
+        {
+            label    : 'MatLightMap',
+            material : new Material3D({
+                label     : 'light-map',
+                baseColor : 0xd8c8b0,
+                metallic  : 0,
+                roughness : 0.7,
+                lightMap  : {
+                    texture   : { texture: bakedLightTexture(), uvSet: 1 },
+                    intensity : 1.5,
+                },
             }),
         },
         {

@@ -89,7 +89,7 @@ For a single selected **@pixi/3d** node the 2D outline is replaced by a **3D tra
 
 ### Properties panel (docked overlay)
 
-Docked mode mounts a right-side **Properties** panel for the selected node (transform, visibility, rendering, interactivity, plus @pixi/3d / Spine sections when relevant). Fields appear only when the live Pixi object exposes them (and pass per-type policy — e.g. cameras omit size / scale / interactivity; ambient lights omit position / rotation).
+Docked mode mounts a right-side **Properties** panel for the selected node (transform, visibility, rendering, interactivity, plus @pixi/3d / Spine sections when relevant). Fields appear only when the live Pixi object exposes them (and pass per-type policy — e.g. cameras omit size / scale / interactivity; ambient lights omit position / rotation). Spine **Animation** shows clip transport, skins, and a table of event names and times for the selected clip.
 
 - Toggle **Float** / **Dock** in the panel header: floating mode can be dragged and corner-resized; docked mode resizes from the left edge and shrinks the game shell.
 - Number fields support click-drag scrubbing (Esc cancels an in-progress scrub). Hold **Option/Alt** when releasing a scrub, or when nudging with the field arrows / `↑` `↓`, to snap the value to the nearest step.
@@ -260,7 +260,7 @@ No extra setup beyond the usual `__PIXI_APP__` (and optional `__PIXI_CACHE__`). 
 
 - Transform includes `z` (position / scale / origin), `depth` when present, and Euler `rotation` / `angle` when the object exposes them.
 - Sections when applicable: **Light**, **Camera**, **View3D** (exposure, tone mapping, shadow quality / filter, environment, fog), **Mesh3D** (cast / receive shadow).
-- **Animation** (Model3D): clip list with play / pause / resume / stop and loop (same transport UI as Spine).
+- **Animation** (Model3D): clip list with play / pause / resume / stop, loop, and `animationSpeed` (negative plays backwards).
 - **Aim**: `lookAt` target (`x` / `y` / `z`) for aimable 3D nodes (e.g. lights / cameras that expose it).
 
 **Highlight gizmo**

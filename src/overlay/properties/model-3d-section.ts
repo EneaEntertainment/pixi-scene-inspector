@@ -7,10 +7,12 @@ import {
     model3dRelease,
     model3dResume,
     model3dSetAnimationSelection,
+    model3dSetAnimationSpeed,
     model3dSetLoop,
     model3dStop,
     resolveModel3DPlayerHost,
 } from '../../page-ops/model-3d';
+import { createNumberField } from '../fields';
 import { createSection, guardSectionSync } from '../fields/section';
 import {
     createAnimationTransport,
@@ -18,6 +20,7 @@ import {
 } from './animation-chrome';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
+import type { NumberField, NumberFieldSpec } from '../fields/types';
 
 export type Model3DSection = {
     root: HTMLElement;
@@ -30,7 +33,26 @@ export function createModel3DSection(onExportClick: () => void): Model3DSection
     const ui = createSection('Animation', true, onExportClick);
     const transport = createAnimationTransport();
 
-    ui.body.append(transport.row, transport.controls);
+    const speedSpec: NumberFieldSpec = {
+        key       : 'animation.animationSpeed',
+        label     : 'animationSpeed',
+        step      : 0.1,
+        dragAccel : 0.1,
+    };
+
+    const speedField: NumberField = createNumberField(speedSpec, (_key, value) =>
+    {
+        if (boundNode === null)
+        {
+            return;
+        }
+
+        model3dSetAnimationSpeed(boundNode, value);
+    });
+
+    speedField.root.style.marginBottom = '16px';
+
+    ui.body.append(transport.row, speedField.root, transport.controls);
 
     ui.root.style.display = 'none';
 
@@ -179,6 +201,12 @@ export function createModel3DSection(onExportClick: () => void): Model3DSection
         ui.root.style.display = 'block';
 
         setOptions(names);
+
+        if (!speedField.isBusy())
+        {
+            speedField.setDisplay(info.animationSpeed);
+        }
+
         renderControls();
     }
 
@@ -265,6 +293,7 @@ export function createModel3DSection(onExportClick: () => void): Model3DSection
         destroy: () =>
         {
             hide();
+            speedField.destroy();
             ui.root.remove();
         },
     };

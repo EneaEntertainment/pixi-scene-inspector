@@ -41,6 +41,7 @@ export type ColorFieldSpec = {
 export type TextureFieldSpec = {
     key: FieldStringKey;
     label: string;
+    uvSetKey?: FieldStringKey;
 };
 
 export type FillStopsFieldSpec = {
@@ -98,6 +99,7 @@ export type TextureField = {
     root: HTMLElement;
 
     setDisplay: (value: string | undefined) => void;
+    setUvSetDisplay: (value: string | undefined) => void;
     isBusy: () => boolean;
     destroy: () => void;
 };
