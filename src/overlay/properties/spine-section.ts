@@ -11,12 +11,14 @@ import {
     spineSetAnimationSelection,
     spineSetLoop,
     spineSetSkin,
+    spineSetSpeed,
     spineSkinNames,
     spineStop,
     spineUnwatchEvents,
     spineWatchEvents,
 } from '../../page-ops/spine';
 import { typeNameOf } from '../../page-ops/types';
+import { createNumberField } from '../fields';
 import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from '../fields/chrome';
 import { createSection, guardSectionSync } from '../fields/section';
 import {
@@ -26,6 +28,7 @@ import {
 
 import type { PixiNode } from '../../page-ops/pixi-node';
 import type { SpineEventKey, SpineFiredEvent } from '../../page-ops/spine';
+import type { NumberField, NumberFieldSpec } from '../fields/types';
 
 export type SpineSection = {
     root: HTMLElement;
@@ -198,8 +201,6 @@ export function createSpineSection(onExportClick: () => void): SpineSection
 
     keysRow.append(keysTable);
 
-    ui.body.append(skinRow, transport.row, transport.controls, keysRow);
-
     ui.root.style.display = 'none';
 
     let boundNode: PixiNode | null = null;
@@ -213,6 +214,28 @@ export function createSpineSection(onExportClick: () => void): SpineSection
     let loopSynced = false;
     let lastKeys: Array<SpineEventKey> = [];
     const pulseTimers = new Map<HTMLElement, number>();
+
+    const speedSpec: NumberFieldSpec = {
+        key       : 'animation.speed',
+        label     : 'speed',
+        step      : 0.1,
+        dragAccel : 0.1,
+        min       : 0,
+    };
+
+    const speedField: NumberField = createNumberField(speedSpec, (_key, value) =>
+    {
+        if (boundNode === null)
+        {
+            return;
+        }
+
+        spineSetSpeed(boundNode, value);
+    });
+
+    speedField.root.style.marginBottom = '16px';
+
+    ui.body.append(skinRow, transport.row, speedField.root, transport.controls, keysRow);
 
     function clearPulses()
     {
@@ -503,6 +526,12 @@ export function createSpineSection(onExportClick: () => void): SpineSection
 
         setSkinOptions(skinNames);
         setOptions(names);
+
+        if (!speedField.isBusy())
+        {
+            speedField.setDisplay(info.speed);
+        }
+
         renderControls();
         renderEventKeys();
     }
@@ -602,6 +631,7 @@ export function createSpineSection(onExportClick: () => void): SpineSection
         destroy: () =>
         {
             hide();
+            speedField.destroy();
             ui.root.remove();
         },
     };
