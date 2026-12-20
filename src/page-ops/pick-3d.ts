@@ -10,6 +10,7 @@ type IPoint = {
 
 type RaycastHit = {
     target?: PixiNode | null;
+    node?: PixiNode | null;
 };
 
 type ModeRestore = {
@@ -176,6 +177,30 @@ function restoreWorldVisible(restored: Array<WorldVisibleRestore>)
     });
 }
 
+function pickHitNode(hit: RaycastHit | null): PixiNode | null
+{
+    if (hit === null)
+    {
+        return null;
+    }
+
+    const node = hit.node;
+
+    if (node !== null && node !== undefined && typeof node === 'object')
+    {
+        return node;
+    }
+
+    const target = hit.target;
+
+    if (target === null || target === undefined)
+    {
+        return null;
+    }
+
+    return target;
+}
+
 export function pick3DNodesAt(view: View3DNode, point: IPoint, includeHidden: boolean): Array<PixiNode>
 {
     const raycast = view.raycast;
@@ -215,16 +240,16 @@ export function pick3DNodesAt(view: View3DNode, point: IPoint, includeHidden: bo
                 break;
             }
 
-            const target = hit?.target;
+            const selected = pickHitNode(hit);
 
-            if (!target)
+            if (selected === null)
             {
                 break;
             }
 
-            hits.push(target);
-            suppressed.push({ node: target, mode: readEventMode(target) });
-            setEventMode(target, 'none');
+            hits.push(selected);
+            suppressed.push({ node: selected, mode: readEventMode(selected) });
+            setEventMode(selected, 'none');
         }
     }
     finally

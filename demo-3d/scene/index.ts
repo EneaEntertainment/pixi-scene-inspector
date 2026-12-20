@@ -3,6 +3,7 @@ import {
     Camera3D,
     CubeGeometry,
     DirectionalLight,
+    FlatMaterial,
     Material3D,
     Mesh3D,
     Model3D,
@@ -10,7 +11,7 @@ import {
     SpotLight,
     View3D,
 } from '@pixi/3d';
-import { OrbitCamera } from '@pixi/3d/extras';
+import { OrbitCamera, RibbonGeometry } from '@pixi/3d/extras';
 import { buildMaterialShowcase } from './materials';
 
 import type { Application, Texture } from 'pixi.js';
@@ -61,6 +62,19 @@ function placeOnFloor(model: Model3D, targetHeight: number, x: number)
 
     model.scale.set(s, s, s);
     model.position.set(x - (center.x * s), -bounds.min.y * s, -(center.z * s));
+}
+
+function prepareModelPicking(model: Model3D)
+{
+    model.eventMode = 'static';
+
+    model.traverse((node) =>
+    {
+        if (node !== model)
+        {
+            node.eventMode = 'auto';
+        }
+    });
 }
 
 export type ThreeDDemoScene = {
@@ -114,6 +128,7 @@ export async function buildThreeDDemoScene(app: Application): Promise<ThreeDDemo
 
     previewCamera.position.set(-5.5, 3.2, 4.5);
     previewCamera.lookAt({ x: 0, y: 0.8, z: -0.5 });
+    previewCamera.viewOffset.set(0.12, -0.06);
 
     const floor = new Mesh3D({
         geometry : new PlaneGeometry({ width: 60, height: 60 }),
@@ -144,9 +159,29 @@ export async function buildThreeDDemoScene(app: Application): Promise<ThreeDDemo
         position   : { x: 0, y: 0.175, z: -2.2 },
     });
 
+    marker.renderOrder = 2;
+    marker.layers = 2;
+
+    const ribbon = new Mesh3D({
+        geometry: new RibbonGeometry({
+            points     : [-0.9, 1.45, -1.5, 0, 1.75, -1.35, 0.9, 1.4, -1.5],
+            width      : 8,
+            widthUnits : 'pixels',
+        }),
+        material: new FlatMaterial({
+            label       : 'ribbon',
+            baseColor   : 0x66d9ff,
+            doubleSided : true,
+        }),
+        hitVolume     : 'box',
+        castShadow    : false,
+        receiveShadow : false,
+        label         : 'Ribbon',
+    });
+
     const materials = buildMaterialShowcase();
 
-    view.root.addChild(floor, sun, lamp, previewCamera, marker, materials);
+    view.root.addChild(floor, sun, lamp, previewCamera, marker, ribbon, materials);
 
     const [cesiumSource, foxSource] = await Promise.all([
         Assets.load<Scene3DSource>(CESIUM_URL),
@@ -172,7 +207,11 @@ export async function buildThreeDDemoScene(app: Application): Promise<ThreeDDemo
 
     placeOnFloor(cesiumMan, CESIUM_HEIGHT, -1.4);
     placeOnFloor(fox, FOX_HEIGHT, 1.6);
+
     fox.rotation.y = -Math.PI / 5;
+
+    prepareModelPicking(cesiumMan);
+    prepareModelPicking(fox);
 
     view.root.addChild(cesiumMan, fox);
 

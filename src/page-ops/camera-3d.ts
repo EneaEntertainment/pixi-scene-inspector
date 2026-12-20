@@ -14,6 +14,7 @@ type CameraLike = PixiNode & {
     lookAt?: (target: Vec3Target) => unknown;
     renderTexture?: unknown;
     resetHistory?: () => void;
+    viewOffset?: { x: number; y: number };
 };
 
 type ViewCameraStatus = 'active' | 'ready' | 'unavailable';

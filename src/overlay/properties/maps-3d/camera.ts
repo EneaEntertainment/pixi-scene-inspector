@@ -101,6 +101,41 @@ export function appendCameraMaps(node: PixiNode, ctx: AppendMapsContext)
         );
     }
 
+    const viewOffset = camera.viewOffset;
+
+    if (viewOffset && typeof viewOffset === 'object')
+    {
+        numbers.push(
+            ...takeMaps(
+                allow,
+                directNumber(
+                    'camera.viewOffset.x',
+                    () => viewOffset.x,
+                    (value) =>
+                    {
+                        viewOffset.x = value;
+                        camera.resetHistory?.();
+                    },
+                ),
+            ),
+        );
+
+        numbers.push(
+            ...takeMaps(
+                allow,
+                directNumber(
+                    'camera.viewOffset.y',
+                    () => viewOffset.y,
+                    (value) =>
+                    {
+                        viewOffset.y = value;
+                        camera.resetHistory?.();
+                    },
+                ),
+            ),
+        );
+    }
+
     const orbit = readOrbitCamera(node);
 
     if (!orbit)

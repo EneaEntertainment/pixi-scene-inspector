@@ -33,6 +33,7 @@ export type PropertyExportSectionId =
     | 'materialTransmission'
     | 'materialIridescence'
     | 'materialAnisotropy'
+    | 'materialLightMap'
     | 'materialUv'
     | 'materialToon'
     | 'materialTextures'

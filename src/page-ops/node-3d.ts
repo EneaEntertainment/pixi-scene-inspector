@@ -4,7 +4,7 @@ export type View3DNode = PixiNode & {
     raycast?: (
         position: { x: number; y: number },
         out?: unknown,
-    ) => { target?: PixiNode | null } | null;
+    ) => { target?: PixiNode | null; node?: PixiNode | null } | null;
     root?: PixiNode;
 };
 

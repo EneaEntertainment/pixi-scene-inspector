@@ -7,10 +7,12 @@ import {
     materialSupportsUvTransform,
     materialTextureName,
     type MaterialTextureSlot,
+    materialTextureUvSet,
     readAnisotropy,
     readClearcoat,
     readEmissive,
     readIridescence,
+    readLightMap,
     readMaterial3D,
     readSheen,
     readSpecularGroup,
@@ -41,6 +43,25 @@ const TEXTURE_SLOT_KEYS: Record<MaterialTextureSlot, StringPropertyKey> = {
     thickness          : 'material.textures.thickness',
     iridescence        : 'material.textures.iridescence',
     anisotropy         : 'material.textures.anisotropy',
+    lightMap           : 'material.textures.lightMap',
+};
+
+const TEXTURE_UV_SET_KEYS: Record<MaterialTextureSlot, StringPropertyKey> = {
+    baseColor          : 'material.textures.baseColor.uvSet',
+    metallicRoughness  : 'material.textures.metallicRoughness.uvSet',
+    normal             : 'material.textures.normal.uvSet',
+    occlusion          : 'material.textures.occlusion.uvSet',
+    emissive           : 'material.textures.emissive.uvSet',
+    specular           : 'material.textures.specular.uvSet',
+    clearcoat          : 'material.textures.clearcoat.uvSet',
+    clearcoatRoughness : 'material.textures.clearcoatRoughness.uvSet',
+    clearcoatNormal    : 'material.textures.clearcoatNormal.uvSet',
+    sheen              : 'material.textures.sheen.uvSet',
+    transmission       : 'material.textures.transmission.uvSet',
+    thickness          : 'material.textures.thickness.uvSet',
+    iridescence        : 'material.textures.iridescence.uvSet',
+    anisotropy         : 'material.textures.anisotropy.uvSet',
+    lightMap           : 'material.textures.lightMap.uvSet',
 };
 
 function appendTextureSlotMaps(material: NonNullable<ReturnType<typeof readMaterial3D>>, ctx: AppendMapsContext)
@@ -66,6 +87,22 @@ function appendTextureSlotMaps(material: NonNullable<ReturnType<typeof readMater
                 setMaterialTextureByName(material, slot, value);
             },
         });
+
+        const uvSetKey = TEXTURE_UV_SET_KEYS[slot];
+
+        if (allow(uvSetKey))
+        {
+            strings.push({
+                key: uvSetKey,
+
+                get: () => materialTextureUvSet(material, slot),
+
+                set: () =>
+                {
+                    void 0;
+                },
+            });
+        }
     }
 }
 
@@ -644,6 +681,25 @@ export function appendMaterialMaps(node: PixiNode, ctx: AppendMapsContext)
                     (value) =>
                     {
                         anisotropy.rotation = value;
+                    },
+                ),
+            ),
+        );
+    }
+
+    const lightMap = readLightMap(material);
+
+    if (lightMap)
+    {
+        numbers.push(
+            ...takeMaps(
+                allow,
+                directNumber(
+                    'material.lightMap.intensity',
+                    () => lightMap.intensity,
+                    (value) =>
+                    {
+                        lightMap.intensity = value;
                     },
                 ),
             ),

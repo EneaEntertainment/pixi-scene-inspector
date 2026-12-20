@@ -17,6 +17,7 @@ export function createTextureField(
     const controlWrap = document.createElement('div');
     const input = document.createElement('input');
     const browseBtn = document.createElement('button');
+    const uvSetBadge = document.createElement('div');
 
     input.type = 'text';
     input.spellcheck = false;
@@ -73,7 +74,29 @@ export function createTextureField(
         boxSizing      : 'border-box',
     });
 
-    controlWrap.append(input, browseBtn);
+    uvSetBadge.title = 'uvSet';
+
+    Object.assign(uvSetBadge.style, {
+        flexShrink     : '0',
+        display        : 'none',
+        alignItems     : 'center',
+        justifyContent : 'center',
+        width          : '22px',
+        height         : '22px',
+        margin         : '0',
+        padding        : '0',
+        border         : '0',
+        borderRadius   : '3px',
+        background     : '#3a3a3a',
+        color          : '#e5e5e5',
+        font           : 'inherit',
+        fontSize       : '12px',
+        lineHeight     : '1',
+        boxSizing      : 'border-box',
+        userSelect     : 'none',
+    });
+
+    controlWrap.append(input, browseBtn, uvSetBadge);
     root.append(label, controlWrap);
 
     let current = '';
@@ -211,6 +234,20 @@ export function createTextureField(
 
             current = next;
             input.value = next;
+        },
+
+        setUvSetDisplay: (value) =>
+        {
+            if (spec.uvSetKey === undefined || typeof value !== 'string')
+            {
+                uvSetBadge.style.display = 'none';
+                uvSetBadge.textContent = '';
+
+                return;
+            }
+
+            uvSetBadge.style.display = 'flex';
+            uvSetBadge.textContent = value;
         },
 
         isBusy: () => focused || !!activePicker,

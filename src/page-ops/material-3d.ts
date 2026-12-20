@@ -21,7 +21,8 @@ export type MaterialTextureSlot =
     | 'transmission'
     | 'thickness'
     | 'iridescence'
-    | 'anisotropy';
+    | 'anisotropy'
+    | 'lightMap';
 
 export const MATERIAL_TEXTURE_SLOTS: Array<MaterialTextureSlot> = [
     'baseColor',
@@ -38,6 +39,7 @@ export const MATERIAL_TEXTURE_SLOTS: Array<MaterialTextureSlot> = [
     'thickness',
     'iridescence',
     'anisotropy',
+    'lightMap',
 ];
 
 export type EmissiveLike = {
@@ -90,6 +92,11 @@ export type AnisotropyLike = {
     texture?: unknown;
 };
 
+export type LightMapLike = {
+    intensity: number;
+    texture?: unknown;
+};
+
 export type UvTransformLike = {
     a: number;
     b: number;
@@ -137,10 +144,12 @@ export type Material3DLike = {
     transmission?: TransmissionLike;
     iridescence?: IridescenceLike;
     anisotropy?: AnisotropyLike;
+    lightMap?: LightMapLike;
     uvTransform?: UvTransformLike | null;
     data?: MaterialDataLike;
     textures?: MaterialTexturesLike;
     constructor?: { name?: string; EMPTY?: unknown };
+    _textureInput?: (slot: string) => unknown;
 };
 
 type MeshMaterialHost = PixiNode & {
@@ -378,6 +387,11 @@ export function readAnisotropy(material: Material3DLike): AnisotropyLike | null
     );
 }
 
+export function readLightMap(material: Material3DLike): LightMapLike | null
+{
+    return readTypedGroup(material.lightMap, (record) => typeof record.intensity === 'number');
+}
+
 export function materialSupportsUvTransform(material: Material3DLike): boolean
 {
     const data = material.data;
@@ -491,6 +505,45 @@ export function materialTextureName(
 ): string
 {
     return textureNameOf(readMaterialTexture(material, slot), win);
+}
+
+export function materialTextureUvSet(
+    material: Material3DLike,
+    slot: MaterialTextureSlot,
+): string | undefined
+{
+    if (!materialHasTextureSlot(material, slot))
+    {
+        return undefined;
+    }
+
+    try
+    {
+        const input = typeof material._textureInput === 'function'
+            ? material._textureInput(slot)
+            : undefined;
+
+        if (input === undefined || input === null || isPixiTexture(input))
+        {
+            return '0';
+        }
+
+        if (typeof input === 'object')
+        {
+            const uvSet = (input as { uvSet?: unknown }).uvSet;
+
+            if (typeof uvSet === 'number')
+            {
+                return String(uvSet);
+            }
+        }
+
+        return '0';
+    }
+    catch
+    {
+        return '0';
+    }
 }
 
 export function setMaterialTextureByName(

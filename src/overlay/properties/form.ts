@@ -402,12 +402,28 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             else if (fieldSpec.kind === 'texture')
             {
                 const field = createTextureField(fieldSpec, applyTextureString);
+                const uvSetKey = fieldSpec.uvSetKey;
 
-                fields.push(bindField(
-                    field,
-                    (maps) => !!resolveStringMap(maps, field.key),
-                    (maps) => resolveStringMap(maps, field.key)?.get(),
-                ));
+                fields.push({
+                    root    : field.root,
+                    destroy : field.destroy,
+                    present : (maps) => !!resolveStringMap(maps, field.key),
+
+                    sync: (maps) =>
+                    {
+                        if (field.isBusy())
+                        {
+                            return;
+                        }
+
+                        field.setDisplay(resolveStringMap(maps, field.key)?.get());
+                        field.setUvSetDisplay(
+                            uvSetKey === undefined
+                                ? undefined
+                                : resolveStringMap(maps, uvSetKey)?.get(),
+                        );
+                    },
+                });
 
                 ui.body.appendChild(field.root);
             }
