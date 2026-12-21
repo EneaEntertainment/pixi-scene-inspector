@@ -63,6 +63,8 @@ Without `__PIXI_CACHE__`, the texture property field still accepts a typed name 
 
 With the extension loaded, press **Shift+`` ` ``** on the game page to toggle the **docked** in-page panel (same behavior as `togglePixiSceneInspector` — no game import needed). Press again to close. The chord is configurable in the extension popup (default **Shift+`` ` ``**; at least one modifier is required).
 
+The game can run in an iframe, including a cross-origin one. Click inside that iframe so it has keyboard focus, then press the chord. The overlay docks in the game document. Child iframes without a Pixi root ignore the chord.
+
 The header shows node count and which global was used. **live** refresh (~1s) is on by default; uncheck it or click **Refresh**. Use the **filter…** field to keep only matching nodes (and their ancestors); matches are highlighted. Press **?** for the shortcuts panel (Esc closes it).
 
 Selected node is available in the page console as `$pixi`.

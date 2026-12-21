@@ -34,6 +34,7 @@ const HOTKEY_GLOBAL_KEY = '__PIXI_SCENE_INSPECTOR_DOCK_HOTKEY__';
 export type DockPixiSceneInspectorOptions = MountPixiSceneInspectorOptions & {
     height?: number | string;
     resizable?: boolean;
+    allowToggle?: () => boolean;
 };
 
 type DockGlobal = {
@@ -375,6 +376,11 @@ export function installPixiSceneInspectorHotkey(options?: DockPixiSceneInspector
         }
 
         if (isEditableKeyTarget(event.target))
+        {
+            return;
+        }
+
+        if (options?.allowToggle !== undefined && !options.allowToggle())
         {
             return;
         }
