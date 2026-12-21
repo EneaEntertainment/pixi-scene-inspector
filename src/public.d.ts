@@ -105,6 +105,7 @@ export type MountPixiSceneInspectorOptions = {
 export type DockPixiSceneInspectorOptions = MountPixiSceneInspectorOptions & {
     height?: number | string;
     resizable?: boolean;
+    allowToggle?: () => boolean;
 };
 
 export function mountPixiSceneInspector(
