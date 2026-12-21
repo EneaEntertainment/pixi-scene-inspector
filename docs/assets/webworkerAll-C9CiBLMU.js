@@ -1,7 +1,5 @@
-import { M as Matrix, b5 as Bounds, b6 as TexturePool, E as ExtensionType, G as GpuProgram, b as GlProgram, ag as UniformGroup, ae as BindGroup, T as Texture, bS as Geometry, a3 as RendererType, w as warn, l as extensions } from "./index-Df7ahPy1.js";
-import { c as canvasUtils } from "./canvasUtils-PnvhS5lW.js";
-import { C as CanvasPool } from "./CanvasPool-BkPXTC-n.js";
-import { F as Filter } from "./Filter-CJQ2TnAY.js";
+import { M as Matrix, l as canvasUtils, aT as CanvasPool, c4 as getPo2TextureFromSource, az as Bounds, E as ExtensionType, G as GpuProgram, b as GlProgram, Z as UniformGroup, X as BindGroup, aA as TexturePool, T as Texture, bP as Geometry, R as RendererType, w as warn, k as extensions } from "./index-BtFuIcc-.js";
+import { F as Filter } from "./Filter-Cec5B7kC.js";
 const tempProjectionMatrix = new Matrix();
 function getGlobalRenderableBounds(renderables, bounds) {
   bounds.clear();
@@ -23,29 +21,6 @@ function getGlobalRenderableBounds(renderables, bounds) {
   }
   bounds.matrix = actualMatrix;
   return bounds;
-}
-const tempBounds = new Bounds();
-function getPo2TextureFromSource(image, width, height, resolution, autoGenerateMipmaps = false, scaleMode) {
-  const bounds = tempBounds;
-  bounds.minX = 0;
-  bounds.minY = 0;
-  bounds.maxX = image.width / resolution;
-  bounds.maxY = image.height / resolution;
-  const texture = TexturePool.getOptimalTexture({
-    width: bounds.width,
-    height: bounds.height,
-    resolution,
-    autoGenerateMipmaps,
-    scaleMode
-  });
-  texture.source.uploadMethodId = "image";
-  texture.source.resource = image;
-  texture.source.alphaMode = "premultiply-alpha-on-upload";
-  texture.frame.width = width / resolution;
-  texture.frame.height = height / resolution;
-  texture.source.emit("update", texture.source);
-  texture.updateUvs();
-  return texture;
 }
 function isCanvasFilterCapable(filter) {
   return typeof filter.getCanvasFilterString === "function";
