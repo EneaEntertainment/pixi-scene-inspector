@@ -1,4 +1,4 @@
-import { d as ScreenSizeRegistry, e as deprecation, v as v8_21_0, D as DOMAdapter, w as warn, n as nextPow2, i as isPow2, f as GlobalResourceRegistry } from "./index-JFBn0B5c.js";
+import { d as ScreenSizeRegistry, e as deprecation, v as v8_21_0, D as DOMAdapter, w as warn, n as nextPow2, i as isPow2, f as GlobalResourceRegistry } from "./index-CehZcDC1.js";
 const maxKeyDimension = 32767;
 function bucketKey(width, height) {
   return (width << 17) + (height << 2);
