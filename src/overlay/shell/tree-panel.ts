@@ -130,7 +130,18 @@ export function createTreePanel(options: CreateTreePanelOptions): TreePanel
         barEl = bar;
 
         chrome.setDragHandle(bar);
-        bar.appendChild(chrome.modeBtn);
+
+        const modeHost = bar.querySelector('.bar-right');
+
+        if (modeHost instanceof HTMLElement)
+        {
+            modeHost.appendChild(chrome.modeBtn);
+        }
+        else
+        {
+            bar.appendChild(chrome.modeBtn);
+        }
+
         chrome.attachFloatDrag(bar);
 
         chrome.addCleanup(() =>

@@ -125,3 +125,12 @@ export function configurePixiSceneInspectorSettings(
 ): InspectorSettings;
 
 export function getPixiSceneInspectorSettings(): InspectorSettings;
+
+export type PixiSceneInspectorTickerHandlers = {
+    stop?: () => void;
+    start?: () => void;
+};
+
+export function configurePixiSceneInspectorTicker(
+    handlers?: PixiSceneInspectorTickerHandlers | null,
+);
