@@ -233,6 +233,11 @@ export type PageGlobals = typeof globalThis & {
             height?: number;
         };
         renderer?: PixiRendererHandle;
+        ticker?: {
+            started?: boolean;
+            start?: () => void;
+            stop?: () => void;
+        };
     };
 
     __PIXI_STAGE__?: PixiNode;

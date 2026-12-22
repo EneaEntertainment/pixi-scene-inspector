@@ -175,6 +175,33 @@ installPixiSceneInspectorHotkey();
 
 `configurePixiSceneInspectorSettings` uses the **same settings shape** as the extension popup (hotkey, highlight colors / guides, live refresh, pick invisible). Values are applied immediately and persisted to `localStorage` (pass `{ persist: false }` to skip). `getPixiSceneInspectorSettings()` returns the live snapshot. `installPixiSceneInspectorHotkey` / `dockPixiSceneInspector` also accept `settings?: Partial<InspectorSettings>` and rehydrate any previously saved page config when no `settings` are passed.
 
+The ticker stop/play button calls `app.ticker.stop()` / `start()` (and `Ticker.shared` when that is a different instance). When the inspector is imported as a module, override those defaults with `configurePixiSceneInspectorTicker`. If a handler is omitted, that action keeps the default ticker behavior. A provided handler replaces the default for that action, including `Ticker.shared`. Pass `null` to clear the override.
+
+```ts
+import {
+  configurePixiSceneInspectorTicker,
+  installPixiSceneInspectorHotkey,
+} from "pixi-scene-inspector";
+
+globalThis.__PIXI_APP__ = app;
+
+configurePixiSceneInspectorTicker({
+  stop() {
+    app.ticker.stop();
+
+    console.log("ticker stopped");
+  },
+
+  start() {
+    app.ticker.start();
+
+    console.log("ticker started");
+  },
+});
+
+installPixiSceneInspectorHotkey();
+```
+
 The package ships a self-contained ESM build (`svelte` is bundled — no peer dependency).
 
 Mount the tree panel into any DOM element in the same page as the Pixi app:
@@ -301,7 +328,7 @@ Prefer names from `source.texture` when the file names them. The 3D demo does th
 npm run demo
 ```
 
-Open http://localhost:5179 and press **Shift+`` ` ``** to toggle the docked panel.
+Open http://localhost:5179 and press **Shift+`` ` ``** to toggle the docked panel. The 2D demo calls `configurePixiSceneInspectorTicker` and logs `ticker stopped` / `ticker started` when the ticker button is used.
 
 For the standalone `@pixi/3d` scene (`demo-3d/` — `View3D`, lit floor, glTF `Model3D`s with animation, orbit camera):
 

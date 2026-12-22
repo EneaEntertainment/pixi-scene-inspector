@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { onMount } from "svelte";
+  import TickerControls from "./ticker-controls.svelte";
 
   type Props = {
     message: string;
@@ -40,106 +41,274 @@
   }: Props = $props();
 
   let barEl: HTMLElement | undefined = $state();
+  let leftEl: HTMLElement | undefined = $state();
+  let centerEl: HTMLElement | undefined = $state();
+  let rightEl: HTMLElement | undefined = $state();
+  let titleEl: HTMLElement | undefined = $state();
+  let metaEl: HTMLElement | undefined = $state();
+  let helpEl: HTMLElement | undefined = $state();
+  let compact = $state(false);
+  let measureCtx: CanvasRenderingContext2D | null | undefined;
+
+  function gapPx(el: HTMLElement): number {
+    const raw = getComputedStyle(el).columnGap || getComputedStyle(el).gap;
+    const value = Number.parseFloat(raw);
+
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  function textWidth(sample: HTMLElement, text: string): number {
+    if (measureCtx === undefined) {
+      measureCtx = document.createElement("canvas").getContext("2d");
+    }
+
+    if (measureCtx === null) {
+      return sample.scrollWidth;
+    }
+
+    const style = getComputedStyle(sample);
+
+    measureCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+
+    return measureCtx.measureText(text).width;
+  }
+
+  function hiddenTitleWidth(): number {
+    if (titleEl === undefined) {
+      return 0;
+    }
+
+    const versionEl = titleEl.querySelector(".version");
+    const versionText =
+      versionEl instanceof HTMLElement ? (versionEl.textContent ?? "") : "";
+    const gap = gapPx(titleEl);
+
+    return (
+      textWidth(titleEl, "Pixi Scene Inspector") +
+      (versionText === "" ? 0 : gap + textWidth(titleEl, versionText))
+    );
+  }
+
+  function hiddenMetaWidth(): number {
+    if (metaEl === undefined) {
+      return 0;
+    }
+
+    return textWidth(metaEl, message);
+  }
+
+  function naturalWidth(el: HTMLElement | undefined, hiddenWidth: () => number): number {
+    if (el === undefined) {
+      return 0;
+    }
+
+    if (el.scrollWidth > 0) {
+      return el.scrollWidth;
+    }
+
+    return hiddenWidth();
+  }
+
+  function updateCompact() {
+    if (
+      barEl === undefined ||
+      leftEl === undefined ||
+      centerEl === undefined ||
+      rightEl === undefined ||
+      helpEl === undefined
+    ) {
+      return;
+    }
+
+    const style = getComputedStyle(barEl);
+    const pad =
+      Number.parseFloat(style.paddingLeft) +
+      Number.parseFloat(style.paddingRight);
+    const barGap = gapPx(barEl);
+    const leftGap = gapPx(leftEl);
+    const leftWidth = naturalWidth(titleEl, hiddenTitleWidth)
+      + leftGap
+      + naturalWidth(metaEl, hiddenMetaWidth)
+      + leftGap
+      + helpEl.offsetWidth;
+    const needed = pad
+      + leftWidth
+      + barGap
+      + centerEl.offsetWidth
+      + barGap
+      + rightEl.offsetWidth;
+
+    compact = needed > barEl.clientWidth + 0.5;
+  }
 
   onMount(() => {
-    if (barEl) {
+    if (barEl !== undefined) {
       onBarReady?.(barEl);
     }
+
+    updateCompact();
+
+    const observer = new ResizeObserver(() => {
+      updateCompact();
+    });
+
+    if (barEl !== undefined) {
+      observer.observe(barEl);
+    }
+
+    if (centerEl !== undefined) {
+      observer.observe(centerEl);
+    }
+
+    if (rightEl !== undefined) {
+      observer.observe(rightEl);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  });
+
+  $effect(() => {
+    void message;
+    void isolateLabel;
+    updateCompact();
   });
 </script>
 
-<header class="bar" bind:this={barEl}>
-  <div class="title">
-    Pixi Scene Inspector
-    <span class="version">{PSI_VERSION}</span>
-  </div>
-  <div class="meta" title={source}>{message}</div>
-  <button
-    type="button"
-    class="help-btn"
-    aria-label={showHelp ? "Close help" : "Keyboard shortcuts"}
-    aria-pressed={showHelp}
-    onclick={(e) => {
-      ontoggleHelp();
-      e.currentTarget.blur();
-    }}
-  >
-    ?
-  </button>
-  {#if isolateLabel !== null}
-    <div class="iso">
-      {isolateLabel}
+<header class="bar" class:compact bind:this={barEl}>
+  <div class="bar-side bar-left" bind:this={leftEl}>
+    <div class="title" bind:this={titleEl}>
+      Pixi Scene Inspector
+      <span class="version">{PSI_VERSION}</span>
     </div>
-  {/if}
-  <div class="filter">
-    <input
-      type="text"
-      class="filter-input"
-      placeholder="filter…"
-      spellcheck="false"
-      autocomplete="off"
-      aria-label="Filter nodes by name"
-      value={nameFilter}
-      oninput={(e) => onnameFilterChange(e.currentTarget.value)}
-    />
-    {#if nameFilter.length > 0}
-      <button
-        type="button"
-        class="filter-clear"
-        aria-label="Clear filter"
-        onclick={() => onnameFilterChange("")}
-      >
-        ×
-      </button>
-    {/if}
+    <div class="meta" title={source} bind:this={metaEl}>{message}</div>
+    <button
+      type="button"
+      class="help-btn"
+      bind:this={helpEl}
+      aria-label={showHelp ? "Close help" : "Keyboard shortcuts"}
+      aria-pressed={showHelp}
+      onclick={(e) => {
+        ontoggleHelp();
+        e.currentTarget.blur();
+      }}
+    >
+      ?
+    </button>
   </div>
-  <label class="toggle">
-    <input
-      type="checkbox"
-      checked={highlightEnabled}
-      onchange={(e) => {
-        onhighlightEnabledChange(e.currentTarget.checked);
+  <div class="bar-center" bind:this={centerEl}>
+    <TickerControls />
+  </div>
+  <div class="bar-side bar-right" bind:this={rightEl}>
+    {#if isolateLabel !== null}
+      <div class="iso">
+        {isolateLabel}
+      </div>
+    {/if}
+    <div class="filter">
+      <input
+        type="text"
+        class="filter-input"
+        placeholder="filter…"
+        spellcheck="false"
+        autocomplete="off"
+        aria-label="Filter nodes by name"
+        value={nameFilter}
+        oninput={(e) => onnameFilterChange(e.currentTarget.value)}
+      />
+      {#if nameFilter.length > 0}
+        <button
+          type="button"
+          class="filter-clear"
+          aria-label="Clear filter"
+          onclick={() => onnameFilterChange("")}
+        >
+          ×
+        </button>
+      {/if}
+    </div>
+    <label class="toggle">
+      <input
+        type="checkbox"
+        checked={highlightEnabled}
+        onchange={(e) => {
+          onhighlightEnabledChange(e.currentTarget.checked);
+          e.currentTarget.blur();
+        }}
+      />
+      highlight
+    </label>
+    <label
+      class="toggle"
+      class:disabled={!liveRefreshAvailable}
+      title={liveRefreshAvailable
+        ? undefined
+        : "Set interval in extension settings"}
+    >
+      <input
+        type="checkbox"
+        checked={autoRefresh && liveRefreshAvailable}
+        disabled={!liveRefreshAvailable}
+        onchange={(e) => {
+          onautoRefreshChange(e.currentTarget.checked);
+          e.currentTarget.blur();
+        }}
+      />
+      live
+    </label>
+    <button
+      type="button"
+      class="btn"
+      onclick={(e) => {
+        onrefresh();
         e.currentTarget.blur();
-      }}
-    />
-    highlight
-  </label>
-  <label
-    class="toggle"
-    class:disabled={!liveRefreshAvailable}
-    title={liveRefreshAvailable
-      ? undefined
-      : "Set interval in extension settings"}
-  >
-    <input
-      type="checkbox"
-      checked={autoRefresh && liveRefreshAvailable}
-      disabled={!liveRefreshAvailable}
-      onchange={(e) => {
-        onautoRefreshChange(e.currentTarget.checked);
-        e.currentTarget.blur();
-      }}
-    />
-    live
-  </label>
-  <button
-    type="button"
-    class="btn"
-    onclick={(e) => {
-      onrefresh();
-      e.currentTarget.blur();
-    }}>Refresh</button>
+      }}>Refresh</button>
+  </div>
 </header>
 
 <style>
   .bar {
-    display: flex;
+    display: grid;
     flex-shrink: 0;
+    grid-template-columns: 1fr auto 1fr;
     gap: 12px;
     align-items: center;
     padding: 8px 12px;
     border-bottom: 2px solid #2e2e2e;
     background: #3a3a3a;
+  }
+
+  .bar.compact {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  .bar.compact .title,
+  .bar.compact .meta {
+    display: none;
+  }
+
+  .bar-side {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .bar-left {
+    justify-self: start;
+  }
+
+  .bar-right {
+    flex-wrap: nowrap;
+    justify-self: end;
+  }
+
+  .bar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
   }
 
   .title {
@@ -173,7 +342,6 @@
     justify-content: center;
     width: 18px;
     height: 18px;
-    margin-right: auto;
     padding: 0;
     font-family: inherit;
     font-size: 12px;

@@ -19,4 +19,8 @@ export {
     type ConfigurePixiSceneInspectorSettingsOptions,
     getPixiSceneInspectorSettings,
 } from './page-inspector-settings';
+export {
+    configurePixiSceneInspectorTicker,
+    type PixiSceneInspectorTickerHandlers,
+} from './page-ticker';
 export type { SelectionChannel, SelectionInfo } from './selection-channel';

@@ -1,5 +1,8 @@
-import { Application, Cache } from 'pixi.js';
-import { installPixiSceneInspectorHotkey } from 'pixi-scene-inspector';
+import { Application, Cache, Ticker } from 'pixi.js';
+import {
+    configurePixiSceneInspectorTicker,
+    installPixiSceneInspectorHotkey,
+} from 'pixi-scene-inspector';
 import { discardHintOnInspectorHotkey } from './discard-hint-on-hotkey';
 import { buildDemoScene } from './scene';
 import { DEMO_SAFE_HEIGHT, DEMO_SAFE_WIDTH } from './scene/layout';
@@ -42,6 +45,40 @@ async function main()
 
     globals.__PIXI_APP__ = app;
     globals.__PIXI_CACHE__ = Cache;
+
+    function setDemoTickerRunning(running: boolean)
+    {
+        const tickers = Ticker.shared !== app.ticker
+            ? [app.ticker, Ticker.shared]
+            : [app.ticker];
+
+        for (const ticker of tickers)
+        {
+            if (running)
+            {
+                ticker.start();
+            }
+            else
+            {
+                ticker.stop();
+            }
+        }
+
+        // eslint-disable-next-line no-console
+        console.log(running ? 'ticker started' : 'ticker stopped');
+    }
+
+    configurePixiSceneInspectorTicker({
+        stop()
+        {
+            setDemoTickerRunning(false);
+        },
+
+        start()
+        {
+            setDemoTickerRunning(true);
+        },
+    });
 
     const textures = createDemoTextures(app);
     const scene = await buildDemoScene(textures);
