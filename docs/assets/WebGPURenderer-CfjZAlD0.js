@@ -1,8 +1,8 @@
-import { be as getTextureBatchBindGroup, a as State, E as ExtensionType, bf as GCManagedHash, bg as fastCopy, D as DOMAdapter, w as warn, B as Buffer, e as BufferUsage, aZ as BufferResource, X as BindGroup, d as STENCIL_MODES, bh as createIdFromString, a$ as ShaderOverrides, c as TextureSource, at as CLEAR, A as CanvasSource, aK as isIntegerFormat, Z as UniformGroup, aT as CanvasPool, k as extensions, bi as AbstractGpuGraphicsAdaptor, M as Matrix, bj as compileHighShaderGpuProgram, bk as colorBit, bl as localUniformBitGroup2, bm as roundPixelsBit, bn as generateTextureBatchBit, S as Shader, bo as localUniformBit, T as Texture, H as AbstractRenderer, R as RendererType } from "./index-BtFuIcc-.js";
-import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, t as textureBit } from "./getTexelRangeBoxes-BeTv6_Vh.js";
-import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-BdB7NO5j.js";
-import "./Filter-Cec5B7kC.js";
-import "./RenderTexture-DFRJzm7U.js";
+import { be as getTextureBatchBindGroup, a as State, E as ExtensionType, bf as GCManagedHash, bg as fastCopy, D as DOMAdapter, w as warn, B as Buffer, e as BufferUsage, aZ as BufferResource, X as BindGroup, d as STENCIL_MODES, bh as createIdFromString, a$ as ShaderOverrides, c as TextureSource, at as CLEAR, A as CanvasSource, aK as isIntegerFormat, Z as UniformGroup, aT as CanvasPool, k as extensions, bi as AbstractGpuGraphicsAdaptor, M as Matrix, bj as compileHighShaderGpuProgram, bk as colorBit, bl as localUniformBitGroup2, bm as roundPixelsBit, bn as generateTextureBatchBit, S as Shader, bo as localUniformBit, T as Texture, H as AbstractRenderer, R as RendererType } from "./index-uYoUIDJz.js";
+import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, t as textureBit } from "./getTexelRangeBoxes-tKsEjcJT.js";
+import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-m5vFCxzC.js";
+import "./Filter-DzmpNupN.js";
+import "./RenderTexture-CK9PVSTf.js";
 const tempState = State.for2d();
 class GpuBatchAdaptor {
   start(batchPipe, geometry, shader) {
