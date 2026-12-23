@@ -1,0 +1,15 @@
+export const RULERS_ID = 'pixi-scene-inspector-rulers';
+export const RULERS_Z_INDEX = '2147483638';
+export const RULER_SIZE = 18;
+export const RULER_BACKGROUND = '#2b2b2b';
+export const RULER_BORDER = '#111';
+export const RULER_TICK = '#8a8a8a';
+export const RULER_TEXT = '#cfcfcf';
+export const RULER_FONT = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+export const RULER_LABEL_MIN_PX = 50;
+export const RULER_MINOR_MIN_PX = 5;
+export const RULER_MID_TICK = 8;
+export const RULER_MINOR_TICK = 4;
+export const GUIDE_COLOR = '#00e5ff';
+export const GUIDE_HIT_SIZE = 7;
+export const GUIDE_REMOVE_OPACITY = '0.35';

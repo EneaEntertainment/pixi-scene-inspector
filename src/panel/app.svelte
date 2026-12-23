@@ -28,7 +28,9 @@
   import { installClickToSelect } from "../overlay/click-to-select";
   import {
     readHighlightEnabled,
+    readRulersEnabled,
     writeHighlightEnabled,
+    writeRulersEnabled,
   } from "../overlay/shell/settings";
   import {
     createSelectionChannel,
@@ -80,11 +82,13 @@
     onBarReady,
     selection = createSelectionChannel(),
     setHighlightEnabled,
+    setRulersEnabled,
   }: {
     host: PixiTreeHost;
     onBarReady?: (bar: HTMLElement) => void;
     selection?: SelectionChannel;
     setHighlightEnabled?: (enabled: boolean) => void;
+    setRulersEnabled?: (enabled: boolean) => void;
   } = $props();
 
   let expandedIds = $state<Set<string>>(new Set());
@@ -100,6 +104,7 @@
   let canvasH = $state(600);
   let isolatedRootId = $state<string | null>(null);
   let highlightEnabled = $state(readHighlightEnabled());
+  let rulersEnabled = $state(readRulersEnabled());
   const initialLiveRefreshInterval =
     readLiveRefreshIntervalAttr() ?? DEFAULT_LIVE_REFRESH_INTERVAL_SEC;
   let liveRefreshInterval = $state(initialLiveRefreshInterval);
@@ -738,6 +743,13 @@
 
       writeHighlightEnabled(value);
       setHighlightEnabled?.(value);
+    }}
+    {rulersEnabled}
+    onrulersEnabledChange={(value) => {
+      rulersEnabled = value;
+
+      writeRulersEnabled(value);
+      setRulersEnabled?.(value);
     }}
     {autoRefresh}
     liveRefreshAvailable={liveRefreshInterval > 0}

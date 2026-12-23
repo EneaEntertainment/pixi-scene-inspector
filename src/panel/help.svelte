@@ -86,6 +86,17 @@
       <dd>Reparent selected node(s)</dd>
     </div>
     <div class="help-row">
+      <dt>Drag from top / left ruler</dt>
+      <dd>
+        Add a horizontal / vertical guide (whole pixels); drop outside the
+        canvas to remove it
+      </dd>
+    </div>
+    <div class="help-row">
+      <dt><kbd>⌘/Ctrl</kbd> + highlight move / scale drag</dt>
+      <dd>Snap selection bounds edges to guides</dd>
+    </div>
+    <div class="help-row">
       <dt><kbd>⌥/Alt</kbd> + scrub / arrows / 3D gizmo drag</dt>
       <dd>Snap value or transform to nearest step</dd>
     </div>

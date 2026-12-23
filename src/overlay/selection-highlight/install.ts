@@ -49,9 +49,17 @@ import {
 } from './overlay-dom';
 
 import type { PageGlobals, PixiNode } from '../../page-ops/pixi-node';
+import type { SnapGuide } from './guide-snap';
 import type { BoxPaint, LocalBounds, MatrixLike, SelectionHighlight } from './types';
 
-export function installSelectionHighlight(win: PageGlobals = globalThis as PageGlobals): SelectionHighlight
+export type SelectionHighlightOptions = {
+    getGuides?: () => Array<SnapGuide>;
+};
+
+export function installSelectionHighlight(
+    win: PageGlobals = globalThis as PageGlobals,
+    options: SelectionHighlightOptions = {},
+): SelectionHighlight
 {
     const overlay = createOverlayRoot();
     const { root, box, outline, pivotMark, anchorMark } = overlay;
@@ -120,6 +128,7 @@ export function installSelectionHighlight(win: PageGlobals = globalThis as PageG
         overlay,
         getPaint          : () => paint,
         resolveNodes      : () => resolveLiveSelectionNodes(win),
+        getGuides         : options.getGuides ?? (() => []),
         setGuidesDragging : (dragging) =>
         {
             guidesDragging = dragging;

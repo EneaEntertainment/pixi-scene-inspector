@@ -89,6 +89,15 @@ Enable **highlight** in the header (off by default) to outline the selected **2D
 
 For a single selected **@pixi/3d** node the 2D outline is replaced by a **3D transform gizmo**. Modes: **W** move, **E** rotate, **R** scale (or the mode buttons in the top-right corner of the game shell). **X** toggles **local** / **world** space for move and rotate (**scale is always local**). Hold **Option/Alt** while dragging to snap (position / angle / scale steps). Multi-select hides the gizmo and draws the union of selected **2D** bounds only.
 
+### Rulers & guides (docked overlay)
+
+Enable **rulers** in the header (off by default, remembered in `localStorage`) to show a top and a left ruler along the game shell edges. Like docked panels, the rulers shrink the game shell by their width / height (and dispatch `resize`). Ruler units are Pixi global (renderer screen) pixels, so `0` sits on the canvas edge and letterboxed areas show negative values.
+
+- Drag from the **top** ruler to add a horizontal guide, from the **left** ruler to add a vertical one. Guides always land on whole pixels.
+- Drag an existing guide to move it. Dropping a guide outside the visible canvas removes it; Esc cancels the drag.
+- Guides live for the page session only (cleared on reload) and are hidden while **rulers** is off.
+- Hold **⌘** (macOS) / **Ctrl** (Windows) while moving or scaling with the 2D highlight to snap the selection bounds to guides: vertical guides catch the left / right edge, horizontal guides the top / bottom edge. Guide snap wins over **Option/Alt** step snap on that axis; **Shift** still locks the move axis.
+
 ### Properties panel (docked overlay)
 
 Docked mode mounts a right-side **Properties** panel for the selected node (transform, visibility, rendering, interactivity, plus @pixi/3d / Spine sections when relevant). Fields appear only when the live Pixi object exposes them (and pass per-type policy — e.g. cameras omit size / scale / interactivity; ambient lights omit position / rotation). Spine **Animation** shows clip transport, skins, and a table of event names and times for the selected clip.

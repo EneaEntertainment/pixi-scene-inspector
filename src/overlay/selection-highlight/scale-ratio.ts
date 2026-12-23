@@ -20,3 +20,20 @@ export function scaleRatioAlongAxis(
 
     return dist / startDist;
 }
+
+export function scaleDistForRatio(
+    ratio: number,
+    startDist: number,
+    axisX: number,
+    axisY: number,
+): number
+{
+    if (Math.abs(axisY) >= Math.abs(axisX))
+    {
+        const sense = axisY >= 0 ? 1 : -1;
+
+        return startDist + (((ratio - 1) * Math.abs(startDist)) / sense);
+    }
+
+    return ratio * startDist;
+}

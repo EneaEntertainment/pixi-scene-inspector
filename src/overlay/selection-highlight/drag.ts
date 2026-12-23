@@ -1,12 +1,21 @@
 import { highlightTransformGesture } from '../../gesture-active';
 import { highlightFill, highlightFillDrag, highlightStroke, highlightStrokeDrag } from '../../highlight-colors';
 import { isNode3D } from '../../page-ops/node-3d';
+import { guideSnapModifierKey, isGuideSnapModifier } from '../../platform';
 import { snapToStep } from '../fields/number-drag';
 import { writeTransformNumber } from '../properties/transform-apply';
-import { ANGLE_STEP, POSITION_STEP, SCALE_STEP } from './constants';
-import { readWorldTransform } from './geometry';
+import { ANGLE_STEP, GUIDE_SNAP_PX, POSITION_STEP, SCALE_STEP } from './constants';
+import { readLocalBoundsForHighlight, readPivot, readWorldTransform, worldCorners } from './geometry';
+import {
+    type GlobalBounds,
+    guideValues,
+    nearestGuideOffset,
+    type ScaleSnapAxis,
+    type SnapGuide,
+    snapScaleRatio,
+} from './guide-snap';
 import { localToScreen, normalize2, project, worldDeltaToParentLocal } from './math';
-import { scaleRatioAlongAxis } from './scale-ratio';
+import { scaleDistForRatio, scaleRatioAlongAxis } from './scale-ratio';
 import { restoreNodeSnapshots, snapshotNodesKeys } from './transform-snapshot';
 
 import type { PixiNode } from '../../page-ops/pixi-node';
@@ -18,7 +27,56 @@ export type HighlightDragHost = {
     getPaint: () => BoxPaint | null;
     resolveNodes: () => Array<PixiNode>;
     setGuidesDragging: (dragging: boolean) => void;
+    getGuides: () => Array<SnapGuide>;
 };
+
+type NodeSnapRect = {
+    originX: number;
+    originY: number;
+    bounds: GlobalBounds;
+};
+
+function readNodeSnapRect(node: PixiNode): NodeSnapRect | null
+{
+    const matrix = readWorldTransform(node);
+    const local = readLocalBoundsForHighlight(node);
+
+    if (!matrix || !local)
+    {
+        return null;
+    }
+
+    const corners = worldCorners(local, matrix);
+    const xs = corners.map((corner) => corner.x);
+    const ys = corners.map((corner) => corner.y);
+    const pivot = readPivot(node) ?? { x: 0, y: 0 };
+
+    return {
+        originX : (matrix.a * pivot.x) + (matrix.c * pivot.y) + matrix.tx,
+        originY : (matrix.b * pivot.x) + (matrix.d * pivot.y) + matrix.ty,
+        bounds  : {
+            minX : Math.min(...xs),
+            minY : Math.min(...ys),
+            maxX : Math.max(...xs),
+            maxY : Math.max(...ys),
+        },
+    };
+}
+
+function unionSnapBounds(rects: Array<NodeSnapRect>): GlobalBounds | null
+{
+    if (rects.length === 0)
+    {
+        return null;
+    }
+
+    return {
+        minX : Math.min(...rects.map((rect) => rect.bounds.minX)),
+        minY : Math.min(...rects.map((rect) => rect.bounds.minY)),
+        maxX : Math.max(...rects.map((rect) => rect.bounds.maxX)),
+        maxY : Math.max(...rects.map((rect) => rect.bounds.maxY)),
+    };
+}
 
 export type HighlightDragController = {
     cancel: () => void;
@@ -66,7 +124,7 @@ function scaleTipLocal(mode: 'scaleX' | 'scaleY' | 'scaleUniform', width: number
 
 export function attachHighlightTransformDrag(host: HighlightDragHost): HighlightDragController
 {
-    const { overlay, getPaint, resolveNodes, setGuidesDragging } = host;
+    const { overlay, getPaint, resolveNodes, setGuidesDragging, getGuides } = host;
     const {
         root,
         box,
@@ -93,6 +151,8 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
     } | null = null;
     let dragShift = false;
     let dragAlt = false;
+    let dragGuideSnap = false;
+    let dragSnapRects: Array<NodeSnapRect> = [];
 
     function endDrag()
     {
@@ -110,6 +170,8 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         dragScaleGuide = null;
         dragShift = false;
         dragAlt = false;
+        dragGuideSnap = false;
+        dragSnapRects = [];
 
         window.removeEventListener('pointermove', onWindowPointerMove);
         window.removeEventListener('pointerup', onWindowPointerUp);
@@ -139,7 +201,52 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         endDrag();
     }
 
-    function applyMove(clientX: number, clientY: number, snap: boolean, lockAxis: boolean)
+    function guideSnapMove(base: BoxPaint, dx: number, dy: number, lockedX: boolean, lockedY: boolean)
+    {
+        const bounds = unionSnapBounds(dragSnapRects);
+        const result = { dx, dy, snappedX: false, snappedY: false };
+
+        if (!bounds)
+        {
+            return result;
+        }
+
+        const guides = getGuides();
+
+        if (!lockedX)
+        {
+            const offset = nearestGuideOffset(
+                [bounds.minX + dx, bounds.maxX + dx],
+                guideValues(guides, 'vertical'),
+                GUIDE_SNAP_PX / base.canvasScaleX,
+            );
+
+            if (offset !== undefined)
+            {
+                result.dx += offset;
+                result.snappedX = true;
+            }
+        }
+
+        if (!lockedY)
+        {
+            const offset = nearestGuideOffset(
+                [bounds.minY + dy, bounds.maxY + dy],
+                guideValues(guides, 'horizontal'),
+                GUIDE_SNAP_PX / base.canvasScaleY,
+            );
+
+            if (offset !== undefined)
+            {
+                result.dy += offset;
+                result.snappedY = true;
+            }
+        }
+
+        return result;
+    }
+
+    function applyMove(clientX: number, clientY: number, snap: boolean, lockAxis: boolean, guideSnap: boolean)
     {
         const base = dragPaint;
 
@@ -150,17 +257,34 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
 
         let dx = (clientX - dragStartClientX) / base.canvasScaleX;
         let dy = (clientY - dragStartClientY) / base.canvasScaleY;
+        let lockedX = false;
+        let lockedY = false;
 
         if (lockAxis)
         {
             if (Math.abs(dx) >= Math.abs(dy))
             {
                 dy = 0;
+                lockedY = true;
             }
             else
             {
                 dx = 0;
+                lockedX = true;
             }
+        }
+
+        let snappedX = false;
+        let snappedY = false;
+
+        if (guideSnap)
+        {
+            const snapped = guideSnapMove(base, dx, dy, lockedX, lockedY);
+
+            dx = snapped.dx;
+            dy = snapped.dy;
+            snappedX = snapped.snappedX;
+            snappedY = snapped.snappedY;
         }
 
         for (const entry of dragSnapshots)
@@ -176,7 +300,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
                 writeTransformNumber(
                     entry.node,
                     'position.x',
-                    snap ? snapToStep(next, POSITION_STEP) : next,
+                    snap && !snappedX ? snapToStep(next, POSITION_STEP) : next,
                 );
             }
 
@@ -187,7 +311,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
                 writeTransformNumber(
                     entry.node,
                     'position.y',
-                    snap ? snapToStep(next, POSITION_STEP) : next,
+                    snap && !snappedY ? snapToStep(next, POSITION_STEP) : next,
                 );
             }
         }
@@ -272,7 +396,66 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         return axis ? { origin, axis } : null;
     }
 
-    function applyScale(clientX: number, clientY: number, mode: 'scaleX' | 'scaleY' | 'scaleUniform', snap: boolean)
+    function guideSnapScaleDist(
+        base: BoxPaint,
+        axis: { x: number; y: number },
+        mode: 'scaleX' | 'scaleY' | 'scaleUniform',
+        dist: number,
+    ): number | undefined
+    {
+        if (dragSnapRects.length === 0)
+        {
+            return undefined;
+        }
+
+        const guides = getGuides();
+        const alongX = Math.abs(axis.x) >= Math.abs(axis.y);
+        const axes: Array<ScaleSnapAxis> = [];
+
+        if (mode === 'scaleUniform' || alongX)
+        {
+            axes.push({
+                spans: dragSnapRects.map((rect) => ({
+                    origin : rect.originX,
+                    min    : rect.bounds.minX,
+                    max    : rect.bounds.maxX,
+                })),
+                values    : guideValues(guides, 'vertical'),
+                threshold : GUIDE_SNAP_PX / base.canvasScaleX,
+            });
+        }
+
+        if (mode === 'scaleUniform' || !alongX)
+        {
+            axes.push({
+                spans: dragSnapRects.map((rect) => ({
+                    origin : rect.originY,
+                    min    : rect.bounds.minY,
+                    max    : rect.bounds.maxY,
+                })),
+                values    : guideValues(guides, 'horizontal'),
+                threshold : GUIDE_SNAP_PX / base.canvasScaleY,
+            });
+        }
+
+        const ratio = scaleRatioAlongAxis(dist, dragStartDist, axis.x, axis.y);
+        const snapped = snapScaleRatio(axes, ratio);
+
+        if (snapped === undefined)
+        {
+            return undefined;
+        }
+
+        return scaleDistForRatio(snapped, dragStartDist, axis.x, axis.y);
+    }
+
+    function applyScale(
+        clientX: number,
+        clientY: number,
+        mode: 'scaleX' | 'scaleY' | 'scaleUniform',
+        snap: boolean,
+        guideSnap: boolean,
+    )
     {
         const base = dragPaint;
         const guide = dragScaleGuide;
@@ -282,7 +465,10 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
             return;
         }
 
-        const dist = project(clientX, clientY, guide.origin.x, guide.origin.y, guide.axis);
+        const pointerDist = project(clientX, clientY, guide.origin.x, guide.origin.y, guide.axis);
+        const guideDist = guideSnap ? guideSnapScaleDist(base, guide.axis, mode, pointerDist) : undefined;
+        const dist = guideDist ?? pointerDist;
+        const stepSnap = snap && guideDist === undefined;
 
         for (const entry of dragSnapshots)
         {
@@ -313,7 +499,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
                     writeTransformNumber(
                         entry.node,
                         'scale.x',
-                        snap ? snapToStep(next, SCALE_STEP) : next,
+                        stepSnap ? snapToStep(next, SCALE_STEP) : next,
                     );
                 }
             }
@@ -329,14 +515,14 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
                     writeTransformNumber(
                         entry.node,
                         'scale.y',
-                        snap ? snapToStep(next, SCALE_STEP) : next,
+                        stepSnap ? snapToStep(next, SCALE_STEP) : next,
                     );
                 }
             }
         }
     }
 
-    function applyDragAt(clientX: number, clientY: number, snap: boolean, lockAxis: boolean)
+    function applyDragAt(clientX: number, clientY: number)
     {
         if (!dragMode)
         {
@@ -348,15 +534,15 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
 
         if (dragMode === 'move')
         {
-            applyMove(clientX, clientY, snap, lockAxis);
+            applyMove(clientX, clientY, dragAlt, dragShift, dragGuideSnap);
         }
         else if (dragMode === 'rotate')
         {
-            applyRotate(clientX, clientY, snap);
+            applyRotate(clientX, clientY, dragAlt);
         }
         else
         {
-            applyScale(clientX, clientY, dragMode, snap);
+            applyScale(clientX, clientY, dragMode, dragAlt, dragGuideSnap);
         }
     }
 
@@ -364,8 +550,9 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
     {
         dragShift = event.shiftKey;
         dragAlt = event.altKey;
+        dragGuideSnap = isGuideSnapModifier(event);
 
-        applyDragAt(event.clientX, event.clientY, dragAlt, dragShift);
+        applyDragAt(event.clientX, event.clientY);
     }
 
     function reapplyDragModifiers()
@@ -375,7 +562,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
             return;
         }
 
-        applyDragAt(dragLastClientX, dragLastClientY, dragAlt, dragShift);
+        applyDragAt(dragLastClientX, dragLastClientY);
     }
 
     function onWindowPointerMove(event: PointerEvent)
@@ -435,6 +622,12 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
 
             reapplyDragModifiers();
         }
+        else if (event.key === guideSnapModifierKey())
+        {
+            dragGuideSnap = true;
+
+            reapplyDragModifiers();
+        }
     }
 
     function onWindowKeyUp(event: KeyboardEvent)
@@ -453,6 +646,12 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         else if (event.key === 'Alt')
         {
             dragAlt = false;
+
+            reapplyDragModifiers();
+        }
+        else if (event.key === guideSnapModifierKey())
+        {
+            dragGuideSnap = false;
 
             reapplyDragModifiers();
         }
@@ -489,6 +688,12 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         dragLastClientY = event.clientY;
         dragShift = event.shiftKey;
         dragAlt = event.altKey;
+        dragGuideSnap = isGuideSnapModifier(event);
+        dragSnapRects = mode === 'rotate'
+            ? []
+            : nodes
+                .map((node) => readNodeSnapRect(node))
+                .filter((rect): rect is NodeSnapRect => rect !== null);
         dragSnapshots = snapshots;
         dragPaint = { ...paint, matrix: { ...paint.matrix } };
         box.style.background = highlightFillDrag();

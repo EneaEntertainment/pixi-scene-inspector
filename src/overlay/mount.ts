@@ -18,6 +18,7 @@ export type MountPixiSceneInspectorOptions = {
     onBarReady?: (bar: HTMLElement) => void;
     selection?: SelectionChannel;
     setHighlightEnabled?: (enabled: boolean) => void;
+    setRulersEnabled?: (enabled: boolean) => void;
     settings?: InspectorSettingsInput;
 };
 
@@ -38,6 +39,7 @@ export function mountPixiSceneInspector(
             onBarReady          : options?.onBarReady,
             selection,
             setHighlightEnabled : options?.setHighlightEnabled,
+            setRulersEnabled    : options?.setRulersEnabled,
         },
     });
 
