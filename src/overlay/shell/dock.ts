@@ -7,6 +7,7 @@ import {
     readHotkeyAttr,
 } from '../../hotkey';
 import { applyPixiSceneInspectorMountSettings } from '../../page-inspector-settings';
+import { installDomPipeOffsetFix } from '../../page-ops/dom-pipe-offset-fix';
 import { installPausedSceneRender } from '../../page-ops/paused-render';
 import { createSelectionChannel } from '../../selection-channel';
 import { mountPixiSceneInspector } from '../mount';
@@ -233,6 +234,10 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
     const pausedSceneRender = installPausedSceneRender();
 
     cleanups.push(() => pausedSceneRender.destroy());
+
+    const domPipeOffsetFix = installDomPipeOffsetFix();
+
+    cleanups.push(() => domPipeOffsetFix.destroy());
 
     const rulers = installRulers(shell);
 
