@@ -151,7 +151,18 @@ With more than one node selected:
 | `x` | Toggle 3D gizmo **local** / **world** space (move & rotate; scale stays local) |
 | Esc | Clear selection (also cancels an in-progress drag / number scrub, or closes help) |
 | Shift+Esc | Restore selection cleared by Esc (if nothing else is selected and the tree is unchanged) |
+| ⌘/Ctrl+Z | Undo the last edit; press again to redo it (see below) |
 | `?` | Toggle shortcuts help |
+
+### Undo / redo
+
+The inspector keeps only the **last** edit. **⌘/Ctrl+Z** reverts it; pressing it again re-applies it.
+
+- Works after clicking or focusing inside the inspector (tree, Properties panel, highlight, gizmo, dialogs, rulers). After clicking into the game, the shortcut is left to the page. Inside a text field, **⌘/Ctrl+Z** keeps the browser's own text undo.
+- Covered edits: Properties fields (numbers, checkboxes, selects, colors, text, textures, fill stops), multi-select transform, 2D highlight drag, 3D gizmo drag, `visible` toggle (a multi-selection counts as one step), and text style paste.
+- A scrub, a run of arrow nudges, or a color pick on the same field counts as one step.
+- Undo / redo is skipped if the game changed the value since the edit, or if the node was destroyed.
+- Not recorded: reparenting (drag & drop, copy / paste), Spine / animation / Model3D playback, ticker, guides, and camera view actions.
 
 ### Reparent
 

@@ -1,3 +1,4 @@
+import { trackEdit } from '../../edit-history';
 import { isNodeAlive } from '../../page-ops/pixi-node';
 import {
     hasExposedTextureCache,
@@ -5,6 +6,7 @@ import {
     nodeTextureName,
     setNodeTextureByName,
 } from '../../page-ops/texture';
+import { textureTarget } from '../edit-targets';
 import { createNumberField } from '../fields';
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
 import { createSection, guardSectionSync } from '../fields/section';
@@ -82,6 +84,18 @@ function writeNineSliceValue(node: PixiNode, key: NumberPropertyKey, value: numb
     {
         node.bottomHeight = value;
     }
+}
+
+function setTrackedTexture(node: PixiNode, name: string): boolean
+{
+    let applied = false;
+
+    trackEdit(textureTarget(node), () =>
+    {
+        applied = setNodeTextureByName(node, name);
+    });
+
+    return applied;
 }
 
 export function createTextureSection(
@@ -266,7 +280,7 @@ export function createTextureSection(
             return;
         }
 
-        const ok = setNodeTextureByName(boundNode, trimmed);
+        const ok = setTrackedTexture(boundNode, trimmed);
 
         if (!ok)
         {
@@ -330,7 +344,7 @@ export function createTextureSection(
                     return;
                 }
 
-                const ok = setNodeTextureByName(boundNode, name);
+                const ok = setTrackedTexture(boundNode, name);
 
                 if (!ok)
                 {

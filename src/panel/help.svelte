@@ -121,6 +121,13 @@
       <dd>Move selected node(s) under the current selection</dd>
     </div>
     <div class="help-row">
+      <dt><kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd></dt>
+      <dd>
+        Undo the last edit; press again to redo it. Works after clicking in the
+        inspector; skipped if the game changed the value since
+      </dd>
+    </div>
+    <div class="help-row">
       <dt><kbd>?</kbd></dt>
       <dd>Toggle this help</dd>
     </div>

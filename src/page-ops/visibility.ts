@@ -1,6 +1,14 @@
+import { trackEdit } from '../edit-history';
 import { isHideBlockedTypeName } from '../node-type-config';
 import { isScene3D } from './node-3d';
-import { ctorName, hasAncestor, type PageGlobals, type PixiNode, walkConstructorNames } from './pixi-node';
+import {
+    ctorName,
+    hasAncestor,
+    isNodeAlive,
+    type PageGlobals,
+    type PixiNode,
+    walkConstructorNames,
+} from './pixi-node';
 import { resolveByPath } from './root';
 
 function typeNameBlocked(node: PixiNode): boolean
@@ -75,7 +83,20 @@ export function toggleNodeVisible(pathId: string, win: PageGlobals = globalThis 
         return false;
     }
 
-    node.visible = !node.visible;
+    trackEdit(
+        {
+            read  : () => (isNodeAlive(node) ? node.visible : undefined),
+            write : (value) =>
+            {
+                node.visible = value;
+            },
+            equals: Object.is,
+        },
+        () =>
+        {
+            node.visible = !node.visible;
+        },
+    );
     win.$pixi = node;
 
     return true;

@@ -1,7 +1,9 @@
+import { recordEdit } from '../../edit-history';
 import { highlightTransformGesture } from '../../gesture-active';
 import { highlightFill, highlightFillDrag, highlightStroke, highlightStrokeDrag } from '../../highlight-colors';
 import { isNode3D } from '../../page-ops/node-3d';
 import { guideSnapModifierKey, isGuideSnapModifier } from '../../platform';
+import { nodeSnapshotsTarget } from '../edit-targets';
 import { snapToStep } from '../fields/number-drag';
 import { writeTransformNumber } from '../properties/transform-apply';
 import { ANGLE_STEP, GUIDE_SNAP_PX, POSITION_STEP, SCALE_STEP } from './constants';
@@ -198,6 +200,19 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         }
 
         restoreNodeSnapshots(dragSnapshots);
+        endDrag();
+    }
+
+    function finishDrag()
+    {
+        if (dragMode !== null && dragSnapshots.length > 0)
+        {
+            recordEdit(
+                nodeSnapshotsTarget(dragSnapshots.map((entry) => entry.node), keysForDragMode(dragMode)),
+                dragSnapshots,
+            );
+        }
+
         endDrag();
     }
 
@@ -575,7 +590,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         if ((event.buttons & 1) === 0)
         {
             applyDrag(event);
-            endDrag();
+            finishDrag();
 
             return;
         }
@@ -591,7 +606,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         }
 
         applyDrag(event);
-        endDrag();
+        finishDrag();
     }
 
     function onWindowKeyDown(event: KeyboardEvent)

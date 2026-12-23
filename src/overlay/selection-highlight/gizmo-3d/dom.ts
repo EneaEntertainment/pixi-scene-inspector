@@ -1,3 +1,4 @@
+import { markInspectorRoot } from '../../../edit-history';
 import { GIZMO_PLANE_IDS, GIZMO_PLANES } from './planes';
 
 import type { GizmoMode, GizmoPlane, GizmoSpace } from './types';
@@ -87,6 +88,7 @@ export function createGizmoDom(): GizmoDom
     const root = document.createElement('div');
 
     root.id = GIZMO_OVERLAY_ID;
+    markInspectorRoot(root);
 
     Object.assign(root.style, {
         position      : 'fixed',
@@ -245,6 +247,8 @@ export function createGizmoDom(): GizmoDom
     svg.appendChild(center);
 
     const modeBar = document.createElement('div');
+
+    markInspectorRoot(modeBar);
 
     Object.assign(modeBar.style, {
         position      : 'absolute',

@@ -13,6 +13,7 @@
 
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { beginEditGroup, endEditGroup } from "../edit-history";
   import { layoutTree } from "../layout";
   import {
     DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
@@ -435,18 +436,24 @@
     try {
       let any = false;
 
-      for (const id of selectedIds) {
-        const node = findTreeNode(tree, id);
+      beginEditGroup();
 
-        if (node && !canToggleTreeNodeVisible(node)) {
-          continue;
+      try {
+        for (const id of selectedIds) {
+          const node = findTreeNode(tree, id);
+
+          if (node && !canToggleTreeNodeVisible(node)) {
+            continue;
+          }
+
+          const ok = await host.toggleNodeVisible(id);
+
+          if (ok) {
+            any = true;
+          }
         }
-
-        const ok = await host.toggleNodeVisible(id);
-
-        if (ok) {
-          any = true;
-        }
+      } finally {
+        endEditGroup();
       }
 
       if (!any) {

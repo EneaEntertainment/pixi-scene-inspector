@@ -1,3 +1,4 @@
+import { recordEdit } from '../../../edit-history';
 import { highlightTransformGesture } from '../../../gesture-active';
 import { isNode3D } from '../../../page-ops/node-3d';
 import {
@@ -6,6 +7,7 @@ import {
     snapshotQuaternion,
     writeQuaternion,
 } from '../../../page-ops/rotation-3d';
+import { nodeSnapshotsTarget, quaternionTarget } from '../../edit-targets';
 import { snapToStep } from '../../fields/number-drag';
 import { writeTransformNumber } from '../../properties/transform-apply';
 import { ANGLE_STEP_3D, POSITION_STEP_3D, SCALE_STEP_3D } from '../constants';
@@ -155,6 +157,28 @@ export function createGizmoDrag(host: GizmoDragHost): GizmoDragController
         else
         {
             restoreNodeKeys(drag.node, drag.startValues);
+        }
+
+        endDrag();
+    }
+
+    function finishDrag()
+    {
+        if (!drag)
+        {
+            return;
+        }
+
+        if (drag.mode === 'rotate' && drag.startQuat)
+        {
+            recordEdit(quaternionTarget(drag.node), drag.startQuat);
+        }
+        else if (drag.startValues.size > 0)
+        {
+            recordEdit(
+                nodeSnapshotsTarget([drag.node], [...drag.startValues.keys()]),
+                [{ node: drag.node, values: drag.startValues }],
+            );
         }
 
         endDrag();
@@ -356,7 +380,7 @@ export function createGizmoDrag(host: GizmoDragHost): GizmoDragController
         if ((event.buttons & 1) === 0)
         {
             applyDrag(event.clientX, event.clientY, event.altKey);
-            endDrag();
+            finishDrag();
 
             return;
         }
@@ -372,7 +396,7 @@ export function createGizmoDrag(host: GizmoDragHost): GizmoDragController
         }
 
         applyDrag(event.clientX, event.clientY, event.altKey);
-        endDrag();
+        finishDrag();
     }
 
     function onDragKeyDown(event: KeyboardEvent)

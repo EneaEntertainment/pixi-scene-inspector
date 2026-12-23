@@ -1,4 +1,5 @@
 import { mount, unmount } from 'svelte';
+import { installEditHistoryKeys, markInspectorRoot } from '../edit-history';
 import { createInPageHost } from '../host-in-page';
 import { applyPixiSceneInspectorMountSettings } from '../page-inspector-settings';
 import App from '../panel/app.svelte';
@@ -43,9 +44,17 @@ export function mountPixiSceneInspector(
         },
     });
 
+    markInspectorRoot(target);
+
+    const removeEditHistoryKeys = installEditHistoryKeys(() =>
+    {
+        void app.refresh();
+    });
+
     return {
         unmount: () =>
         {
+            removeEditHistoryKeys();
             void unmount(app);
         },
 

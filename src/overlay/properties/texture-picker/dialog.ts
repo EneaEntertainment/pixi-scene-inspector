@@ -1,3 +1,4 @@
+import { markInspectorRoot } from '../../../edit-history';
 import { isolateEditableKeyEvents } from '../../../editable-keys';
 import { texturePickerGesture } from '../../../gesture-active';
 import { listCachedTextures } from '../../../page-ops/texture';
@@ -105,6 +106,8 @@ export function openTexturePickerDialog(options: TexturePickerOptions): TextureP
     let floatRect = clampPickerRect(readTexturePickerRect() ?? defaultRect());
 
     const overlay = document.createElement('div');
+
+    markInspectorRoot(overlay);
 
     Object.assign(overlay.style, {
         position   : 'fixed',

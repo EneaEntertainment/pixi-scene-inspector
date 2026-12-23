@@ -1,3 +1,4 @@
+import { markInspectorRoot } from '../../edit-history';
 import {
     GUIDE_COLOR,
     GUIDE_HIT_SIZE,
@@ -43,6 +44,7 @@ export function createRulersDom(): RulersDom
     const root = document.createElement('div');
 
     root.id = RULERS_ID;
+    markInspectorRoot(root);
 
     Object.assign(root.style, {
         position      : 'fixed',

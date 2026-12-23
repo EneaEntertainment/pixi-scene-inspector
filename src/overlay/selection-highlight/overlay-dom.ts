@@ -1,3 +1,4 @@
+import { markInspectorRoot } from '../../edit-history';
 import {
     highlightFill,
     highlightGuideStroke,
@@ -127,6 +128,7 @@ export function createOverlayRoot(): OverlayRoot
     const root = document.createElement('div');
 
     root.id = OVERLAY_ID;
+    markInspectorRoot(root);
 
     Object.assign(root.style, {
         position      : 'fixed',
