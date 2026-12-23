@@ -30,7 +30,14 @@ import { createModel3DSection } from './model-3d-section';
 import { mapsForNode } from './node';
 import { createSpineSection } from './spine-section';
 import { createPropertiesTabs } from './tabs';
-import { textMapsForNode } from './text';
+import {
+    canCopyTextStyle,
+    canPasteTextStyle,
+    copyTextStyle,
+    createTextStylePaste,
+    textMapsForNode,
+} from './text';
+import { createTextStyleToolbar } from './text-style-toolbar';
 import { createTextureSection } from './texture-section';
 import { applyTransformNumber, MULTI_TRANSFORM_KEYS } from './transform-apply';
 
@@ -42,7 +49,7 @@ import type { PropertyExportSectionId, SectionSpec } from './catalog';
 import type { FieldBooleanKey, FieldNumberKey, FieldStringKey } from './keys';
 import type { NodePropertyMaps, NumberPropertyKey } from './node';
 import type { OptionalPropertiesTabId, PropertiesTabId } from './tabs';
-import type { FillColorStop, TextFillPropertyKey, TextPropertyMaps } from './text';
+import type { CopiedTextStyle, FillColorStop, TextFillPropertyKey, TextPropertyMaps } from './text';
 
 const POLL_MS = 200;
 
@@ -563,6 +570,41 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
     }
 
     buildTabSections(textHost, TEXT_FORM_SECTIONS);
+
+    let copiedTextStyle: CopiedTextStyle | undefined;
+
+    const textStyleToolbar = createTextStyleToolbar(
+        () =>
+        {
+            const copied = copyTextStyle(selectedNode());
+
+            if (copied === undefined)
+            {
+                return;
+            }
+
+            copiedTextStyle = copied;
+            textStyleToolbar.flashCopied();
+            syncFromNode();
+        },
+        () =>
+        {
+            createTextStylePaste(copiedTextStyle, selectedNode())?.apply();
+            syncFromNode();
+        },
+    );
+
+    const textContentSection = textHost.built.find((section) => section.id === 'textContent');
+
+    if (textContentSection)
+    {
+        textContentSection.root.after(textStyleToolbar.root);
+    }
+    else
+    {
+        textHost.pane.prepend(textStyleToolbar.root);
+    }
+
     buildTabSections(materialHost, MATERIAL_FORM_SECTIONS);
     buildTabSections(lightHost, LIGHT_FORM_SECTIONS);
     buildTabSections(cameraHost, CAMERA_FORM_SECTIONS);
@@ -875,6 +917,15 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                 {
                     hideBuiltSections(entry.host.built);
                 }
+            }
+
+            if (hasText)
+            {
+                textStyleToolbar.sync({
+                    canCopy        : canCopyTextStyle(node),
+                    canPaste       : canPasteTextStyle(copiedTextStyle, node),
+                    copiedTypeName : copiedTextStyle?.typeName,
+                });
             }
 
             spineSection.sync(node);
