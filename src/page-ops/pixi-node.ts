@@ -204,6 +204,8 @@ export type PixiRendererHandle = {
     extract?: {
         canvas?: (target: unknown) => unknown;
     };
+
+    render?: (target: unknown) => unknown;
 };
 
 export type PageGlobals = typeof globalThis & {
@@ -233,6 +235,7 @@ export type PageGlobals = typeof globalThis & {
             height?: number;
         };
         renderer?: PixiRendererHandle;
+        render?: () => void;
         ticker?: {
             started?: boolean;
             start?: () => void;

@@ -7,6 +7,7 @@ import {
     readHotkeyAttr,
 } from '../../hotkey';
 import { applyPixiSceneInspectorMountSettings } from '../../page-inspector-settings';
+import { installPausedSceneRender } from '../../page-ops/paused-render';
 import { createSelectionChannel } from '../../selection-channel';
 import { mountPixiSceneInspector } from '../mount';
 import { createPropertiesPanel, type PropertiesPanel } from '../properties/panel';
@@ -226,6 +227,10 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
     document.body.appendChild(properties.element);
     cleanups.push(isolateEditableKeyEvents(treePanel.element));
     cleanups.push(isolateEditableKeyEvents(properties.element));
+
+    const pausedSceneRender = installPausedSceneRender();
+
+    cleanups.push(() => pausedSceneRender.destroy());
 
     const selectionHighlight = installSelectionHighlight();
 
