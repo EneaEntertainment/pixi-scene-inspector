@@ -3,6 +3,7 @@ const PAGE_TICKER_HANDLERS_KEY = '__PIXI_SCENE_INSPECTOR_TICKER__';
 export type PixiSceneInspectorTickerHandlers = {
     stop?: () => void;
     start?: () => void;
+    isStarted?: () => boolean;
 };
 
 type TickerHandlerGlobals = typeof globalThis & {
@@ -22,6 +23,7 @@ export function readPixiSceneInspectorTickerHandlers(
 
     const stop = (raw as { stop?: unknown }).stop;
     const start = (raw as { start?: unknown }).start;
+    const isStarted = (raw as { isStarted?: unknown }).isStarted;
     const handlers: PixiSceneInspectorTickerHandlers = {};
 
     if (typeof stop === 'function')
@@ -32,6 +34,11 @@ export function readPixiSceneInspectorTickerHandlers(
     if (typeof start === 'function')
     {
         handlers.start = start as () => void;
+    }
+
+    if (typeof isStarted === 'function')
+    {
+        handlers.isStarted = isStarted as () => boolean;
     }
 
     if (handlers.stop === undefined && handlers.start === undefined)

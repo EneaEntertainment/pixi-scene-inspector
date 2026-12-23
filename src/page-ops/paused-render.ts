@@ -1,3 +1,4 @@
+import { isNodeAlive } from './pixi-node';
 import { findRoot } from './root';
 import { readAppTickerState } from './ticker';
 
@@ -55,14 +56,51 @@ export function renderScene(win: PageGlobals = globalThis as PageGlobals): boole
     }
 
     const renderer = win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
-    const root = findRoot(win);
 
-    if (!renderer || !root)
+    if (!renderer)
     {
         return false;
     }
 
-    return renderWithRenderer(renderer, root.root);
+    const container = renderContainer(renderer, win);
+
+    if (container === null)
+    {
+        return false;
+    }
+
+    return renderWithRenderer(renderer, container);
+}
+
+function renderContainer(renderer: PixiRendererHandle, win: PageGlobals): PixiNode | null
+{
+    const lastRendered = renderer.lastObjectRendered ?? renderer._lastObjectRendered;
+
+    if (isNodeAlive(lastRendered))
+    {
+        return lastRendered;
+    }
+
+    const root = findRoot(win);
+
+    if (root === null)
+    {
+        return null;
+    }
+
+    return topmostAncestor(root.root);
+}
+
+function topmostAncestor(node: PixiNode): PixiNode
+{
+    let current = node;
+
+    while (current.parent !== undefined && current.parent !== null)
+    {
+        current = current.parent;
+    }
+
+    return current;
 }
 
 export function installPausedSceneRender(win: PageGlobals = globalThis as PageGlobals): PausedSceneRender

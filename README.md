@@ -186,6 +186,8 @@ installPixiSceneInspectorHotkey();
 
 The ticker stop/play button calls `app.ticker.stop()` / `start()` (and `Ticker.shared` when that is a different instance). When the inspector is imported as a module, override those defaults with `configurePixiSceneInspectorTicker`. If a handler is omitted, that action keeps the default ticker behavior. A provided handler replaces the default for that action, including `Ticker.shared`. Pass `null` to clear the override.
 
+The button is also shown without `__PIXI_APP__` (for example with only `__PIXI_STAGE__` / `__PIXI_RENDERER__` and a custom render loop) when both `stop` and `start` handlers are configured. Provide `isStarted` so the button reflects the real running state; otherwise the inspector tracks it from its own toggles. While stopped, the inspector keeps rendering `__PIXI_STAGE__` through `__PIXI_RENDERER__` so edits stay visible.
+
 ```ts
 import {
   configurePixiSceneInspectorTicker,
