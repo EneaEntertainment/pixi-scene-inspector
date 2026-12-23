@@ -1,4 +1,4 @@
-import { w as warn, g as getAttributeInfoFromFormat, d as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, e as BufferUsage, f as uniformParsers } from "./index-uYoUIDJz.js";
+import { w as warn, g as getAttributeInfoFromFormat, d as STENCIL_MODES, u as unsafeEvalSupported, B as Buffer, e as BufferUsage, f as uniformParsers } from "./index-BmxXgOM3.js";
 const textureBit = {
   name: "texture-bit",
   vertex: {
