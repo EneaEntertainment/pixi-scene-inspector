@@ -86,6 +86,17 @@
       <dd>Reparent selected node(s)</dd>
     </div>
     <div class="help-row">
+      <dt>Drag from top / left ruler</dt>
+      <dd>
+        Add a horizontal / vertical guide (whole pixels); drop outside the
+        canvas to remove it
+      </dd>
+    </div>
+    <div class="help-row">
+      <dt><kbd>⌘/Ctrl</kbd> + highlight move / scale drag</dt>
+      <dd>Snap selection bounds edges to guides; nodes with an anchor also snap the anchor</dd>
+    </div>
+    <div class="help-row">
       <dt><kbd>⌥/Alt</kbd> + scrub / arrows / 3D gizmo drag</dt>
       <dd>Snap value or transform to nearest step</dd>
     </div>
@@ -108,6 +119,13 @@
         <kbd>⌘/Ctrl</kbd>+<kbd>C</kbd> then <kbd>⌘/Ctrl</kbd>+<kbd>V</kbd>
       </dt>
       <dd>Move selected node(s) under the current selection</dd>
+    </div>
+    <div class="help-row">
+      <dt><kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd></dt>
+      <dd>
+        Undo the last edit; press again to redo it. Skipped if the game changed
+        the value since
+      </dd>
     </div>
     <div class="help-row">
       <dt><kbd>?</kbd></dt>

@@ -79,6 +79,7 @@ Open the extension action popup to change:
 | **Live refresh** | Interval 0–10 s in 0.5 s steps (**0** turns live refresh off). |
 | **Selection highlight** | Fill / stroke colors and fill alphas (idle + while dragging). |
 | **Highlight guides** | Guide lines from the selection box edges (idle and/or while dragging). |
+| **Guides** | Color of the guide lines dragged from the rulers. |
 | **Canvas pick** | **Canvas pick can select invisible nodes** (off by default). |
 
 Colors, guides, interval, hotkey, and pick preference sync via `chrome.storage.sync`. Panel layout and the in-panel **highlight** checkbox stay in page `localStorage`.
@@ -88,6 +89,16 @@ Colors, guides, interval, hotkey, and pick preference sync via `chrome.storage.s
 Enable **highlight** in the header (off by default) to outline the selected **2D** node on the game canvas. Anchor, when present, is marked with a small circle. The setting is remembered in `localStorage`.
 
 For a single selected **@pixi/3d** node the 2D outline is replaced by a **3D transform gizmo**. Modes: **W** move, **E** rotate, **R** scale (or the mode buttons in the top-right corner of the game shell). **X** toggles **local** / **world** space for move and rotate (**scale is always local**). Hold **Option/Alt** while dragging to snap (position / angle / scale steps). Multi-select hides the gizmo and draws the union of selected **2D** bounds only.
+
+### Rulers & guides (docked overlay)
+
+Enable **rulers** in the header (off by default, remembered in `localStorage`) to show a top and a left ruler along the game shell edges. Like docked panels, the rulers shrink the game shell by their width / height (and dispatch `resize`). Ruler units are the scene root's local coordinates, mapped through the root world transform, so a node at `1024` stays on ruler `1024` when the canvas resizes. If the root is rotated or flipped, rulers fall back to Pixi global (renderer screen) pixels, with `0` on the canvas edge.
+
+- Drag from the **top** ruler to add a horizontal guide, from the **left** ruler to add a vertical one. Guides always land on whole pixels.
+- Drag an existing guide to move it. Dropping a guide outside the visible canvas removes it; Esc cancels the drag.
+- Guides live for the page session only (cleared on reload) and are hidden while **rulers** is off.
+- Guide color is set in the extension popup (**Guides**).
+- Hold **⌘** (macOS) / **Ctrl** (Windows) while moving or scaling with the 2D highlight to snap the selection bounds to guides: vertical guides catch the left / right edge, horizontal guides the top / bottom edge. While moving, a node that has an `anchor` also snaps that anchor point to the same guides. Guide snap wins over **Option/Alt** step snap on that axis; **Shift** still locks the move axis.
 
 ### Properties panel (docked overlay)
 
@@ -129,6 +140,8 @@ With more than one node selected:
 
 ### Keyboard navigation
 
+Shortcuts below work while the inspector is open, wherever the keyboard focus is (except inside a text field). They stop as soon as the inspector is closed.
+
 | Key | Effect |
 | --- | --- |
 | `←` / `→` | Previous / next sibling (from primary; replaces a multi-selection) |
@@ -142,7 +155,18 @@ With more than one node selected:
 | `x` | Toggle 3D gizmo **local** / **world** space (move & rotate; scale stays local) |
 | Esc | Clear selection (also cancels an in-progress drag / number scrub, or closes help) |
 | Shift+Esc | Restore selection cleared by Esc (if nothing else is selected and the tree is unchanged) |
+| ⌘/Ctrl+Z | Undo the last edit; press again to redo it (see below) |
 | `?` | Toggle shortcuts help |
+
+### Undo / redo
+
+The inspector keeps only the **last** edit. **⌘/Ctrl+Z** reverts it; pressing it again re-applies it.
+
+- Works while the inspector is open, even after clicking into the game or picking a node with **⌘+⌥** / **Ctrl+Alt**+click. Inside a text field, **⌘/Ctrl+Z** keeps the browser's own text undo. Closing the inspector drops the undo history.
+- Covered edits: Properties fields (numbers, checkboxes, selects, colors, text, textures, fill stops), multi-select transform, 2D highlight drag, 3D gizmo drag, `visible` toggle (a multi-selection counts as one step), and text style paste.
+- A scrub, a run of arrow nudges, or a color pick on the same field counts as one step.
+- Undo / redo is skipped if the game changed the value since the edit, or if the node was destroyed.
+- Not recorded: reparenting (drag & drop, copy / paste), Spine / animation / Model3D playback, ticker, guides, and camera view actions.
 
 ### Reparent
 
@@ -176,6 +200,8 @@ installPixiSceneInspectorHotkey();
 `configurePixiSceneInspectorSettings` uses the **same settings shape** as the extension popup (hotkey, highlight colors / guides, live refresh, pick invisible). Values are applied immediately and persisted to `localStorage` (pass `{ persist: false }` to skip). `getPixiSceneInspectorSettings()` returns the live snapshot. `installPixiSceneInspectorHotkey` / `dockPixiSceneInspector` also accept `settings?: Partial<InspectorSettings>` and rehydrate any previously saved page config when no `settings` are passed.
 
 The ticker stop/play button calls `app.ticker.stop()` / `start()` (and `Ticker.shared` when that is a different instance). When the inspector is imported as a module, override those defaults with `configurePixiSceneInspectorTicker`. If a handler is omitted, that action keeps the default ticker behavior. A provided handler replaces the default for that action, including `Ticker.shared`. Pass `null` to clear the override.
+
+The button is also shown without `__PIXI_APP__` (for example with only `__PIXI_STAGE__` / `__PIXI_RENDERER__` and a custom render loop) when both `stop` and `start` handlers are configured. Provide `isStarted` so the button reflects the real running state; otherwise the inspector tracks it from its own toggles. While stopped, the inspector keeps rendering `__PIXI_STAGE__` through `__PIXI_RENDERER__` so edits stay visible.
 
 ```ts
 import {

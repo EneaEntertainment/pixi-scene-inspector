@@ -112,17 +112,60 @@ function applyTickerRunning(ticker: AppTicker, running: boolean, win: PageGlobal
     }
 }
 
-export function readAppTickerState(win: PageGlobals = globalThis as PageGlobals): AppTickerState | null
-{
-    const ticker = readApplicationTicker(win);
+let handlerOnlyStarted = true;
 
-    if (ticker === null)
+type HandlerOnlyTicker = {
+    start: () => void;
+    stop: () => void;
+    isStarted?: () => boolean;
+};
+
+function readHandlerOnlyTicker(win: PageGlobals): HandlerOnlyTicker | null
+{
+    const handlers = readPixiSceneInspectorTickerHandlers(win);
+
+    if (handlers === null || handlers.start === undefined || handlers.stop === undefined)
     {
         return null;
     }
 
     return {
-        started: ticker.started === true,
+        start     : handlers.start,
+        stop      : handlers.stop,
+        isStarted : handlers.isStarted,
+    };
+}
+
+function isHandlerOnlyTickerStarted(ticker: HandlerOnlyTicker): boolean
+{
+    if (ticker.isStarted === undefined)
+    {
+        return handlerOnlyStarted;
+    }
+
+    return ticker.isStarted() === true;
+}
+
+export function readAppTickerState(win: PageGlobals = globalThis as PageGlobals): AppTickerState | null
+{
+    const ticker = readApplicationTicker(win);
+
+    if (ticker !== null)
+    {
+        return {
+            started: ticker.started === true,
+        };
+    }
+
+    const handlerOnly = readHandlerOnlyTicker(win);
+
+    if (handlerOnly === null)
+    {
+        return null;
+    }
+
+    return {
+        started: isHandlerOnlyTickerStarted(handlerOnly),
     };
 }
 
@@ -130,12 +173,32 @@ export function toggleAppTicker(win: PageGlobals = globalThis as PageGlobals): b
 {
     const ticker = readApplicationTicker(win);
 
-    if (ticker === null)
+    if (ticker !== null)
+    {
+        applyTickerRunning(ticker, ticker.started !== true, win);
+
+        return true;
+    }
+
+    const handlerOnly = readHandlerOnlyTicker(win);
+
+    if (handlerOnly === null)
     {
         return false;
     }
 
-    applyTickerRunning(ticker, ticker.started !== true, win);
+    const running = !isHandlerOnlyTickerStarted(handlerOnly);
+
+    handlerOnlyStarted = running;
+
+    if (running)
+    {
+        handlerOnly.start();
+    }
+    else
+    {
+        handlerOnly.stop();
+    }
 
     return true;
 }

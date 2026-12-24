@@ -206,6 +206,10 @@ export type PixiRendererHandle = {
     };
 
     render?: (target: unknown) => unknown;
+
+    renderPipes?: {
+        dom?: unknown;
+    };
 };
 
 export type PageGlobals = typeof globalThis & {

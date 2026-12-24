@@ -1,6 +1,7 @@
 import { findPixiCanvas } from '../page-ops/geometry';
 import { pickPathIdAt } from '../page-ops/pick';
 import { DEFAULT_PICK_INCLUDE_HIDDEN, readPickIncludeHiddenAttr, subscribePickIncludeHidden } from '../pick-settings';
+import { isApplePlatform } from '../platform';
 
 import type { PageGlobals } from '../page-ops/pixi-node';
 
@@ -12,14 +13,6 @@ export type ClickToSelectOptions = {
 
 const TREE_ID = 'pixi-scene-inspector-tree';
 const PROPS_ID = 'pixi-scene-inspector-properties';
-
-function isApplePlatform(): boolean
-{
-    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-    const platform = nav.userAgentData?.platform ?? navigator.platform ?? '';
-
-    return (/mac|iphone|ipad|ipod/i).test(platform) || (/Mac OS X/).test(navigator.userAgent);
-}
 
 type CanvasPickModifierEvent = {
     altKey: boolean;

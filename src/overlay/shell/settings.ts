@@ -44,6 +44,7 @@ type SceneInspectorSettings = {
     propertyExport?: PropertyExportSettings;
     propertyExportOutput?: PropertyExportOutputMode;
     highlight?: boolean;
+    rulers?: boolean;
 };
 
 const TEXTURE_PICKER_VIEW_MODES: Array<TexturePickerViewMode> = [
@@ -368,6 +369,11 @@ function normalizeSettings(raw: Record<string, unknown>): SceneInspectorSettings
         settings.highlight = raw.highlight;
     }
 
+    if (typeof raw.rulers === 'boolean')
+    {
+        settings.rulers = raw.rulers;
+    }
+
     return settings;
 }
 
@@ -439,6 +445,7 @@ function writeSettings(patch: SceneInspectorSettings)
         ?? current.propertyExportOutput;
 
     const highlight = patch.highlight ?? current.highlight;
+    const rulers = patch.rulers ?? current.rulers;
 
     const texturePicker = mergeTexturePickerSettings(
         current.texturePicker,
@@ -493,6 +500,11 @@ function writeSettings(patch: SceneInspectorSettings)
         next.highlight = highlight;
     }
 
+    if (typeof rulers === 'boolean')
+    {
+        next.rulers = rulers;
+    }
+
     try
     {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
@@ -535,6 +547,16 @@ export function readHighlightEnabled(): boolean
 export function writeHighlightEnabled(enabled: boolean)
 {
     writeSettings({ highlight: enabled });
+}
+
+export function readRulersEnabled(): boolean
+{
+    return readSettings().rulers === true;
+}
+
+export function writeRulersEnabled(enabled: boolean)
+{
+    writeSettings({ rulers: enabled });
 }
 
 export function readPanelSettings(key: PanelSettingsKey): PanelSettings

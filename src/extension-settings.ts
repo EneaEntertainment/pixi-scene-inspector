@@ -28,6 +28,11 @@ import {
     normalizeMaskOutline,
 } from './mask-outline-settings';
 import { normalizePickIncludeHidden, PICK_INCLUDE_HIDDEN_STORAGE_KEY } from './pick-settings';
+import {
+    DEFAULT_RULER_GUIDES,
+    normalizeRulerGuides,
+    RULER_GUIDES_STORAGE_KEY,
+} from './ruler-guide-settings';
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
@@ -35,6 +40,7 @@ import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
 import type { InspectorSettings } from './inspector-settings';
 import type { MaskOutlineSettings } from './mask-outline-settings';
+import type { RulerGuidesSettings } from './ruler-guide-settings';
 
 export {
     resolveLiveRefreshInterval,
@@ -54,6 +60,7 @@ export const EXTENSION_SETTINGS_STORAGE_KEYS = [
     HIT_AREA_STORAGE_KEY,
     HIT_AREA_LEGACY_COLORS_STORAGE_KEY,
     MASK_OUTLINE_STORAGE_KEY,
+    RULER_GUIDES_STORAGE_KEY,
     LIVE_REFRESH_INTERVAL_STORAGE_KEY,
     PICK_INCLUDE_HIDDEN_STORAGE_KEY,
 ] as const;
@@ -149,6 +156,26 @@ export async function resetMaskOutline(): Promise<MaskOutlineSettings>
     const next = { ...DEFAULT_MASK_OUTLINE };
 
     await writeMaskOutline(next);
+
+    return next;
+}
+
+export async function writeRulerGuides(settings: RulerGuidesSettings): Promise<RulerGuidesSettings>
+{
+    const next = normalizeRulerGuides(settings);
+
+    await writeSync({
+        [RULER_GUIDES_STORAGE_KEY]: next,
+    });
+
+    return next;
+}
+
+export async function resetRulerGuides(): Promise<RulerGuidesSettings>
+{
+    const next = { ...DEFAULT_RULER_GUIDES };
+
+    await writeRulerGuides(next);
 
     return next;
 }

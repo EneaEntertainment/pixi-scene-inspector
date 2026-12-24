@@ -1,8 +1,17 @@
+import { trackEdit } from '../../edit-history';
 import { isNodeAlive } from '../../page-ops/pixi-node';
 import { isAimable3D, isCamera3D } from '../../page-ops/props-3d';
 import { resolveAliveNodesByIds } from '../../page-ops/resolve-selection';
 import { clearSelectionIds } from '../../page-ops/selection-ids';
 import { typeNameOf } from '../../page-ops/types';
+import {
+    fillStopsTarget,
+    nodeSnapshotsTarget,
+    textStyleTarget,
+    textureTarget,
+    trackNodeNumberEdit,
+    valueMappingTarget,
+} from '../edit-targets';
 import { openExportDialog } from '../export';
 import { createAim3DSection } from './aim-3d-section';
 import { createAnimatedSpriteSection } from './animated-sprite-section';
@@ -30,7 +39,14 @@ import { createModel3DSection } from './model-3d-section';
 import { mapsForNode } from './node';
 import { createSpineSection } from './spine-section';
 import { createPropertiesTabs } from './tabs';
-import { textMapsForNode } from './text';
+import {
+    canCopyTextStyle,
+    canPasteTextStyle,
+    copyTextStyle,
+    createTextStylePaste,
+    textMapsForNode,
+} from './text';
+import { createTextStyleToolbar } from './text-style-toolbar';
 import { createTextureSection } from './texture-section';
 import { applyTransformNumber, MULTI_TRANSFORM_KEYS } from './transform-apply';
 
@@ -42,13 +58,18 @@ import type { PropertyExportSectionId, SectionSpec } from './catalog';
 import type { FieldBooleanKey, FieldNumberKey, FieldStringKey } from './keys';
 import type { NodePropertyMaps, NumberPropertyKey } from './node';
 import type { OptionalPropertiesTabId, PropertiesTabId } from './tabs';
-import type { FillColorStop, TextFillPropertyKey, TextPropertyMaps } from './text';
+import type { CopiedTextStyle, FillColorStop, TextFillPropertyKey, TextPropertyMaps } from './text';
 
 const POLL_MS = 200;
 
 function emptyTextMaps(): TextPropertyMaps
 {
     return { numbers: [], booleans: [], strings: [], fillStops: null };
+}
+
+function isUntrackedKey(key: string): boolean
+{
+    return key.startsWith('animation.');
 }
 
 type FieldBinding = {
@@ -208,30 +229,49 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
     {
         if (selectedIds.length > 1)
         {
-            applyTransformNumber(resolveAliveNodesByIds(selectedIds), key as NumberPropertyKey, value, info);
+            const nodes = resolveAliveNodesByIds(selectedIds);
+            const numberKey = key as NumberPropertyKey;
+
+            trackEdit(
+                nodeSnapshotsTarget(nodes, [numberKey]),
+                () => applyTransformNumber(nodes, numberKey, value, info),
+                info.source === 'input' ? undefined : { owner: element, key: `${key}\n${selectedIds.join('\n')}` },
+            );
 
             return;
         }
 
-        if (!isNodeAlive(selectedNode()))
+        const node = selectedNode();
+
+        if (!isNodeAlive(node))
         {
             return;
         }
 
-        resolveNumberMap(currentExportMaps(), key)?.set(value);
+        const mapping = resolveNumberMap(currentExportMaps(), key);
+
+        if (mapping === undefined)
+        {
+            return;
+        }
+
+        if (isUntrackedKey(key))
+        {
+            mapping.set(value);
+
+            return;
+        }
+
+        trackNodeNumberEdit(
+            node,
+            key,
+            mapping,
+            () => mapping.set(value),
+            info.source === 'input' ? undefined : { owner: node, key },
+        );
     }
 
     function applyBoolean(key: FieldBooleanKey, value: boolean)
-    {
-        if (!isNodeAlive(selectedNode()))
-        {
-            return;
-        }
-
-        resolveBooleanMap(currentExportMaps(), key)?.set(value);
-    }
-
-    function applyString(key: FieldStringKey, value: string)
     {
         const node = selectedNode();
 
@@ -240,21 +280,101 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             return;
         }
 
-        resolveStringMap(currentExportMaps(), key)?.set(value);
+        const mapping = resolveBooleanMap(currentExportMaps(), key);
 
-        if (key === 'label' || key === 'name')
+        if (mapping === undefined)
         {
-            const typeName = typeNameOf(node);
-            const display = value || typeName || null;
-
-            selectedNodeName = display;
-
-            selection.publish({
-                id   : selectedId,
-                name : display,
-                ids  : selectedId ? [selectedId] : [],
-            });
+            return;
         }
+
+        if (isUntrackedKey(key))
+        {
+            mapping.set(value);
+
+            return;
+        }
+
+        trackEdit(valueMappingTarget(node, mapping), () => mapping.set(value));
+    }
+
+    function publishNodeName(node: PixiNode, value: string)
+    {
+        if (node !== selectedNode())
+        {
+            return;
+        }
+
+        const typeName = typeNameOf(node);
+        let display: string | null = null;
+
+        if (value !== '')
+        {
+            display = value;
+        }
+        else if (typeName !== '')
+        {
+            display = typeName;
+        }
+
+        selectedNodeName = display;
+
+        selection.publish({
+            id   : selectedId,
+            name : display,
+            ids  : selectedId ? [selectedId] : [],
+        });
+    }
+
+    function applyString(key: FieldStringKey, value: string, mergeable = false)
+    {
+        const node = selectedNode();
+
+        if (!isNodeAlive(node))
+        {
+            return;
+        }
+
+        const mapping = resolveStringMap(currentExportMaps(), key);
+
+        if (mapping === undefined)
+        {
+            return;
+        }
+
+        if (isUntrackedKey(key))
+        {
+            mapping.set(value);
+
+            return;
+        }
+
+        const renames = key === 'label' || key === 'name';
+        const target = valueMappingTarget(node, mapping);
+
+        trackEdit(
+            renames
+                ? {
+                    ...target,
+                    write: (next) =>
+                    {
+                        target.write(next);
+                        publishNodeName(node, next);
+                    },
+                }
+                : target,
+            () => mapping.set(value),
+            mergeable ? { owner: node, key } : undefined,
+        );
+
+        if (renames)
+        {
+            publishNodeName(node, value);
+        }
+    }
+
+    function applyColorString(key: FieldStringKey, value: string)
+    {
+        applyString(key, value, true);
     }
 
     function applyTextureString(key: FieldStringKey, value: string): string | null
@@ -281,7 +401,14 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             return before;
         }
 
-        mapping.set(trimmed);
+        if (key === 'texture')
+        {
+            trackEdit(textureTarget(node), () => mapping.set(trimmed));
+        }
+        else
+        {
+            trackEdit(valueMappingTarget(node, mapping), () => mapping.set(trimmed));
+        }
 
         const after = mapping.get() ?? '';
 
@@ -295,17 +422,15 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
     function applyFillStops(key: TextFillPropertyKey, value: Array<FillColorStop>)
     {
-        if (!isNodeAlive(selectedNode()))
+        const node = selectedNode();
+        const mapping = textMaps.fillStops;
+
+        if (!isNodeAlive(node) || key !== 'style.fill' || mapping === null)
         {
             return;
         }
 
-        if (key !== 'style.fill')
-        {
-            return;
-        }
-
-        textMaps.fillStops?.set(value);
+        trackEdit(fillStopsTarget(node, mapping), () => mapping.set(value), { owner: node, key });
     }
 
     function openSectionExport(sectionId: PropertyExportSectionId, title: string)
@@ -389,7 +514,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             }
             else if (fieldSpec.kind === 'color')
             {
-                const field = createColorField(fieldSpec, applyString);
+                const field = createColorField(fieldSpec, applyColorString);
 
                 fields.push(bindField(
                     field,
@@ -563,6 +688,48 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
     }
 
     buildTabSections(textHost, TEXT_FORM_SECTIONS);
+
+    let copiedTextStyle: CopiedTextStyle | undefined;
+
+    const textStyleToolbar = createTextStyleToolbar(
+        () =>
+        {
+            const copied = copyTextStyle(selectedNode());
+
+            if (copied === undefined)
+            {
+                return;
+            }
+
+            copiedTextStyle = copied;
+            textStyleToolbar.flashCopied();
+            syncFromNode();
+        },
+        () =>
+        {
+            const node = selectedNode();
+            const paste = createTextStylePaste(copiedTextStyle, node);
+
+            if (paste !== undefined && isNodeAlive(node))
+            {
+                trackEdit(textStyleTarget(node), paste.apply);
+            }
+
+            syncFromNode();
+        },
+    );
+
+    const textContentSection = textHost.built.find((section) => section.id === 'textContent');
+
+    if (textContentSection)
+    {
+        textContentSection.root.after(textStyleToolbar.root);
+    }
+    else
+    {
+        textHost.pane.prepend(textStyleToolbar.root);
+    }
+
     buildTabSections(materialHost, MATERIAL_FORM_SECTIONS);
     buildTabSections(lightHost, LIGHT_FORM_SECTIONS);
     buildTabSections(cameraHost, CAMERA_FORM_SECTIONS);
@@ -875,6 +1042,15 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                 {
                     hideBuiltSections(entry.host.built);
                 }
+            }
+
+            if (hasText)
+            {
+                textStyleToolbar.sync({
+                    canCopy        : canCopyTextStyle(node),
+                    canPaste       : canPasteTextStyle(copiedTextStyle, node),
+                    copiedTypeName : copiedTextStyle?.typeName,
+                });
             }
 
             spineSection.sync(node);

@@ -31,12 +31,14 @@ export const treeDragGesture = createGestureGate();
 export const highlightTransformGesture = createGestureGate();
 export const exportDialogGesture = createGestureGate();
 export const texturePickerGesture = createGestureGate();
+export const rulerGuideGesture = createGestureGate();
 
 export function isBlockingGestureActive(): boolean
 {
     return numberDragGesture.isActive()
         || treeDragGesture.isActive()
         || highlightTransformGesture.isActive()
+        || rulerGuideGesture.isActive()
         || exportDialogGesture.isActive()
         || texturePickerGesture.isActive();
 }

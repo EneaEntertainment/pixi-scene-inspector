@@ -28,13 +28,24 @@ export function floatIconSvg(): string
     );
 }
 
-export function copyIconSvg(): string
+export function copyIconSvg(size = 14): string
 {
     return (
-        '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">'
+        `<svg width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true">`
         + '<rect x="4.5" y="4.5" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'
         + '<path d="M9.5 4.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"'
         + ' fill="none" stroke="currentColor" stroke-width="1.5"/>'
+        + '</svg>'
+    );
+}
+
+export function pasteIconSvg(size = 14): string
+{
+    return (
+        `<svg width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true">`
+        + '<rect x="2.5" y="2.5" width="9" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+        + '<rect x="5" y="1.25" width="4" height="2.5" rx="0.5" fill="currentColor"/>'
+        + '<path d="M5 7h4M5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
         + '</svg>'
     );
 }

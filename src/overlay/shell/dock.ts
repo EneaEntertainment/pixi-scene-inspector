@@ -7,16 +7,19 @@ import {
     readHotkeyAttr,
 } from '../../hotkey';
 import { applyPixiSceneInspectorMountSettings } from '../../page-inspector-settings';
+import { installDomPipeOffsetFix } from '../../page-ops/dom-pipe-offset-fix';
 import { installPausedSceneRender } from '../../page-ops/paused-render';
 import { createSelectionChannel } from '../../selection-channel';
 import { mountPixiSceneInspector } from '../mount';
 import { createPropertiesPanel, type PropertiesPanel } from '../properties/panel';
+import { installRulers, RULER_SIZE } from '../rulers';
 import { installSelectionHighlight } from '../selection-highlight';
-import { readPanelSettings } from './settings';
+import { readPanelSettings, readRulersEnabled } from './settings';
 import { createTreePanel } from './tree-panel';
 import { installViewportPatches, readNumberGetter, triggerResize } from './viewport';
 
 import type { HotkeyChord } from '../../hotkey';
+import type { PageGlobals } from '../../page-ops/pixi-node';
 import type { MountedPixiSceneInspector, MountPixiSceneInspectorOptions } from '../mount';
 
 const SHELL_ID = 'pixi-scene-inspector-shell';
@@ -232,7 +235,27 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
 
     cleanups.push(() => pausedSceneRender.destroy());
 
-    const selectionHighlight = installSelectionHighlight();
+    const domPipeOffsetFix = installDomPipeOffsetFix();
+
+    cleanups.push(() => domPipeOffsetFix.destroy());
+
+    const rulers = installRulers(shell);
+
+    cleanups.push(() => rulers.destroy());
+
+    const applyRulersInset = (enabled: boolean) =>
+    {
+        const inset = enabled ? `${RULER_SIZE}px` : '0';
+
+        shell.style.left = inset;
+        shell.style.top = inset;
+    };
+
+    applyRulersInset(readRulersEnabled());
+
+    const selectionHighlight = installSelectionHighlight(globalThis as PageGlobals, {
+        getGuides: () => rulers.snapGuides(),
+    });
 
     cleanups.push(() => selectionHighlight.destroy());
 
@@ -265,6 +288,13 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
         selection,
 
         setHighlightEnabled: selectionHighlight.setEnabled,
+
+        setRulersEnabled: (enabled) =>
+        {
+            rulers.setEnabled(enabled);
+            applyRulersInset(enabled);
+            triggerResize();
+        },
 
         onBarReady: (bar) =>
         {

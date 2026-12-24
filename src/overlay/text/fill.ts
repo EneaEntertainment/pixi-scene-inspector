@@ -212,7 +212,7 @@ function ctorFromUnknown(value: unknown): FillGradientCtor | null
     return ctor as FillGradientCtor;
 }
 
-function gradientFromFill(fill: unknown): FillGradientLike | null
+export function gradientFromFill(fill: unknown): FillGradientLike | null
 {
     if (isFillGradientLike(fill))
     {
@@ -227,6 +227,86 @@ function gradientFromFill(fill: unknown): FillGradientLike | null
     const nested = (fill as Record<string, unknown>).fill;
 
     return isFillGradientLike(nested) ? nested : null;
+}
+
+const GRADIENT_RUNTIME_KEYS = new Set(['uid', '_tick', 'texture', 'transform']);
+
+function cloneGradientField(value: unknown): unknown
+{
+    if (Array.isArray(value))
+    {
+        return value.map(cloneGradientField);
+    }
+
+    if (value === null || typeof value !== 'object')
+    {
+        return value;
+    }
+
+    const proto = Object.getPrototypeOf(value);
+
+    if (proto === Object.prototype || proto === null)
+    {
+        const copy: Record<string, unknown> = {};
+
+        for (const [key, entry] of Object.entries(value))
+        {
+            copy[key] = cloneGradientField(entry);
+        }
+
+        return copy;
+    }
+
+    const point = value as { x?: unknown; y?: unknown };
+
+    if (typeof point.x === 'number' && typeof point.y === 'number')
+    {
+        return { x: point.x, y: point.y };
+    }
+
+    return value;
+}
+
+export function cloneFillGradient(gradient: FillGradientLike): FillGradientLike | null
+{
+    const FillGradient = ctorFromUnknown(gradient);
+
+    if (FillGradient === null)
+    {
+        return null;
+    }
+
+    let copy: unknown;
+
+    try
+    {
+        copy = new FillGradient();
+    }
+    catch
+    {
+        return null;
+    }
+
+    if (copy === null || typeof copy !== 'object')
+    {
+        return null;
+    }
+
+    const target = copy as Record<string, unknown>;
+
+    for (const [key, value] of Object.entries(gradient))
+    {
+        if (GRADIENT_RUNTIME_KEYS.has(key))
+        {
+            continue;
+        }
+
+        target[key] = cloneGradientField(value);
+    }
+
+    target.texture = null;
+
+    return isFillGradientLike(copy) ? copy : null;
 }
 
 function hasFinitePoint(point: { x?: unknown; y?: unknown } | undefined): boolean

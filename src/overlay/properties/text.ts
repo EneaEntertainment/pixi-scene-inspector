@@ -5,6 +5,13 @@ export {
     findTextStringMap,
     textMapsForNode,
 } from '../text/maps';
+export type { CopiedTextStyle, TextStyleCommand } from '../text/style-clipboard';
+export {
+    canCopyTextStyle,
+    canPasteTextStyle,
+    copyTextStyle,
+    createTextStylePaste,
+} from '../text/style-clipboard';
 export type {
     FillColorStop,
     FillGradientType,

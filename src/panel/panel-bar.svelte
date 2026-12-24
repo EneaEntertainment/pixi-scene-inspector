@@ -13,6 +13,8 @@
     isolateLabel: string | null;
     highlightEnabled: boolean;
     onhighlightEnabledChange: (value: boolean) => void;
+    rulersEnabled: boolean;
+    onrulersEnabledChange: (value: boolean) => void;
     autoRefresh: boolean;
     liveRefreshAvailable: boolean;
     onautoRefreshChange: (value: boolean) => void;
@@ -30,6 +32,8 @@
     isolateLabel,
     highlightEnabled,
     onhighlightEnabledChange,
+    rulersEnabled,
+    onrulersEnabledChange,
     autoRefresh,
     liveRefreshAvailable,
     onautoRefreshChange,
@@ -131,12 +135,12 @@
       + naturalWidth(metaEl, hiddenMetaWidth)
       + leftGap
       + helpEl.offsetWidth;
+    const rightWidth = Math.max(rightEl.offsetWidth, rightEl.scrollWidth);
     const needed = pad
-      + leftWidth
+      + (Math.max(leftWidth, rightWidth) * 2)
       + barGap
       + centerEl.offsetWidth
-      + barGap
-      + rightEl.offsetWidth;
+      + barGap;
 
     compact = needed > barEl.clientWidth + 0.5;
   }
@@ -238,6 +242,17 @@
         }}
       />
       highlight
+    </label>
+    <label class="toggle">
+      <input
+        type="checkbox"
+        checked={rulersEnabled}
+        onchange={(e) => {
+          onrulersEnabledChange(e.currentTarget.checked);
+          e.currentTarget.blur();
+        }}
+      />
+      rulers
     </label>
     <label
       class="toggle"
