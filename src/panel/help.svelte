@@ -94,7 +94,7 @@
     </div>
     <div class="help-row">
       <dt><kbd>⌘/Ctrl</kbd> + highlight move / scale drag</dt>
-      <dd>Snap selection bounds edges to guides</dd>
+      <dd>Snap selection bounds edges to guides; nodes with an anchor also snap the anchor</dd>
     </div>
     <div class="help-row">
       <dt><kbd>⌥/Alt</kbd> + scrub / arrows / 3D gizmo drag</dt>

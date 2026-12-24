@@ -7,7 +7,7 @@ import { nodeSnapshotsTarget } from '../edit-targets';
 import { snapToStep } from '../fields/number-drag';
 import { writeTransformNumber } from '../properties/transform-apply';
 import { ANGLE_STEP, GUIDE_SNAP_PX, POSITION_STEP, SCALE_STEP } from './constants';
-import { readLocalBoundsForHighlight, readPivot, readWorldTransform, worldCorners } from './geometry';
+import { hasAnchor, readLocalBoundsForHighlight, readPivot, readWorldTransform, worldCorners } from './geometry';
 import {
     type GlobalBounds,
     guideValues,
@@ -36,6 +36,8 @@ type NodeSnapRect = {
     originX: number;
     originY: number;
     bounds: GlobalBounds;
+    anchorX: number | undefined;
+    anchorY: number | undefined;
 };
 
 function readNodeSnapRect(node: PixiNode): NodeSnapRect | null
@@ -52,6 +54,7 @@ function readNodeSnapRect(node: PixiNode): NodeSnapRect | null
     const xs = corners.map((corner) => corner.x);
     const ys = corners.map((corner) => corner.y);
     const pivot = readPivot(node) ?? { x: 0, y: 0 };
+    const anchored = hasAnchor(node);
 
     return {
         originX : (matrix.a * pivot.x) + (matrix.c * pivot.y) + matrix.tx,
@@ -62,6 +65,8 @@ function readNodeSnapRect(node: PixiNode): NodeSnapRect | null
             maxX : Math.max(...xs),
             maxY : Math.max(...ys),
         },
+        anchorX : anchored ? matrix.tx : undefined,
+        anchorY : anchored ? matrix.ty : undefined,
     };
 }
 
@@ -227,11 +232,26 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         }
 
         const guides = getGuides();
+        const xEdges = [bounds.minX + dx, bounds.maxX + dx];
+        const yEdges = [bounds.minY + dy, bounds.maxY + dy];
+
+        for (const rect of dragSnapRects)
+        {
+            if (rect.anchorX !== undefined)
+            {
+                xEdges.push(rect.anchorX + dx);
+            }
+
+            if (rect.anchorY !== undefined)
+            {
+                yEdges.push(rect.anchorY + dy);
+            }
+        }
 
         if (!lockedX)
         {
             const offset = nearestGuideOffset(
-                [bounds.minX + dx, bounds.maxX + dx],
+                xEdges,
                 guideValues(guides, 'vertical'),
                 GUIDE_SNAP_PX / base.canvasScaleX,
             );
@@ -246,7 +266,7 @@ export function attachHighlightTransformDrag(host: HighlightDragHost): Highlight
         if (!lockedY)
         {
             const offset = nearestGuideOffset(
-                [bounds.minY + dy, bounds.maxY + dy],
+                yEdges,
                 guideValues(guides, 'horizontal'),
                 GUIDE_SNAP_PX / base.canvasScaleY,
             );
