@@ -10,6 +10,5 @@ export const RULER_LABEL_MIN_PX = 50;
 export const RULER_MINOR_MIN_PX = 5;
 export const RULER_MID_TICK = 8;
 export const RULER_MINOR_TICK = 4;
-export const GUIDE_COLOR = '#00e5ff';
 export const GUIDE_HIT_SIZE = 7;
 export const GUIDE_REMOVE_OPACITY = '0.35';

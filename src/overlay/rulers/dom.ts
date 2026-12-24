@@ -1,5 +1,5 @@
+import { rulerGuideColor } from '../../ruler-guide-settings';
 import {
-    GUIDE_COLOR,
     GUIDE_HIT_SIZE,
     RULER_BACKGROUND,
     RULER_BORDER,
@@ -97,7 +97,7 @@ export function createRulersDom(): RulersDom
         display       : 'none',
         padding       : '1px 4px',
         font          : '10px ui-monospace, SFMono-Regular, Menlo, monospace',
-        color         : GUIDE_COLOR,
+        color         : rulerGuideColor(),
         background    : 'rgba(0, 0, 0, 0.8)',
         whiteSpace    : 'nowrap',
         pointerEvents : 'none',
@@ -138,13 +138,38 @@ export function createGuideElement(axis: GuideAxis): HTMLDivElement
         top           : vertical ? '0' : lineOffset,
         width         : vertical ? '1px' : '100%',
         height        : vertical ? '100%' : '1px',
-        background    : GUIDE_COLOR,
+        background    : rulerGuideColor(),
         pointerEvents : 'none',
     });
 
     hit.appendChild(line);
 
     return hit;
+}
+
+function paintGuideElement(el: HTMLDivElement)
+{
+    const line = el.firstElementChild;
+
+    if (line instanceof HTMLElement)
+    {
+        line.style.background = rulerGuideColor();
+    }
+}
+
+export function applyRulerGuidePaint(dom: RulersDom)
+{
+    const color = rulerGuideColor();
+
+    dom.valueLabel.style.color = color;
+
+    for (const child of Array.from(dom.guidesLayer.children))
+    {
+        if (child instanceof HTMLDivElement)
+        {
+            paintGuideElement(child);
+        }
+    }
 }
 
 export function placeGuideElement(el: HTMLDivElement, axis: GuideAxis, position: number)

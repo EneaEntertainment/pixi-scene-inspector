@@ -1,9 +1,10 @@
 import { rulerGuideGesture } from '../../gesture-active';
 import { findPixiCanvas, type MatrixLike, readScreenSize } from '../../page-ops/geometry';
+import { subscribeRulerGuides } from '../../ruler-guide-settings';
 import { readRulersEnabled } from '../shell/settings';
 import { GUIDE_REMOVE_OPACITY, RULER_SIZE } from './constants';
 import { readRulerStageMatrix, screenToStage, stageToScreen } from './coords';
-import { createGuideElement, createRulersDom, placeGuideElement } from './dom';
+import { applyRulerGuidePaint, createGuideElement, createRulersDom, placeGuideElement } from './dom';
 import { drawRuler } from './draw';
 import { addGuide, listGuides, removeGuide, updateGuide } from './guides';
 
@@ -114,6 +115,10 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
     const dom = createRulersDom();
     const { root, guidesLayer, topRuler, leftRuler, valueLabel } = dom;
     const guideElements = new Map<number, HTMLDivElement>();
+    const unsubscribeRulerGuides = subscribeRulerGuides(() =>
+    {
+        applyRulerGuidePaint(dom);
+    });
 
     let enabled = readRulersEnabled();
     let destroyed = false;
@@ -478,6 +483,7 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
         {
             destroyed = true;
 
+            unsubscribeRulerGuides();
             endDrag(false);
             stop();
             root.remove();

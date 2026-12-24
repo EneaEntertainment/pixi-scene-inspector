@@ -79,6 +79,7 @@ Open the extension action popup to change:
 | **Live refresh** | Interval 0–10 s in 0.5 s steps (**0** turns live refresh off). |
 | **Selection highlight** | Fill / stroke colors and fill alphas (idle + while dragging). |
 | **Highlight guides** | Guide lines from the selection box edges (idle and/or while dragging). |
+| **Guides** | Color of the guide lines dragged from the rulers. |
 | **Canvas pick** | **Canvas pick can select invisible nodes** (off by default). |
 
 Colors, guides, interval, hotkey, and pick preference sync via `chrome.storage.sync`. Panel layout and the in-panel **highlight** checkbox stay in page `localStorage`.
@@ -96,6 +97,7 @@ Enable **rulers** in the header (off by default, remembered in `localStorage`) t
 - Drag from the **top** ruler to add a horizontal guide, from the **left** ruler to add a vertical one. Guides always land on whole pixels.
 - Drag an existing guide to move it. Dropping a guide outside the visible canvas removes it; Esc cancels the drag.
 - Guides live for the page session only (cleared on reload) and are hidden while **rulers** is off.
+- Guide color is set in the extension popup (**Guides**).
 - Hold **⌘** (macOS) / **Ctrl** (Windows) while moving or scaling with the 2D highlight to snap the selection bounds to guides: vertical guides catch the left / right edge, horizontal guides the top / bottom edge. While moving, a node that has an `anchor` also snaps that anchor point to the same guides. Guide snap wins over **Option/Alt** step snap on that axis; **Shift** still locks the move axis.
 
 ### Properties panel (docked overlay)

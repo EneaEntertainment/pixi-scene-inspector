@@ -3,12 +3,14 @@ import {
     resetHighlightColors,
     resetHitArea,
     resetMaskOutline,
+    resetRulerGuides,
     writeHighlightColors,
     writeHighlightGuides,
     writeHitArea,
     writeLiveRefreshInterval,
     writeMaskOutline,
     writePickIncludeHidden,
+    writeRulerGuides,
     writeToggleHotkey,
 } from './extension-settings';
 import { DEFAULT_HIGHLIGHT_COLORS, normalizeHighlightAlpha, normalizeHighlightColor } from './highlight-colors';
@@ -24,12 +26,14 @@ import {
 } from './live-refresh';
 import { DEFAULT_MASK_OUTLINE } from './mask-outline-settings';
 import { DEFAULT_PICK_INCLUDE_HIDDEN } from './pick-settings';
+import { DEFAULT_RULER_GUIDES } from './ruler-guide-settings';
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
 import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
 import type { MaskOutlineSettings } from './mask-outline-settings';
+import type { RulerGuidesSettings } from './ruler-guide-settings';
 
 function requireInput(id: string): HTMLInputElement
 {
@@ -81,15 +85,18 @@ const hitAreaEnabledInput = requireInput('hit-area-enabled');
 const hitAreaStrokeInput = requireInput('hit-area-stroke');
 const maskOutlineEnabledInput = requireInput('mask-outline-enabled');
 const maskOutlineStrokeInput = requireInput('mask-outline-stroke');
+const rulerGuidesColorInput = requireInput('ruler-guides-color');
 const pickIncludeHiddenInput = requireInput('pick-include-hidden');
 const resetColorsButton = requireButton('reset-colors');
 const resetHitAreaButton = requireButton('reset-hit-area');
 const resetMaskOutlineButton = requireButton('reset-mask-outline');
+const resetRulerGuidesButton = requireButton('reset-ruler-guides');
 
 let current: HotkeyChord = DEFAULT_TOGGLE_HOTKEY;
 let currentColors: HighlightColorSettings = { ...DEFAULT_HIGHLIGHT_COLORS };
 let currentHitArea: HitAreaSettings = { ...DEFAULT_HIT_AREA };
 let currentMaskOutline: MaskOutlineSettings = { ...DEFAULT_MASK_OUTLINE };
+let currentRulerGuides: RulerGuidesSettings = { ...DEFAULT_RULER_GUIDES };
 let currentLiveRefresh = DEFAULT_LIVE_REFRESH_INTERVAL_SEC;
 let currentHighlightGuides: HighlightGuidesSettings = { ...DEFAULT_HIGHLIGHT_GUIDES };
 let currentPickIncludeHidden = DEFAULT_PICK_INCLUDE_HIDDEN;
@@ -154,6 +161,12 @@ function renderMaskOutline(settings: MaskOutlineSettings)
     maskOutlineStrokeInput.value = settings.stroke;
 }
 
+function renderRulerGuides(settings: RulerGuidesSettings)
+{
+    currentRulerGuides = settings;
+    rulerGuidesColorInput.value = settings.color;
+}
+
 function renderPickIncludeHidden(value: boolean)
 {
     currentPickIncludeHidden = value;
@@ -208,6 +221,13 @@ async function saveMaskOutline(settings: MaskOutlineSettings)
     const next = await writeMaskOutline(settings);
 
     renderMaskOutline(next);
+}
+
+async function saveRulerGuides(settings: RulerGuidesSettings)
+{
+    const next = await writeRulerGuides(settings);
+
+    renderRulerGuides(next);
 }
 
 async function savePickIncludeHidden(value: boolean)
@@ -425,6 +445,36 @@ resetMaskOutlineButton.addEventListener('click', () =>
         .catch(() => undefined);
 });
 
+function rulerGuidesFromInputs(): RulerGuidesSettings
+{
+    return {
+        color: normalizeHighlightColor(rulerGuidesColorInput.value, currentRulerGuides.color),
+    };
+}
+
+function commitRulerGuides()
+{
+    void saveRulerGuides(rulerGuidesFromInputs()).catch(() =>
+    {
+        renderRulerGuides(currentRulerGuides);
+    });
+}
+
+const rulerGuidesSave = debouncedCommit(commitRulerGuides);
+
+rulerGuidesColorInput.addEventListener('input', rulerGuidesSave.queue);
+rulerGuidesColorInput.addEventListener('change', rulerGuidesSave.flush);
+
+resetRulerGuidesButton.addEventListener('click', () =>
+{
+    void resetRulerGuides()
+        .then((settings) =>
+        {
+            renderRulerGuides(settings);
+        })
+        .catch(() => undefined);
+});
+
 pickIncludeHiddenInput.addEventListener('change', () =>
 {
     void savePickIncludeHidden(pickIncludeHiddenInput.checked).catch(() =>
@@ -451,6 +501,7 @@ void readExtensionSettings()
         renderHighlightGuides(settings.highlightGuides);
         renderHitArea(settings.hitArea);
         renderMaskOutline(settings.maskOutline);
+        renderRulerGuides(settings.rulerGuides);
         renderLiveRefresh(settings.liveRefreshInterval);
         renderPickIncludeHidden(settings.pickIncludeHidden);
     })
@@ -461,6 +512,7 @@ void readExtensionSettings()
         renderHighlightGuides(DEFAULT_HIGHLIGHT_GUIDES);
         renderHitArea(DEFAULT_HIT_AREA);
         renderMaskOutline(DEFAULT_MASK_OUTLINE);
+        renderRulerGuides(DEFAULT_RULER_GUIDES);
         renderLiveRefresh(DEFAULT_LIVE_REFRESH_INTERVAL_SEC);
         renderPickIncludeHidden(DEFAULT_PICK_INCLUDE_HIDDEN);
     });

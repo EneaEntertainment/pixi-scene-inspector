@@ -49,12 +49,20 @@ import {
     publishPickIncludeHidden,
     readPickIncludeHiddenAttr,
 } from './pick-settings';
+import {
+    DEFAULT_RULER_GUIDES,
+    normalizeRulerGuides,
+    publishRulerGuides,
+    readRulerGuidesAttr,
+    RULER_GUIDES_STORAGE_KEY,
+} from './ruler-guide-settings';
 
 import type { HighlightColorSettings } from './highlight-colors';
 import type { HighlightGuidesSettings } from './highlight-guides';
 import type { HitAreaSettings } from './hit-area-settings';
 import type { HotkeyChord } from './hotkey';
 import type { MaskOutlineSettings } from './mask-outline-settings';
+import type { RulerGuidesSettings } from './ruler-guide-settings';
 
 export const TOGGLE_HOTKEY_STORAGE_KEY = 'toggleHotkey';
 
@@ -64,6 +72,7 @@ export type InspectorSettings = {
     highlightGuides: HighlightGuidesSettings;
     hitArea: HitAreaSettings;
     maskOutline: MaskOutlineSettings;
+    rulerGuides: RulerGuidesSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };
@@ -78,6 +87,7 @@ export function defaultInspectorSettings(): InspectorSettings
         highlightGuides     : { ...DEFAULT_HIGHLIGHT_GUIDES },
         hitArea             : { ...DEFAULT_HIT_AREA },
         maskOutline         : { ...DEFAULT_MASK_OUTLINE },
+        rulerGuides         : { ...DEFAULT_RULER_GUIDES },
         liveRefreshInterval : DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
         pickIncludeHidden   : DEFAULT_PICK_INCLUDE_HIDDEN,
     };
@@ -126,13 +136,14 @@ function resolveStoredHighlightColors(result: Record<string, unknown>): Highligh
 export function parseInspectorSettingsRecord(result: Record<string, unknown>): InspectorSettings
 {
     return {
-        toggleHotkey        : resolveToggleHotkey(result[TOGGLE_HOTKEY_STORAGE_KEY]),
-        highlightColors     : resolveStoredHighlightColors(result),
-        highlightGuides     : normalizeHighlightGuides(result[HIGHLIGHT_GUIDES_STORAGE_KEY]),
-        hitArea             : normalizeHitArea(
+        toggleHotkey    : resolveToggleHotkey(result[TOGGLE_HOTKEY_STORAGE_KEY]),
+        highlightColors : resolveStoredHighlightColors(result),
+        highlightGuides : normalizeHighlightGuides(result[HIGHLIGHT_GUIDES_STORAGE_KEY]),
+        hitArea         : normalizeHitArea(
             result[HIT_AREA_STORAGE_KEY] ?? result[HIT_AREA_LEGACY_COLORS_STORAGE_KEY],
         ),
         maskOutline         : normalizeMaskOutline(result[MASK_OUTLINE_STORAGE_KEY]),
+        rulerGuides         : normalizeRulerGuides(result[RULER_GUIDES_STORAGE_KEY]),
         liveRefreshInterval : resolveLiveRefreshInterval(result[LIVE_REFRESH_INTERVAL_STORAGE_KEY]),
         pickIncludeHidden   : resolvePickIncludeHidden(result[PICK_INCLUDE_HIDDEN_STORAGE_KEY]),
     };
@@ -158,6 +169,7 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
             highlightGuides     : { ...base.highlightGuides },
             hitArea             : { ...base.hitArea },
             maskOutline         : { ...base.maskOutline },
+            rulerGuides         : { ...base.rulerGuides },
             liveRefreshInterval : base.liveRefreshInterval,
             pickIncludeHidden   : base.pickIncludeHidden,
         };
@@ -179,6 +191,9 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
         maskOutline: partial.maskOutline === undefined
             ? { ...base.maskOutline }
             : normalizeMaskOutline(partial.maskOutline),
+        rulerGuides: partial.rulerGuides === undefined
+            ? { ...base.rulerGuides }
+            : normalizeRulerGuides(partial.rulerGuides),
         liveRefreshInterval: partial.liveRefreshInterval === undefined
             ? base.liveRefreshInterval
             : resolveLiveRefreshInterval(partial.liveRefreshInterval),
@@ -197,6 +212,7 @@ export function applyInspectorSettings(settings: InspectorSettings): InspectorSe
     publishHighlightGuides(next.highlightGuides);
     publishHitArea(next.hitArea);
     publishMaskOutline(next.maskOutline);
+    publishRulerGuides(next.rulerGuides);
     publishLiveRefreshInterval(next.liveRefreshInterval);
     publishPickIncludeHidden(next.pickIncludeHidden);
 
@@ -213,6 +229,7 @@ export function readLiveInspectorSettings(): InspectorSettings
         highlightGuides     : readHighlightGuidesAttr() ?? defaults.highlightGuides,
         hitArea             : readHitAreaAttr() ?? defaults.hitArea,
         maskOutline         : readMaskOutlineAttr() ?? defaults.maskOutline,
+        rulerGuides         : readRulerGuidesAttr() ?? defaults.rulerGuides,
         liveRefreshInterval : readLiveRefreshIntervalAttr() ?? defaults.liveRefreshInterval,
         pickIncludeHidden   : readPickIncludeHiddenAttr() ?? defaults.pickIncludeHidden,
     };

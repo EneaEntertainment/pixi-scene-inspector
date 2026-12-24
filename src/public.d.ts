@@ -75,12 +75,17 @@ export type MaskOutlineSettings = {
     stroke: string;
 };
 
+export type RulerGuidesSettings = {
+    color: string;
+};
+
 export type InspectorSettings = {
     toggleHotkey: HotkeyChord;
     highlightColors: HighlightColorSettings;
     highlightGuides: HighlightGuidesSettings;
     hitArea: HitAreaSettings;
     maskOutline: MaskOutlineSettings;
+    rulerGuides: RulerGuidesSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
 };
