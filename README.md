@@ -91,7 +91,7 @@ For a single selected **@pixi/3d** node the 2D outline is replaced by a **3D tra
 
 ### Rulers & guides (docked overlay)
 
-Enable **rulers** in the header (off by default, remembered in `localStorage`) to show a top and a left ruler along the game shell edges. Like docked panels, the rulers shrink the game shell by their width / height (and dispatch `resize`). Ruler units are Pixi global (renderer screen) pixels, so `0` sits on the canvas edge and letterboxed areas show negative values.
+Enable **rulers** in the header (off by default, remembered in `localStorage`) to show a top and a left ruler along the game shell edges. Like docked panels, the rulers shrink the game shell by their width / height (and dispatch `resize`). Ruler units are the scene root's local coordinates, mapped through the root world transform, so a node at `1024` stays on ruler `1024` when the canvas resizes. If the root is rotated or flipped, rulers fall back to Pixi global (renderer screen) pixels, with `0` on the canvas edge.
 
 - Drag from the **top** ruler to add a horizontal guide, from the **left** ruler to add a vertical one. Guides always land on whole pixels.
 - Drag an existing guide to move it. Dropping a guide outside the visible canvas removes it; Esc cancels the drag.

@@ -1,7 +1,8 @@
 import { rulerGuideGesture } from '../../gesture-active';
-import { findPixiCanvas, readScreenSize } from '../../page-ops/geometry';
+import { findPixiCanvas, type MatrixLike, readScreenSize } from '../../page-ops/geometry';
 import { readRulersEnabled } from '../shell/settings';
 import { GUIDE_REMOVE_OPACITY, RULER_SIZE } from './constants';
+import { readRulerStageMatrix, screenToStage, stageToScreen } from './coords';
 import { createGuideElement, createRulersDom, placeGuideElement } from './dom';
 import { drawRuler } from './draw';
 import { addGuide, listGuides, removeGuide, updateGuide } from './guides';
@@ -18,8 +19,9 @@ export type Rulers = {
 type CanvasMetrics = {
     shellRect: DOMRect;
     canvasRect: DOMRect;
-    scaleX: number;
-    scaleY: number;
+    screenScaleX: number;
+    screenScaleY: number;
+    stage: MatrixLike;
 };
 
 type GuideDrag = {
@@ -55,16 +57,22 @@ function readCanvasMetrics(shell: HTMLElement, win: PageGlobals): CanvasMetrics 
     return {
         shellRect,
         canvasRect,
-        scaleX : canvasRect.width / screen.width,
-        scaleY : canvasRect.height / screen.height,
+        screenScaleX : canvasRect.width / screen.width,
+        screenScaleY : canvasRect.height / screen.height,
+        stage        : readRulerStageMatrix(win),
     };
+}
+
+function screenValueAt(axis: GuideAxis, clientX: number, clientY: number, metrics: CanvasMetrics): number
+{
+    return axis === 'vertical'
+        ? (clientX - metrics.canvasRect.left) / metrics.screenScaleX
+        : (clientY - metrics.canvasRect.top) / metrics.screenScaleY;
 }
 
 function guideValueAt(axis: GuideAxis, clientX: number, clientY: number, metrics: CanvasMetrics): number
 {
-    return axis === 'vertical'
-        ? Math.round((clientX - metrics.canvasRect.left) / metrics.scaleX)
-        : Math.round((clientY - metrics.canvasRect.top) / metrics.scaleY);
+    return Math.round(screenToStage(axis, screenValueAt(axis, clientX, clientY, metrics), metrics.stage));
 }
 
 function isInsideVisibleCanvas(clientX: number, clientY: number, metrics: CanvasMetrics): boolean
@@ -80,9 +88,25 @@ function isInsideVisibleCanvas(clientX: number, clientY: number, metrics: Canvas
 
 function guidePosition(axis: GuideAxis, value: number, metrics: CanvasMetrics): number
 {
+    const screen = stageToScreen(axis, value, metrics.stage);
+
     return axis === 'vertical'
-        ? metrics.canvasRect.left - metrics.shellRect.left + (value * metrics.scaleX)
-        : metrics.canvasRect.top - metrics.shellRect.top + (value * metrics.scaleY);
+        ? metrics.canvasRect.left - metrics.shellRect.left + (screen * metrics.screenScaleX)
+        : metrics.canvasRect.top - metrics.shellRect.top + (screen * metrics.screenScaleY);
+}
+
+function rulerOrigin(axis: GuideAxis, metrics: CanvasMetrics): number
+{
+    return axis === 'vertical'
+        ? metrics.canvasRect.left - metrics.shellRect.left + (metrics.stage.tx * metrics.screenScaleX)
+        : metrics.canvasRect.top - metrics.shellRect.top + (metrics.stage.ty * metrics.screenScaleY);
+}
+
+function rulerScale(axis: GuideAxis, metrics: CanvasMetrics): number
+{
+    return axis === 'vertical'
+        ? metrics.screenScaleX * metrics.stage.a
+        : metrics.screenScaleY * metrics.stage.d;
 }
 
 export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis as PageGlobals): Rulers
@@ -134,15 +158,17 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
     function layoutRulers(next: CanvasMetrics)
     {
         const dpr = window.devicePixelRatio;
-        const originX = next.canvasRect.left - next.shellRect.left;
-        const originY = next.canvasRect.top - next.shellRect.top;
+        const originX = rulerOrigin('vertical', next);
+        const originY = rulerOrigin('horizontal', next);
+        const scaleX = rulerScale('vertical', next);
+        const scaleY = rulerScale('horizontal', next);
         const key = [
             next.shellRect.width,
             next.shellRect.height,
             originX,
             originY,
-            next.scaleX,
-            next.scaleY,
+            scaleX,
+            scaleY,
             dpr,
         ].join('|');
 
@@ -153,8 +179,8 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
 
         rulerKey = key;
 
-        drawRuler(topRuler, 'top', { length: next.shellRect.width, origin: originX, scale: next.scaleX });
-        drawRuler(leftRuler, 'left', { length: next.shellRect.height, origin: originY, scale: next.scaleY });
+        drawRuler(topRuler, 'top', { length: next.shellRect.width, origin: originX, scale: scaleX });
+        drawRuler(leftRuler, 'left', { length: next.shellRect.height, origin: originY, scale: scaleY });
     }
 
     function layoutGuides(next: CanvasMetrics)
@@ -440,7 +466,12 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
                 return [];
             }
 
-            return listGuides().map((guide) => ({ axis: guide.axis, value: guide.value }));
+            const stage = readRulerStageMatrix(win);
+
+            return listGuides().map((guide) => ({
+                axis  : guide.axis,
+                value : stageToScreen(guide.axis, guide.value, stage),
+            }));
         },
 
         destroy: () =>
