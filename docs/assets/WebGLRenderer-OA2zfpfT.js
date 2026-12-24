@@ -1,9 +1,8 @@
-import { a as State, E as ExtensionType, O as GCManagedHash, q as BufferUsage, w as warn, D as DOMAdapter, o as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bS as Geometry, c as TextureSource, bY as checkMaxIfStatementsInShader, p as STENCIL_MODES, R as Rectangle, a1 as CanvasSource, aL as CLEAR, bf as isIntegerFormat, ag as UniformGroup, aP as BufferResource, bZ as TextureView, s as uniformParsers, b_ as STATE_BITS, b$ as isSafari, l as extensions, M as Matrix, c0 as compileHighShaderGlProgram, c1 as colorBitGl, c2 as roundPixelsBitGl, c3 as generateTextureBatchBitGl, c4 as getBatchSamplersUniformGroup, a2 as AbstractRenderer, a3 as RendererType } from "./index-Df_QXHDP.js";
-import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, b as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeBoxes, d as localUniformBitGl, f as textureBitGl } from "./getTexelRangeBoxes-DwAkhLz7.js";
-import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-PjnuGCHB.js";
-import "./Filter-CTIVJliG.js";
-import "./RenderTexture-tUQ2iAYo.js";
-import "./CanvasPool-mjRZ5rBa.js";
+import { a as State, E as ExtensionType, bf as GCManagedHash, e as BufferUsage, w as warn, D as DOMAdapter, g as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bP as Geometry, c as TextureSource, bV as checkMaxIfStatementsInShader, d as STENCIL_MODES, as as Rectangle, A as CanvasSource, at as CLEAR, aK as isIntegerFormat, Z as UniformGroup, aZ as BufferResource, bW as TextureView, f as uniformParsers, bX as STATE_BITS, bY as isSafari, k as extensions, bZ as AbstractGlGraphicsAdaptor, M as Matrix, b_ as compileHighShaderGlProgram, b$ as colorBitGl, c0 as localUniformBitGl, c1 as roundPixelsBitGl, c2 as generateTextureBatchBitGl, c3 as getBatchSamplersUniformGroup, H as AbstractRenderer, R as RendererType } from "./index-BCf_GZhB.js";
+import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, a as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeBoxes, b as textureBitGl } from "./getTexelRangeBoxes-Bicq1HeO.js";
+import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-BD24QMq-.js";
+import "./Filter-B9UcZgsD.js";
+import "./RenderTexture-BF2R4iEp.js";
 class GlBatchAdaptor {
   constructor() {
     this._tempState = State.for2d();
@@ -4267,41 +4266,6 @@ _GlTextureSystem.extension = {
 _GlTextureSystem.uploadExtensions = /* @__PURE__ */ Object.create(null);
 let GlTextureSystem = _GlTextureSystem;
 extensions.handleByMap(ExtensionType.TextureUploaderWebGL, GlTextureSystem.uploadExtensions);
-class AbstractGlGraphicsAdaptor {
-  /**
-   * Returns the shader used when the context has no custom shader.
-   * @param _renderData - The render data of the context
-   */
-  _getShader(_renderData) {
-    return this.shader;
-  }
-  execute(graphicsPipe, renderable) {
-    const context = renderable.context;
-    const renderer = graphicsPipe.renderer;
-    const renderData = this._getRenderData(renderer, context);
-    const { batcher, instructions } = renderData;
-    const shader = context.customShader || this._getShader(renderData);
-    shader.groups[0] = renderer.globalUniforms.bindGroup;
-    renderer.state.set(graphicsPipe.state);
-    renderer.shader.bind(shader);
-    renderer.geometry.bind(batcher.geometry, shader.glProgram);
-    const batches = instructions.instructions;
-    for (let i = 0; i < instructions.instructionSize; i++) {
-      const batch = batches[i];
-      if (batch.size) {
-        for (let j = 0; j < batch.textures.count; j++) {
-          renderer.texture.bind(batch.textures.textures[j], j);
-        }
-        renderer.texture.unbindIntegerTextures(batch.textures.count);
-        renderer.geometry.draw(batch.topology, batch.size, batch.start);
-      }
-    }
-  }
-  destroy() {
-    this.shader.destroy(true);
-    this.shader = null;
-  }
-}
 class GlGraphicsAdaptor extends AbstractGlGraphicsAdaptor {
   contextChange(renderer) {
     const uniforms = new UniformGroup({
