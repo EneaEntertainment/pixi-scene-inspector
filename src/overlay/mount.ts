@@ -1,5 +1,5 @@
 import { mount, unmount } from 'svelte';
-import { installEditHistoryKeys, markInspectorRoot } from '../edit-history';
+import { installEditHistoryKeys } from '../edit-history';
 import { createInPageHost } from '../host-in-page';
 import { applyPixiSceneInspectorMountSettings } from '../page-inspector-settings';
 import App from '../panel/app.svelte';
@@ -43,8 +43,6 @@ export function mountPixiSceneInspector(
             setRulersEnabled    : options?.setRulersEnabled,
         },
     });
-
-    markInspectorRoot(target);
 
     const removeEditHistoryKeys = installEditHistoryKeys(() =>
     {

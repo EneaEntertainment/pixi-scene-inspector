@@ -1,4 +1,3 @@
-import { markInspectorRoot } from '../../edit-history';
 import { isEditableKeyTarget, isolateEditableKeyEvents } from '../../editable-keys';
 import {
     DEFAULT_TOGGLE_HOTKEY,
@@ -226,8 +225,6 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
         shell.appendChild(child);
     }
 
-    markInspectorRoot(treePanel.element);
-    markInspectorRoot(properties.element);
     document.body.appendChild(shell);
     document.body.appendChild(treePanel.element);
     document.body.appendChild(properties.element);

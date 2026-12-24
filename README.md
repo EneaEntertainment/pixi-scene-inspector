@@ -138,6 +138,8 @@ With more than one node selected:
 
 ### Keyboard navigation
 
+Shortcuts below work while the inspector is open, wherever the keyboard focus is (except inside a text field). They stop as soon as the inspector is closed.
+
 | Key | Effect |
 | --- | --- |
 | `←` / `→` | Previous / next sibling (from primary; replaces a multi-selection) |
@@ -158,7 +160,7 @@ With more than one node selected:
 
 The inspector keeps only the **last** edit. **⌘/Ctrl+Z** reverts it; pressing it again re-applies it.
 
-- Works after clicking or focusing inside the inspector (tree, Properties panel, highlight, gizmo, dialogs, rulers). After clicking into the game, the shortcut is left to the page. Inside a text field, **⌘/Ctrl+Z** keeps the browser's own text undo.
+- Works while the inspector is open, even after clicking into the game or picking a node with **⌘+⌥** / **Ctrl+Alt**+click. Inside a text field, **⌘/Ctrl+Z** keeps the browser's own text undo. Closing the inspector drops the undo history.
 - Covered edits: Properties fields (numbers, checkboxes, selects, colors, text, textures, fill stops), multi-select transform, 2D highlight drag, 3D gizmo drag, `visible` toggle (a multi-selection counts as one step), and text style paste.
 - A scrub, a run of arrow nudges, or a color pick on the same field counts as one step.
 - Undo / redo is skipped if the game changed the value since the edit, or if the node was destroyed.

@@ -3,7 +3,6 @@ import { isBlockingGestureActive, numberDragGesture } from './gesture-active';
 
 const MERGE_WINDOW_MS = 1000;
 const NUMBER_EPSILON = 1e-6;
-const INSPECTOR_ROOT_ATTR = 'data-pixi-scene-inspector';
 
 export type EditTarget<T> = {
     read: () => T | undefined;
@@ -36,7 +35,6 @@ type EditSlot = {
 let slot: EditSlot | undefined;
 let groupDepth = 0;
 let groupRecords: Array<EditRecord> = [];
-let inspectorFocused = false;
 
 export function numbersEqual(left: number, right: number): boolean
 {
@@ -253,16 +251,6 @@ export function clearEditHistory()
     groupRecords = [];
 }
 
-export function markInspectorRoot(element: HTMLElement)
-{
-    element.setAttribute(INSPECTOR_ROOT_ATTR, '');
-}
-
-function isInspectorTarget(target: EventTarget | null): boolean
-{
-    return target instanceof Element && target.closest(`[${INSPECTOR_ROOT_ATTR}]`) !== null;
-}
-
 function isEditHistoryToggle(event: KeyboardEvent): boolean
 {
     return !event.altKey
@@ -273,16 +261,10 @@ function isEditHistoryToggle(event: KeyboardEvent): boolean
 
 export function installEditHistoryKeys(onApplied: () => void): () => void
 {
-    const onFocusChange = (event: Event) =>
-    {
-        inspectorFocused = isInspectorTarget(event.target);
-    };
-
     const onKeyDown = (event: KeyboardEvent) =>
     {
         if (
             !isEditHistoryToggle(event)
-            || !inspectorFocused
             || isEditableKeyTarget(event.target)
             || isBlockingGestureActive()
         )
@@ -301,16 +283,11 @@ export function installEditHistoryKeys(onApplied: () => void): () => void
         }
     };
 
-    window.addEventListener('pointerdown', onFocusChange, true);
-    window.addEventListener('focusin', onFocusChange, true);
     window.addEventListener('keydown', onKeyDown, true);
 
     return () =>
     {
-        window.removeEventListener('pointerdown', onFocusChange, true);
-        window.removeEventListener('focusin', onFocusChange, true);
         window.removeEventListener('keydown', onKeyDown, true);
-        inspectorFocused = false;
         clearEditHistory();
     };
 }

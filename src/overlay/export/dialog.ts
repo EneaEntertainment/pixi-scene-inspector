@@ -1,4 +1,3 @@
-import { markInspectorRoot } from '../../edit-history';
 import { isolateEditableKeyEvents } from '../../editable-keys';
 import { exportDialogGesture } from '../../gesture-active';
 import { exportPropsForSection, PROPERTY_SECTION_IDS, PROPERTY_SECTION_TITLES } from '../properties/catalog';
@@ -98,8 +97,6 @@ export function openExportDialog(options: ExportDialogOptions): ExportDialog
 
     const overlay = document.createElement('div');
     const isNodeExport = options.kind === 'node';
-
-    markInspectorRoot(overlay);
 
     Object.assign(overlay.style, {
         position       : 'fixed',
