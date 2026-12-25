@@ -135,7 +135,7 @@ export function createOverlayRoot(): OverlayRoot
         top           : '0',
         width         : '0',
         height        : '0',
-        overflow      : 'visible',
+        overflow      : 'hidden',
         pointerEvents : 'none',
         zIndex        : '2147483640',
         display       : 'none',
