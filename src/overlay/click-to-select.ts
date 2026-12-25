@@ -2,7 +2,6 @@ import { findPixiCanvas } from '../page-ops/geometry';
 import { pickPathIdAt } from '../page-ops/pick';
 import { DEFAULT_PICK_INCLUDE_HIDDEN, readPickIncludeHiddenAttr, subscribePickIncludeHidden } from '../pick-settings';
 import { isApplePlatform } from '../platform';
-import { eventTargetElement, isInspectorUiNode } from './ui-root';
 
 import type { PageGlobals } from '../page-ops/pixi-node';
 
@@ -41,21 +40,21 @@ function isInspectorChrome(event: Event): boolean
 {
     for (const entry of event.composedPath())
     {
-        if (entry instanceof Node && isInspectorUiNode(entry))
+        if (!(entry instanceof Element))
+        {
+            continue;
+        }
+
+        if (
+            entry.closest(`#${TREE_ID}`) !== null
+            || entry.closest(`#${PROPS_ID}`) !== null
+        )
         {
             return true;
         }
     }
 
-    const target = eventTargetElement(event);
-
-    if (target === null)
-    {
-        return false;
-    }
-
-    return target.closest(`#${TREE_ID}`) !== null
-        || target.closest(`#${PROPS_ID}`) !== null;
+    return false;
 }
 
 function isOverCanvas(clientX: number, clientY: number, canvas: HTMLCanvasElement): boolean
