@@ -4,12 +4,14 @@ import {
     materialTabIconSvg,
     objectTabIconSvg,
     textTabIconSvg,
+    texturesTabIconSvg,
     viewTabIconSvg,
 } from '../shell/panel-icons';
 
 export type PropertiesTabId =
     | 'object'
     | 'text'
+    | 'textures'
     | 'material'
     | 'light'
     | 'camera'
@@ -43,6 +45,11 @@ const TABS: Array<PropertiesTabSpec> = [
         iconHtml : textTabIconSvg(),
     },
     {
+        id       : 'textures',
+        label    : 'Textures Properties',
+        iconHtml : texturesTabIconSvg(),
+    },
+    {
         id       : 'material',
         label    : 'Material Properties',
         iconHtml : materialTabIconSvg(),
@@ -66,6 +73,7 @@ const TABS: Array<PropertiesTabSpec> = [
 
 const OPTIONAL_TAB_IDS: Array<OptionalPropertiesTabId> = [
     'text',
+    'textures',
     'material',
     'light',
     'camera',

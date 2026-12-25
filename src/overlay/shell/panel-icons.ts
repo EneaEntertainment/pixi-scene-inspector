@@ -94,6 +94,18 @@ export function textTabIconSvg(size = 16): string
     );
 }
 
+export function texturesTabIconSvg(size = 16): string
+{
+    return (
+        `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true">`
+        + '<rect x="2" y="2" width="6" height="6" fill="#7ee7f0"/>'
+        + '<rect x="8" y="2" width="6" height="6" fill="#4a4a4a"/>'
+        + '<rect x="2" y="8" width="6" height="6" fill="#4a4a4a"/>'
+        + '<rect x="8" y="8" width="6" height="6" fill="#7ee7f0"/>'
+        + '</svg>'
+    );
+}
+
 export function materialTabIconSvg(size = 16): string
 {
     return (

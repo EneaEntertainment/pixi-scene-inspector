@@ -14,8 +14,13 @@ import type { CachedTextureEntry } from './cache';
 
 export type { CachedTextureEntry } from './cache';
 export { hasExposedTextureCache } from './cache';
-export { nodeHasTexture } from './is-texture';
-export { paintTexturePreview } from './preview';
+export type { TextureInfo } from './info';
+export { textureInfo } from './info';
+export { nodeHasTexture, nodeTexture } from './is-texture';
+export type { NodePreviewPage } from './node-preview';
+export { nodeHasPreviewTexture, nodePreviewTexture, nodePreviewTextures } from './node-preview';
+export type { TexturePreviewFit } from './preview';
+export { paintTexturePreview, paintTexturePreviewFit } from './preview';
 
 export function textureNameOf(texture: PixiTexture | null | undefined, win: PageGlobals = globalThis as PageGlobals): string
 {

@@ -3,6 +3,7 @@ import { isNodeAlive } from '../../page-ops/pixi-node';
 import { isAimable3D, isCamera3D } from '../../page-ops/props-3d';
 import { resolveAliveNodesByIds } from '../../page-ops/resolve-selection';
 import { clearSelectionIds } from '../../page-ops/selection-ids';
+import { nodeHasPreviewTexture } from '../../page-ops/texture';
 import { typeNameOf } from '../../page-ops/types';
 import {
     fillStopsTarget,
@@ -47,6 +48,7 @@ import {
     textMapsForNode,
 } from './text';
 import { createTextStyleToolbar } from './text-style-toolbar';
+import { createTexturePreviewPane } from './texture-preview-pane';
 import { createTextureSection } from './texture-section';
 import { applyTransformNumber, MULTI_TRANSFORM_KEYS } from './transform-apply';
 
@@ -192,9 +194,12 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
         return pane;
     }
 
+    const texturePreviewPane = createTexturePreviewPane();
+
     const hosts: Array<TabHost> = [
         { id: 'object', pane: createTabPane('Object Properties', true), built: [] },
         { id: 'text', pane: createTabPane('Text Properties', false), built: [] },
+        { id: 'textures', pane: texturePreviewPane.root, built: [] },
         { id: 'material', pane: createTabPane('Material Properties', false), built: [] },
         { id: 'light', pane: createTabPane('Light Properties', false), built: [] },
         { id: 'camera', pane: createTabPane('Camera Properties', false), built: [] },
@@ -205,10 +210,15 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
     function showTab(id: PropertiesTabId)
     {
+        const texturesActive = id === 'textures';
+
         for (const host of hosts)
         {
             host.pane.style.display = host.id === id ? 'flex' : 'none';
         }
+
+        scrollElement.style.padding = texturesActive ? '0' : '8px';
+        scrollElement.style.overflowY = 'auto';
     }
 
     const tabs = createPropertiesTabs('object', showTab);
@@ -660,6 +670,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
     const objectHost = hostById.get('object')!;
     const textHost = hostById.get('text')!;
+    const texturesHost = hostById.get('textures')!;
     const materialHost = hostById.get('material')!;
     const lightHost = hostById.get('light')!;
     const cameraHost = hostById.get('camera')!;
@@ -950,6 +961,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
                 setOptionalTabsAvailable({
                     text     : false,
+                    textures : false,
                     material : false,
                     light    : false,
                     camera   : false,
@@ -960,6 +972,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
                 setHostVisibility('object', nodes.length > 0);
                 setHostVisibility('text', false);
+                setHostVisibility('textures', false);
                 setHostVisibility('material', false);
                 setHostVisibility('light', false);
                 setHostVisibility('camera', false);
@@ -967,6 +980,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
                 syncBuiltSections(objectHost.built, objectMaps, textMaps, true);
                 hideBuiltSections(textHost.built);
+                hideBuiltSections(texturesHost.built);
                 hideBuiltSections(materialHost.built);
                 hideBuiltSections(lightHost.built);
                 hideBuiltSections(cameraHost.built);
@@ -979,6 +993,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                 placeAimSection(null);
                 cameraViewSection.sync(null);
                 textureSection.sync(null, true);
+                texturePreviewPane.sync(null);
 
                 return;
             }
@@ -1000,6 +1015,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                 || textMaps.strings.length > 0
             );
 
+            const hasTextures = !!node && nodeHasPreviewTexture(node);
             const hasMaterial = !!node && mapsHavePrefix(objectMaps, 'material.');
             const hasLight = !!node && mapsHavePrefix(objectMaps, 'light.');
             const hasCamera = !!node && (
@@ -1010,6 +1026,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
             setHostVisibility('object', hasObject);
             setHostVisibility('text', hasText);
+            setHostVisibility('textures', hasTextures);
             setHostVisibility('material', hasMaterial);
             setHostVisibility('light', hasLight);
             setHostVisibility('camera', hasCamera);
@@ -1017,6 +1034,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
             setOptionalTabsAvailable({
                 text     : hasText,
+                textures : hasTextures,
                 material : hasMaterial,
                 light    : hasLight,
                 camera   : hasCamera,
@@ -1026,6 +1044,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             const hostFlags: Array<{ host: TabHost; available: boolean }> = [
                 { host: objectHost, available: hasObject },
                 { host: textHost, available: hasText },
+                { host: texturesHost, available: hasTextures },
                 { host: materialHost, available: hasMaterial },
                 { host: lightHost, available: hasLight },
                 { host: cameraHost, available: hasCamera },
@@ -1060,6 +1079,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             aim3dSection.sync(node);
             cameraViewSection.sync(node);
             textureSection.sync(node);
+            texturePreviewPane.sync(hasTextures ? node : null);
         }
         catch
         {
@@ -1069,6 +1089,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
             setHostVisibility('object', false);
             setHostVisibility('text', false);
+            setHostVisibility('textures', false);
             setHostVisibility('material', false);
             setHostVisibility('light', false);
             setHostVisibility('camera', false);
@@ -1076,6 +1097,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
 
             setOptionalTabsAvailable({
                 text     : false,
+                textures : false,
                 material : false,
                 light    : false,
                 camera   : false,
@@ -1088,6 +1110,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             placeAimSection(null);
             cameraViewSection.sync(null);
             textureSection.sync(null);
+            texturePreviewPane.sync(null);
         }
     }
 
@@ -1134,6 +1157,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             aim3dSection.destroy();
             cameraViewSection.destroy();
             textureSection.destroy();
+            texturePreviewPane.destroy();
 
             for (const host of hosts)
             {

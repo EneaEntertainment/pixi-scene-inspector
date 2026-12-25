@@ -55,7 +55,7 @@ function approxEqual(left: number, right: number): boolean
     return Math.abs(left - right) < 0.5;
 }
 
-function isFullSourceFrame(texture: PixiTexture): boolean
+export function isFullSourceFrame(texture: PixiTexture): boolean
 {
     const frame = texture.frame;
     const size = sourceSize(texture);
