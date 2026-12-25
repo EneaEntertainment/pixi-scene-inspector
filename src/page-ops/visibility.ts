@@ -2,34 +2,17 @@ import { trackEdit } from '../edit-history';
 import { isHideBlockedTypeName } from '../node-type-config';
 import { isScene3D } from './node-3d';
 import {
-    ctorName,
     hasAncestor,
     isNodeAlive,
     type PageGlobals,
     type PixiNode,
-    walkConstructorNames,
 } from './pixi-node';
 import { resolveByPath } from './root';
+import { typeNameOf } from './types';
 
 function typeNameBlocked(node: PixiNode): boolean
 {
-    let blocked = false;
-
-    walkConstructorNames(node, (raw) =>
-    {
-        blocked = isHideBlockedTypeName(raw);
-
-        return blocked;
-    });
-
-    if (blocked)
-    {
-        return true;
-    }
-
-    const ctor = ctorName(node);
-
-    return ctor !== '' && isHideBlockedTypeName(ctor);
+    return isHideBlockedTypeName(typeNameOf(node));
 }
 
 export function isHideBlocked(node: PixiNode): boolean

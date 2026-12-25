@@ -78,6 +78,101 @@ export function canCopyTextStyle(node: PixiNode | null | undefined): boolean
     return isNodeAlive(node) && cloneableStyleOf(node) !== undefined;
 }
 
+const TEXT_STYLE_KINDS = new Set([
+    'Text',
+    'BitmapText',
+    'HTMLText',
+    'SplitText',
+    'SplitBitmapText',
+]);
+
+function textStyleKindOf(node: PixiNode): string
+{
+    const typeName = typeNameOf(node);
+
+    if (TEXT_STYLE_KINDS.has(typeName))
+    {
+        return typeName;
+    }
+
+    if (cloneableStyleOf(node) === undefined)
+    {
+        return '';
+    }
+
+    const text = node.text;
+
+    if (typeof text !== 'string' && typeof text !== 'number')
+    {
+        return '';
+    }
+
+    if (!node.style || typeof node.style !== 'object')
+    {
+        return '';
+    }
+
+    const shape = node as PixiNode & {
+        chars?: unknown;
+        split?: unknown;
+        fontName?: unknown;
+        _svgRoot?: unknown;
+        _foreignObject?: unknown;
+    };
+
+    if (Array.isArray(shape.chars) && typeof shape.split === 'function')
+    {
+        return typeof shape.fontName === 'string' ? 'SplitBitmapText' : 'SplitText';
+    }
+
+    if (shape._svgRoot !== undefined || shape._foreignObject !== undefined)
+    {
+        return 'HTMLText';
+    }
+
+    if ('cssOverrides' in node.style || '_cssOverrides' in node.style)
+    {
+        return 'HTMLText';
+    }
+
+    if (typeof shape.fontName === 'string')
+    {
+        return 'BitmapText';
+    }
+
+    return 'Text';
+}
+
+function stylesCompatible(live: CloneableStyle, copied: CloneableStyle): boolean
+{
+    if (live.constructor === copied.constructor)
+    {
+        return true;
+    }
+
+    try
+    {
+        if (live instanceof (copied.constructor as new (...args: Array<never>) => unknown))
+        {
+            return true;
+        }
+
+        if (copied instanceof (live.constructor as new (...args: Array<never>) => unknown))
+        {
+            return true;
+        }
+    }
+    catch
+    {
+        void 0;
+    }
+
+    return typeof live.clone === 'function'
+        && typeof copied.clone === 'function'
+        && 'fontSize' in live
+        && 'fontSize' in copied;
+}
+
 export function copyTextStyle(node: PixiNode | null | undefined): CopiedTextStyle | undefined
 {
     if (!isNodeAlive(node))
@@ -99,7 +194,12 @@ export function copyTextStyle(node: PixiNode | null | undefined): CopiedTextStyl
         return undefined;
     }
 
-    return { typeName: typeNameOf(node), style: snapshot };
+    const kind = textStyleKindOf(node);
+
+    return {
+        typeName : kind !== '' ? kind : typeNameOf(node),
+        style    : snapshot,
+    };
 }
 
 export function canPasteTextStyle(copied: CopiedTextStyle | undefined, node: PixiNode | null | undefined): boolean
@@ -110,10 +210,12 @@ export function canPasteTextStyle(copied: CopiedTextStyle | undefined, node: Pix
     }
 
     const style = cloneableStyleOf(node);
+    const kind = textStyleKindOf(node);
 
     return style !== undefined
-        && style.constructor === copied.style.constructor
-        && typeNameOf(node) === copied.typeName;
+        && kind !== ''
+        && kind === copied.typeName
+        && stylesCompatible(style, copied.style);
 }
 
 export function createTextStylePaste(

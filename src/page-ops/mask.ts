@@ -65,8 +65,10 @@ function kindFromObject(maskObject: PixiNode, win: PageGlobals): MaskKind
     if (
         typeName === 'Sprite'
         || typeName === 'NineSliceSprite'
+        || typeName === 'NineSlicePlane'
         || typeName === 'TilingSprite'
         || typeName === 'AnimatedSprite'
+        || typeName === 'GifSprite'
     )
     {
         return 'alpha';
