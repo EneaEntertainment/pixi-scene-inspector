@@ -4,6 +4,7 @@ import { createInPageHost } from '../host-in-page';
 import { applyPixiSceneInspectorMountSettings } from '../page-inspector-settings';
 import App from '../panel/app.svelte';
 import { createSelectionChannel } from '../selection-channel';
+import { ensureShadowMount, INSPECTOR_UI_HOST_ID } from './ui-root';
 
 import type { PixiTreeHost } from '../host';
 import type { InspectorSettingsInput } from '../inspector-settings';
@@ -32,10 +33,16 @@ export function mountPixiSceneInspector(
 
     const host = options?.host ?? createInPageHost();
     const selection = options?.selection ?? createSelectionChannel();
+    const rootNode = target.getRootNode();
+    const inspectorHost = document.getElementById(INSPECTOR_UI_HOST_ID);
+    const alreadyInInspectorShadow = rootNode instanceof ShadowRoot
+        && inspectorHost instanceof HTMLElement
+        && inspectorHost.shadowRoot === rootNode;
+    const mountTarget = ensureShadowMount(target);
 
     const app = mount(App, {
-        target,
-        props: {
+        target : mountTarget,
+        props  : {
             host,
             onBarReady          : options?.onBarReady,
             selection,
@@ -54,6 +61,11 @@ export function mountPixiSceneInspector(
         {
             removeEditHistoryKeys();
             void unmount(app);
+
+            if (!alreadyInInspectorShadow)
+            {
+                target.shadowRoot?.replaceChildren();
+            }
         },
 
         refresh: () => app.refresh(),

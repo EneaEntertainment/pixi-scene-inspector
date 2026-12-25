@@ -6,6 +6,7 @@ import {
 } from '../../highlight-colors';
 import { hitAreaStroke } from '../../hit-area-settings';
 import { maskOutlineStroke } from '../../mask-outline-settings';
+import { appendInspectorUi, inspectorUiGetById } from '../ui-root';
 import {
     ANCHOR_SIZE,
     HANDLE_SIZE,
@@ -122,7 +123,7 @@ export function applyHighlightPaint(overlay: OverlayRoot)
 
 export function createOverlayRoot(): OverlayRoot
 {
-    document.getElementById(OVERLAY_ID)?.remove();
+    inspectorUiGetById(OVERLAY_ID)?.remove();
 
     const root = document.createElement('div');
 
@@ -317,7 +318,7 @@ export function createOverlayRoot(): OverlayRoot
     root.appendChild(pivotMark);
     root.appendChild(anchorMark);
 
-    document.body.appendChild(root);
+    appendInspectorUi(root);
 
     return {
         root,

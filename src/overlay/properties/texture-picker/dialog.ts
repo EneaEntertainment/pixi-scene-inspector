@@ -11,6 +11,7 @@ import {
     writeTexturePickerRect,
     writeTexturePickerViewMode,
 } from '../../shell/settings';
+import { appendInspectorUi, inspectorActiveElement } from '../../ui-root';
 import { createTexturePickerColumns } from './columns';
 import {
     applyTexturePickerGridLayout,
@@ -107,11 +108,12 @@ export function openTexturePickerDialog(options: TexturePickerOptions): TextureP
     const overlay = document.createElement('div');
 
     Object.assign(overlay.style, {
-        position   : 'fixed',
-        inset      : '0',
-        zIndex     : '2147483647',
-        background : 'rgba(0, 0, 0, 0.45)',
-        fontFamily : 'ui-sans-serif, system-ui, sans-serif',
+        position      : 'fixed',
+        inset         : '0',
+        zIndex        : '2147483647',
+        background    : 'rgba(0, 0, 0, 0.45)',
+        fontFamily    : 'ui-sans-serif, system-ui, sans-serif',
+        pointerEvents : 'auto',
     });
 
     const dialog = document.createElement('div');
@@ -332,9 +334,11 @@ export function openTexturePickerDialog(options: TexturePickerOptions): TextureP
 
         closed = true;
 
-        if (document.activeElement instanceof HTMLElement && overlay.contains(document.activeElement))
+        const active = inspectorActiveElement();
+
+        if (active instanceof HTMLElement && overlay.contains(active))
         {
-            document.activeElement.blur();
+            active.blur();
         }
 
         window.getSelection()?.removeAllRanges();
@@ -562,7 +566,7 @@ export function openTexturePickerDialog(options: TexturePickerOptions): TextureP
 
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('resize', onWindowResize);
-    document.body.appendChild(overlay);
+    appendInspectorUi(overlay);
 
     stopEditableKeys = isolateEditableKeyEvents(overlay);
 

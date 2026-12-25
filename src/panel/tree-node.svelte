@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { inspectorActiveElement } from "../overlay/ui-root";
+
   import type { LaidOutNode } from "../types";
 
   type Props = {
@@ -91,7 +93,7 @@
   {onclick}
   onmousedown={(e) => {
     e.preventDefault();
-    const active = document.activeElement;
+    const active = inspectorActiveElement();
 
     if (active instanceof HTMLElement) {
       active.blur();

@@ -1,4 +1,4 @@
-import { isEditableKeyTarget } from './editable-keys';
+import { isEditableKeyEvent } from './editable-keys';
 import { isBlockingGestureActive, numberDragGesture } from './gesture-active';
 
 const MERGE_WINDOW_MS = 1000;
@@ -265,7 +265,7 @@ export function installEditHistoryKeys(onApplied: () => void): () => void
     {
         if (
             !isEditHistoryToggle(event)
-            || isEditableKeyTarget(event.target)
+            || isEditableKeyEvent(event)
             || isBlockingGestureActive()
         )
         {

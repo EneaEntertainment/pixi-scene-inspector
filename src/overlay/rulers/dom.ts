@@ -1,4 +1,5 @@
 import { rulerGuideColor } from '../../ruler-guide-settings';
+import { appendInspectorUi, inspectorUiGetById } from '../ui-root';
 import {
     GUIDE_HIT_SIZE,
     RULER_BACKGROUND,
@@ -38,7 +39,7 @@ function createRulerCanvas(cursor: string): HTMLCanvasElement
 
 export function createRulersDom(): RulersDom
 {
-    document.getElementById(RULERS_ID)?.remove();
+    inspectorUiGetById(RULERS_ID)?.remove();
 
     const root = document.createElement('div');
 
@@ -108,7 +109,7 @@ export function createRulersDom(): RulersDom
     root.appendChild(leftRuler);
     root.appendChild(corner);
     root.appendChild(valueLabel);
-    document.body.appendChild(root);
+    appendInspectorUi(root);
 
     return { root, guidesLayer, topRuler, leftRuler, corner, valueLabel };
 }

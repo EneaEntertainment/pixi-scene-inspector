@@ -1,3 +1,4 @@
+import { appendInspectorUi, inspectorUiGetById } from '../../ui-root';
 import { GIZMO_PLANE_IDS, GIZMO_PLANES } from './planes';
 
 import type { GizmoMode, GizmoPlane, GizmoSpace } from './types';
@@ -82,7 +83,7 @@ function styleModeButton(button: HTMLButtonElement, active: boolean)
 
 export function createGizmoDom(): GizmoDom
 {
-    document.getElementById(GIZMO_OVERLAY_ID)?.remove();
+    inspectorUiGetById(GIZMO_OVERLAY_ID)?.remove();
 
     const root = document.createElement('div');
 
@@ -247,7 +248,7 @@ export function createGizmoDom(): GizmoDom
     const modeBar = document.createElement('div');
 
     Object.assign(modeBar.style, {
-        position      : 'absolute',
+        position      : 'fixed',
         display       : 'none',
         gap           : '4px',
         pointerEvents : 'none',
@@ -285,7 +286,7 @@ export function createGizmoDom(): GizmoDom
     modeBar.appendChild(spaceButton);
 
     root.appendChild(svg);
-    document.body.appendChild(root);
+    appendInspectorUi(root);
 
     return {
         root,

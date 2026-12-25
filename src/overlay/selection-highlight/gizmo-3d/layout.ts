@@ -1,3 +1,4 @@
+import { appendInspectorUi, ensureInspectorUiRoot } from '../../ui-root';
 import {
     cameraDistanceToWorld,
     projectWorldPoint,
@@ -25,29 +26,23 @@ const ARROW_HALF_WIDTH_PX = 5;
 const RING_SEGMENTS = 48;
 const PLANE_OFFSET_FRAC = 0.16;
 const PLANE_SIZE_FRAC = 0.22;
+
 const SHELL_ID = 'pixi-scene-inspector-shell';
 
-function mountModeBar(modeBar: HTMLDivElement)
+function mountModeBar(modeBar: HTMLDivElement, rect: DOMRect)
 {
     const shell = document.getElementById(SHELL_ID);
-
-    if (shell)
-    {
-        modeBar.style.position = 'absolute';
-
-        if (modeBar.parentElement !== shell)
-        {
-            shell.appendChild(modeBar);
-        }
-
-        return;
-    }
+    const anchor = shell ? shell.getBoundingClientRect() : rect;
 
     modeBar.style.position = 'fixed';
+    modeBar.style.top = `${Math.round(anchor.top + 8)}px`;
+    modeBar.style.left = `${Math.round(anchor.right - 8)}px`;
+    modeBar.style.right = 'auto';
+    modeBar.style.transform = 'translateX(-100%)';
 
-    if (modeBar.parentElement !== document.body)
+    if (modeBar.parentElement !== ensureInspectorUiRoot())
     {
-        document.body.appendChild(modeBar);
+        appendInspectorUi(modeBar);
     }
 }
 
@@ -277,7 +272,7 @@ export function paintGizmoLayout(input: GizmoLayoutInput)
     const worldLen = gizmoWorldLength(view, axes, originScreen, scaleX, scaleY);
     const ringRadius = worldLen * 0.85;
 
-    mountModeBar(dom.modeBar);
+    mountModeBar(dom.modeBar, rect);
     setGizmoVisible(dom, true);
     layoutGizmoRoot(dom, rect);
     paintNodeWireframe(dom, node, view, localAxes, scaleX, scaleY, aspectHint);

@@ -2,6 +2,7 @@ import { findPixiCanvas } from '../page-ops/geometry';
 import { pickPathIdAt } from '../page-ops/pick';
 import { DEFAULT_PICK_INCLUDE_HIDDEN, readPickIncludeHiddenAttr, subscribePickIncludeHidden } from '../pick-settings';
 import { isApplePlatform } from '../platform';
+import { eventTargetElement, isInspectorUiNode } from './ui-root';
 
 import type { PageGlobals } from '../page-ops/pixi-node';
 
@@ -36,17 +37,25 @@ export function isCanvasPickModifier(event: CanvasPickModifierEvent): boolean
     return event.ctrlKey && !event.metaKey;
 }
 
-function isInspectorChrome(target: EventTarget | null): boolean
+function isInspectorChrome(event: Event): boolean
 {
-    if (!(target instanceof Element))
+    for (const entry of event.composedPath())
+    {
+        if (entry instanceof Node && isInspectorUiNode(entry))
+        {
+            return true;
+        }
+    }
+
+    const target = eventTargetElement(event);
+
+    if (target === null)
     {
         return false;
     }
 
-    return !!(
-        target.closest(`#${TREE_ID}`)
-        || target.closest(`#${PROPS_ID}`)
-    );
+    return target.closest(`#${TREE_ID}`) !== null
+        || target.closest(`#${PROPS_ID}`) !== null;
 }
 
 function isOverCanvas(clientX: number, clientY: number, canvas: HTMLCanvasElement): boolean
@@ -91,7 +100,7 @@ export function installClickToSelect(options: ClickToSelectOptions): { destroy: 
             return;
         }
 
-        if (isInspectorChrome(event.target))
+        if (isInspectorChrome(event))
         {
             return;
         }
@@ -129,7 +138,7 @@ export function installClickToSelect(options: ClickToSelectOptions): { destroy: 
 
     const onContextMenu = (event: MouseEvent) =>
     {
-        if (isInspectorChrome(event.target))
+        if (isInspectorChrome(event))
         {
             return;
         }

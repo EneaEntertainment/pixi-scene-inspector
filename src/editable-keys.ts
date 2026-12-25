@@ -1,3 +1,5 @@
+import { eventTargetElement } from './overlay/ui-root';
+
 const NON_TEXT_INPUT_TYPES = new Set([
     'button',
     'checkbox',
@@ -36,6 +38,11 @@ export function isEditableKeyTarget(target: EventTarget | null): boolean
     }
 
     return !NON_TEXT_INPUT_TYPES.has(target.type);
+}
+
+export function isEditableKeyEvent(event: Event): boolean
+{
+    return isEditableKeyTarget(eventTargetElement(event));
 }
 
 export function isolateEditableKeyEvents(root: HTMLElement): () => void
