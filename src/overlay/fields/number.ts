@@ -1,5 +1,6 @@
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from './chrome';
 import { attachNumberDrag, snapToStep } from './number-drag';
+import { parseNumberInput } from './number-expr';
 
 import type { FieldNumberKey } from '../properties/keys';
 import type { NumberField, NumberFieldSpec } from './types';
@@ -71,7 +72,7 @@ export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitH
     const input = document.createElement('input');
 
     input.type = 'text';
-    input.inputMode = 'decimal';
+    input.inputMode = 'text';
     input.spellcheck = false;
 
     Object.assign(input.style, {
@@ -256,9 +257,9 @@ export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitH
 
         syncChrome();
 
-        const parsed = Number.parseFloat(input.value.trim());
+        const parsed = parseNumberInput(input.value);
 
-        if (Number.isFinite(parsed))
+        if (parsed !== undefined)
         {
             commit(parsed, 'input');
         }

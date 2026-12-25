@@ -1,6 +1,7 @@
 import { isAimable3D, nodeLookAt } from '../../page-ops/props-3d';
 import { createFieldLabel, createFieldRoot, FIELD_CONTROL_FLEX } from '../fields/chrome';
 import { formatNumber } from '../fields/number';
+import { parseNumberInput } from '../fields/number-expr';
 import { createSection, guardSectionSync } from '../fields/section';
 import { BUTTON_BG } from './constants';
 
@@ -35,7 +36,7 @@ function createAxisInput(axis: string): HTMLInputElement
     const input = document.createElement('input');
 
     input.type = 'text';
-    input.inputMode = 'decimal';
+    input.inputMode = 'text';
     input.spellcheck = false;
     input.setAttribute('aria-label', `lookAt ${axis}`);
     input.value = '0';
@@ -54,9 +55,7 @@ function parseAxis(value: string): number | undefined
         return undefined;
     }
 
-    const parsed = Number(trimmed);
-
-    return Number.isFinite(parsed) ? parsed : undefined;
+    return parseNumberInput(trimmed);
 }
 
 export function createAim3DSection(): Aim3DSection
