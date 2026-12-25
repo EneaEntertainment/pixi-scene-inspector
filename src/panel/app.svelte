@@ -825,7 +825,7 @@
 </div>
 
 <style>
-  :global(*) {
+  :global(.psi-ui-root *) {
     box-sizing: border-box;
   }
 

@@ -1,4 +1,5 @@
 import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from '../fields/chrome';
+import { inspectorActiveElement } from '../ui-root';
 import { BUTTON_BG, LOOP_BG } from './constants';
 
 function iconSvg(body: string): string
@@ -97,7 +98,7 @@ export function fillSelectOptions(
 {
     if (sameOptionNames(names, knownNames))
     {
-        if (selectEl.value !== current && document.activeElement !== selectEl)
+        if (selectEl.value !== current && inspectorActiveElement() !== selectEl)
         {
             selectEl.value = current;
         }
@@ -118,7 +119,7 @@ export function fillSelectOptions(
         selectEl.appendChild(option);
     }
 
-    if (document.activeElement !== selectEl)
+    if (inspectorActiveElement() !== selectEl)
     {
         selectEl.value = current;
     }

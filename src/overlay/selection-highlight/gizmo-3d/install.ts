@@ -1,4 +1,4 @@
-import { isEditableKeyTarget } from '../../../editable-keys';
+import { isEditableKeyEvent } from '../../../editable-keys';
 import { isNode3D } from '../../../page-ops/node-3d';
 import { readLocalAxesWorld } from '../geometry-3d';
 import { createGizmoDom, setGizmoVisible, setModeButtonsActive, setSpaceButtonActive } from './dom';
@@ -111,7 +111,7 @@ export function installGizmo3D(resolveNode: () => PixiNode | null): Gizmo3DContr
 
     function onModeKey(event: KeyboardEvent)
     {
-        if (destroyed || isEditableKeyTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey)
+        if (destroyed || isEditableKeyEvent(event) || event.metaKey || event.ctrlKey || event.altKey)
         {
             return;
         }

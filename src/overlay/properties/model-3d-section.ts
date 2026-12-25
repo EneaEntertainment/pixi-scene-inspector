@@ -14,6 +14,7 @@ import {
 } from '../../page-ops/model-3d';
 import { createNumberField } from '../fields';
 import { createSection, guardSectionSync } from '../fields/section';
+import { inspectorActiveElement } from '../ui-root';
 import {
     createAnimationTransport,
     fillSelectOptions,
@@ -173,7 +174,7 @@ export function createModel3DSection(onExportClick: () => void): Model3DSection
         }
 
         const info = model3dPlaybackInfo(host);
-        const editingAnimation = document.activeElement === transport.select;
+        const editingAnimation = inspectorActiveElement() === transport.select;
 
         if (!editingAnimation)
         {

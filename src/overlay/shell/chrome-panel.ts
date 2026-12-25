@@ -103,6 +103,7 @@ export function createChromePanel(options: CreateChromePanelOptions): ChromePane
         overflow      : 'hidden',
         background    : '#4a4a4a',
         boxSizing     : 'border-box',
+        pointerEvents : 'auto',
         ...options.shellStyle,
     });
 

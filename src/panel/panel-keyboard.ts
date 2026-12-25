@@ -1,4 +1,4 @@
-import { isEditableKeyTarget } from '../editable-keys';
+import { isEditableKeyEvent } from '../editable-keys';
 import { isBlockingGestureActive } from '../gesture-active';
 
 type PanelKeyContext = {
@@ -28,7 +28,7 @@ export function resolvePanelKey(e: KeyboardEvent, ctx: PanelKeyContext): PanelKe
         return null;
     }
 
-    if (isEditableKeyTarget(e.target))
+    if (isEditableKeyEvent(e))
     {
         return null;
     }

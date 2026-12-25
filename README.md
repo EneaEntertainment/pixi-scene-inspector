@@ -228,7 +228,7 @@ configurePixiSceneInspectorTicker({
 installPixiSceneInspectorHotkey();
 ```
 
-The package ships a self-contained ESM build (`svelte` is bundled — no peer dependency).
+The package ships a self-contained ESM build (`svelte` is bundled — no peer dependency). Overlay UI is mounted in Shadow DOM so inspector styles stay isolated from the page.
 
 Mount the tree panel into any DOM element in the same page as the Pixi app:
 

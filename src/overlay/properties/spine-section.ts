@@ -21,6 +21,7 @@ import { typeNameOf } from '../../page-ops/types';
 import { createNumberField } from '../fields';
 import { blurSelectOnEscape, createFieldLabel, createFieldRoot, SELECT_CONTROL_STYLE } from '../fields/chrome';
 import { createSection, guardSectionSync } from '../fields/section';
+import { inspectorActiveElement } from '../ui-root';
 import {
     createAnimationTransport,
     fillSelectOptions,
@@ -482,8 +483,8 @@ export function createSpineSection(onExportClick: () => void): SpineSection
 
         const info = spinePlaybackInfo(node);
         const skinNames = spineSkinNames(node);
-        const editingAnimation = document.activeElement === transport.select;
-        const editingSkin = document.activeElement === skinSelect;
+        const editingAnimation = inspectorActiveElement() === transport.select;
+        const editingSkin = inspectorActiveElement() === skinSelect;
 
         if (!editingAnimation)
         {

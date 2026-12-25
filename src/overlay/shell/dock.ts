@@ -1,4 +1,4 @@
-import { isEditableKeyTarget, isolateEditableKeyEvents } from '../../editable-keys';
+import { isEditableKeyEvent, isolateEditableKeyEvents } from '../../editable-keys';
 import {
     DEFAULT_TOGGLE_HOTKEY,
     HOTKEY_CONFIG_EVENT,
@@ -14,6 +14,12 @@ import { mountPixiSceneInspector } from '../mount';
 import { createPropertiesPanel, type PropertiesPanel } from '../properties/panel';
 import { installRulers, RULER_SIZE } from '../rulers';
 import { installSelectionHighlight } from '../selection-highlight';
+import {
+    appendInspectorUi,
+    destroyInspectorUiRoot,
+    ensureInspectorUiRoot,
+    inspectorUiGetById,
+} from '../ui-root';
 import { readPanelSettings, readRulersEnabled } from './settings';
 import { createTreePanel } from './tree-panel';
 import { installViewportPatches, readNumberGetter, triggerResize } from './viewport';
@@ -114,9 +120,9 @@ function clampTreeFloatWidthPx(width: number, viewportW: number): number
 export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions): MountedPixiSceneInspector
 {
     if (
-        document.getElementById(TREE_ID)
+        inspectorUiGetById(TREE_ID)
         || document.getElementById(SHELL_ID)
-        || document.getElementById(PROPS_ID)
+        || inspectorUiGetById(PROPS_ID)
     )
     {
         throw new Error('pixi-scene-inspector overlay is already mounted');
@@ -226,8 +232,9 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
     }
 
     document.body.appendChild(shell);
-    document.body.appendChild(treePanel.element);
-    document.body.appendChild(properties.element);
+    ensureInspectorUiRoot();
+    appendInspectorUi(treePanel.element);
+    appendInspectorUi(properties.element);
     cleanups.push(isolateEditableKeyEvents(treePanel.element));
     cleanups.push(isolateEditableKeyEvents(properties.element));
 
@@ -325,6 +332,7 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
             }
 
             shell.remove();
+            destroyInspectorUiRoot();
 
             if (state.current === api)
             {
@@ -410,7 +418,7 @@ export function installPixiSceneInspectorHotkey(options?: DockPixiSceneInspector
             return;
         }
 
-        if (isEditableKeyTarget(event.target))
+        if (isEditableKeyEvent(event))
         {
             return;
         }

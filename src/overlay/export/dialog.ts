@@ -8,6 +8,7 @@ import {
     writePropertyExportOutput,
     writePropertyExportSelection,
 } from '../shell/settings';
+import { appendInspectorUi } from '../ui-root';
 import {
     availableExportPropsForSection,
     buildNodeExportPayload,
@@ -109,6 +110,7 @@ export function openExportDialog(options: ExportDialogOptions): ExportDialog
         boxSizing      : 'border-box',
         background     : 'rgba(0, 0, 0, 0.45)',
         fontFamily     : 'ui-sans-serif, system-ui, sans-serif',
+        pointerEvents  : 'auto',
     });
 
     const dialog = document.createElement('div');
@@ -514,7 +516,7 @@ export function openExportDialog(options: ExportDialogOptions): ExportDialog
     exportDialogGesture.begin();
     overlay.addEventListener('pointerdown', onOverlayPointerDown);
     window.addEventListener('keydown', onKeyDown, true);
-    document.body.appendChild(overlay);
+    appendInspectorUi(overlay);
 
     stopEditableKeys = isolateEditableKeyEvents(overlay);
 
