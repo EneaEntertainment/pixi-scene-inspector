@@ -23,7 +23,7 @@ type CanvasPickModifierEvent = {
 
 export function isCanvasPickModifier(event: CanvasPickModifierEvent): boolean
 {
-    if (!event.altKey || event.shiftKey)
+    if (!event.altKey)
     {
         return false;
     }
@@ -122,7 +122,7 @@ export function installClickToSelect(options: ClickToSelectOptions): { destroy: 
             currentPathId,
             moved,
             win,
-            { includeHidden, rootPathId },
+            { includeHidden, rootPathId, reverse: event.shiftKey },
         );
 
         moved = false;

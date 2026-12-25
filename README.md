@@ -119,6 +119,7 @@ Plain `mountPixiSceneInspector` (no docked overlay) does not include the propert
 | Second click / `+` / `=` | Expand one level |
 | Option/Alt+click / `-` / `_` | Collapse one level |
 | ⌘+⌥+click (macOS) / Ctrl+Alt+click (Windows) on the **game canvas** | Select the topmost node under the cursor without firing game input; click again without moving to cycle overlapping nodes |
+| ⇧+⌘+⌥+click (macOS) / Shift+Ctrl+Alt+click (Windows) on the **game canvas** | Cycle overlapping nodes backward from the current pick, wrapping around like ⌘+⌥ / Ctrl+Alt+click |
 
 Canvas pick ignores `visible === false` nodes by default. Enable **Canvas pick can select invisible nodes** in the extension options to include them.
 
