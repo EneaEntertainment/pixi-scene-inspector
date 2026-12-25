@@ -52,6 +52,49 @@ import type { PageGlobals, PixiNode } from '../../page-ops/pixi-node';
 import type { SnapGuide } from './guide-snap';
 import type { BoxPaint, LocalBounds, MatrixLike, SelectionHighlight } from './types';
 
+const SHELL_ID = 'pixi-scene-inspector-shell';
+
+type VisibleRect = {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+};
+
+function readVisibleCanvasRect(canvasRect: DOMRect): VisibleRect
+{
+    const shell = document.getElementById(SHELL_ID);
+
+    if (!(shell instanceof HTMLElement))
+    {
+        return {
+            left   : canvasRect.left,
+            top    : canvasRect.top,
+            right  : canvasRect.right,
+            bottom : canvasRect.bottom,
+        };
+    }
+
+    const shellRect = shell.getBoundingClientRect();
+
+    return {
+        left   : Math.max(canvasRect.left, shellRect.left),
+        top    : Math.max(canvasRect.top, shellRect.top),
+        right  : Math.min(canvasRect.right, shellRect.right),
+        bottom : Math.min(canvasRect.bottom, shellRect.bottom),
+    };
+}
+
+function clipOverlayToVisible(root: HTMLDivElement, canvasRect: DOMRect, visible: VisibleRect)
+{
+    const top = Math.max(0, visible.top - canvasRect.top);
+    const right = Math.max(0, canvasRect.right - visible.right);
+    const bottom = Math.max(0, canvasRect.bottom - visible.bottom);
+    const left = Math.max(0, visible.left - canvasRect.left);
+
+    root.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px)`;
+}
+
 export type SelectionHighlightOptions = {
     getGuides?: () => Array<SnapGuide>;
 };
@@ -202,12 +245,14 @@ export function installSelectionHighlight(
     )
     {
         const transform = `matrix(${matrix.a}, ${matrix.b}, ${matrix.c}, ${matrix.d}, ${matrix.tx}, ${matrix.ty})`;
+        const visible = readVisibleCanvasRect(rect);
 
         root.style.display = 'block';
         root.style.left = `${rect.left}px`;
         root.style.top = `${rect.top}px`;
         root.style.width = `${rect.width}px`;
         root.style.height = `${rect.height}px`;
+        clipOverlayToVisible(root, rect, visible);
         box.style.width = `${width}px`;
         box.style.height = `${height}px`;
         box.style.transform = transform;
@@ -224,8 +269,8 @@ export function installSelectionHighlight(
             matrix,
             rootLeft     : rect.left,
             rootTop      : rect.top,
-            viewRight    : rect.right,
-            viewBottom   : rect.bottom,
+            viewRight    : visible.right,
+            viewBottom   : visible.bottom,
             canvasScaleX : scaleX,
             canvasScaleY : scaleY,
         };
@@ -466,6 +511,16 @@ export function installSelectionHighlight(
         const rect = canvas.getBoundingClientRect();
 
         if (!(rect.width > 0) || !(rect.height > 0))
+        {
+            hide();
+            gizmo.sync(null);
+
+            return;
+        }
+
+        const visible = readVisibleCanvasRect(rect);
+
+        if (!(visible.right > visible.left) || !(visible.bottom > visible.top))
         {
             hide();
             gizmo.sync(null);

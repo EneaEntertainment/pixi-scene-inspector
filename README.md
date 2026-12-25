@@ -105,7 +105,7 @@ Enable **rulers** in the header (off by default, remembered in `localStorage`) t
 Docked mode mounts a right-side **Properties** panel for the selected node (transform, visibility, rendering, interactivity, plus @pixi/3d / Spine sections when relevant). Fields appear only when the live Pixi object exposes them (and pass per-type policy — e.g. cameras omit size / scale / interactivity; ambient lights omit position / rotation). Spine **Animation** shows clip transport, skins, and a table of event names and times for the selected clip. The **Textures** tab (when the selected node has a previewable texture) shows a preview and GPU info (size, format, mem, mipmaps, filters, wrap) for Pixi 7/8 and 3D `baseColor`. Atlas subframes also list the atlas name and `frame.x` / `frame.y` / `frame.width` / `frame.height`. For a selected Spine node the tab shows each atlas page (preview + GPU info); if the skeleton uses more than one page, every page is listed.
 
 - Toggle **Float** / **Dock** in the panel header: floating mode can be dragged and corner-resized; docked mode resizes from the left edge and shrinks the game shell.
-- Number fields support click-drag scrubbing (Esc cancels an in-progress scrub). Hold **Option/Alt** when releasing a scrub, or when nudging with the field arrows / `↑` `↓`, to snap the value to the nearest step.
+- Number fields support click-drag scrubbing (Esc cancels an in-progress scrub). Hold **Option/Alt** when releasing a scrub, or when nudging with the field arrows / `↑` `↓`, to snap the value to the nearest step. Typed values can be arithmetic expressions (`512/2`, `10*2`, `(100+20)/2`); Enter or blur evaluates them. An invalid expression restores the previous value.
 - Layout for both panels (`properties` / `tree`: mode, position, width, height) and the **highlight** toggle are stored in `localStorage` under `pixi-scene-inspector-settings`.
 
 Plain `mountPixiSceneInspector` (no docked overlay) does not include the properties panel.
@@ -119,6 +119,7 @@ Plain `mountPixiSceneInspector` (no docked overlay) does not include the propert
 | Second click / `+` / `=` | Expand one level |
 | Option/Alt+click / `-` / `_` | Collapse one level |
 | ⌘+⌥+click (macOS) / Ctrl+Alt+click (Windows) on the **game canvas** | Select the topmost node under the cursor without firing game input; click again without moving to cycle overlapping nodes |
+| ⇧+⌘+⌥+click (macOS) / Shift+Ctrl+Alt+click (Windows) on the **game canvas** | Cycle overlapping nodes backward from the current pick, wrapping around like ⌘+⌥ / Ctrl+Alt+click |
 
 Canvas pick ignores `visible === false` nodes by default. Enable **Canvas pick can select invisible nodes** in the extension options to include them.
 

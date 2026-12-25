@@ -2,6 +2,7 @@ import { cssColorToHex6 } from '../properties/text';
 import { closeIconSvg } from '../shell/panel-icons';
 import { formatNumber } from './number';
 import { attachNumberDrag } from './number-drag';
+import { parseNumberInput } from './number-expr';
 
 import type { FillColorStop, TextFillPropertyKey } from '../properties/text';
 import type { FillStopsField, FillStopsFieldSpec } from './types';
@@ -60,9 +61,9 @@ function parseOffsetInput(value: string): number | null
         return null;
     }
 
-    const parsed = Number.parseFloat(trimmed);
+    const parsed = parseNumberInput(trimmed);
 
-    if (!Number.isFinite(parsed))
+    if (parsed === undefined)
     {
         return null;
     }
@@ -252,7 +253,7 @@ export function createFillStopsField(
             const offsetInput = document.createElement('input');
 
             offsetInput.type = 'text';
-            offsetInput.inputMode = 'decimal';
+            offsetInput.inputMode = 'text';
             offsetInput.spellcheck = false;
 
             offsetInput.value = formatNumber(stop.offset);

@@ -43,6 +43,16 @@
       </dd>
     </div>
     <div class="help-row">
+      <dt>
+        <kbd>⇧</kbd>+<kbd>⌘</kbd>+<kbd>⌥</kbd> /
+        <kbd>Shift</kbd>+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+click on canvas
+      </dt>
+      <dd>
+        Cycle overlapping nodes backward from the current pick, wrapping
+        around like ⌘+⌥ / Ctrl+Alt+click
+      </dd>
+    </div>
+    <div class="help-row">
       <dt><kbd>←</kbd> <kbd>→</kbd></dt>
       <dd>Move among siblings (from primary; replaces a multi-selection)</dd>
     </div>

@@ -19,6 +19,7 @@ type IPoint = {
 type PickOptions = {
     includeHidden?: boolean;
     rootPathId?: string | null;
+    reverse?: boolean;
 };
 
 function quadHasArea(corners: Array<IPoint>): boolean
@@ -246,25 +247,36 @@ function pickNodesAt(point: IPoint, win: PageGlobals, includeHidden: boolean, ro
     return hits;
 }
 
-function cyclePick(hits: Array<PixiNode>, current: PixiNode | null | undefined, moved: boolean): PixiNode
+function cyclePick(
+    hits: Array<PixiNode>,
+    current: PixiNode | null | undefined,
+    moved: boolean,
+    reverse: boolean,
+): PixiNode
 {
-    if (moved || hits.length === 1)
+    if (hits.length === 1)
     {
         return hits[0];
     }
 
-    let index = current ? hits.indexOf(current) : -1;
+    const index = current ? hits.indexOf(current) : -1;
 
-    if (index === -1 || index === hits.length - 1)
+    if (reverse)
     {
-        index = 0;
-    }
-    else
-    {
-        index += 1;
+        if (moved || index === -1)
+        {
+            return hits[0];
+        }
+
+        return hits[index === 0 ? hits.length - 1 : index - 1];
     }
 
-    return hits[index];
+    if (moved || index === -1 || index === hits.length - 1)
+    {
+        return hits[0];
+    }
+
+    return hits[index + 1];
 }
 
 export function pickPathIdAt(
@@ -292,5 +304,5 @@ export function pickPathIdAt(
 
     const current = currentPathId ? resolveByPath(currentPathId, win) : win.$pixi;
 
-    return pathOf(cyclePick(hits, current, moved), win);
+    return pathOf(cyclePick(hits, current, moved, options.reverse === true), win);
 }
