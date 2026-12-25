@@ -331,6 +331,272 @@ function bitmapFontAvailable(fontFamily: string, win: PageGlobals): unknown
     return (available as Record<string, unknown>)[fontFamily];
 }
 
+const pageTextureBySource = new WeakMap<object, PixiTexture>();
+
+function textureSourceObject(texture: PixiTexture): object | undefined
+{
+    if (texture.source && typeof texture.source === 'object')
+    {
+        return texture.source;
+    }
+
+    const base = texture.baseTexture;
+
+    if (base && typeof base === 'object')
+    {
+        return base;
+    }
+
+    return undefined;
+}
+
+function sourcePixelSize(source: object): { width?: number; height?: number }
+{
+    const record = source as { width?: unknown; height?: unknown };
+
+    return {
+        width  : typeof record.width === 'number' ? record.width : undefined,
+        height : typeof record.height === 'number' ? record.height : undefined,
+    };
+}
+
+function textureCoversSource(texture: PixiTexture, source: object): boolean
+{
+    const size = sourcePixelSize(source);
+    const frame = texture.frame;
+
+    if (size.width === undefined || size.height === undefined)
+    {
+        return false;
+    }
+
+    if (frame === undefined)
+    {
+        return true;
+    }
+
+    return frame.x === 0
+        && frame.y === 0
+        && frame.width === size.width
+        && frame.height === size.height;
+}
+
+function fullPageTexture(texture: PixiTexture): PixiTexture
+{
+    const source = textureSourceObject(texture);
+
+    if (source === undefined)
+    {
+        return texture;
+    }
+
+    const cached = pageTextureBySource.get(source);
+
+    if (cached !== undefined)
+    {
+        return cached;
+    }
+
+    if (textureCoversSource(texture, source))
+    {
+        pageTextureBySource.set(source, texture);
+
+        return texture;
+    }
+
+    const Ctor = (texture as PixiTexture & {
+        constructor?: new (options: { source?: unknown; label?: string }) => unknown;
+    }).constructor;
+
+    if (typeof Ctor === 'function')
+    {
+        try
+        {
+            const created = usableTexture(new Ctor({
+                source,
+                label: typeof texture.source?.label === 'string' ? texture.source.label : texture.label,
+            }));
+
+            if (created !== undefined)
+            {
+                pageTextureBySource.set(source, created);
+
+                return created;
+            }
+        }
+        catch
+        {
+            void 0;
+        }
+    }
+
+    pageTextureBySource.set(source, texture);
+
+    return texture;
+}
+
+function textureFromGraphicsContext(value: unknown): PixiTexture | undefined
+{
+    if (!value || typeof value !== 'object')
+    {
+        return undefined;
+    }
+
+    const instructions = (value as { instructions?: unknown }).instructions;
+
+    if (!Array.isArray(instructions))
+    {
+        return undefined;
+    }
+
+    for (const raw of instructions)
+    {
+        if (!raw || typeof raw !== 'object')
+        {
+            continue;
+        }
+
+        const instruction = raw as { action?: unknown; data?: unknown };
+
+        if (instruction.action !== 'texture' || !instruction.data || typeof instruction.data !== 'object')
+        {
+            continue;
+        }
+
+        const glyph = usableTexture((instruction.data as { image?: unknown }).image);
+
+        if (glyph)
+        {
+            return fullPageTexture(glyph);
+        }
+    }
+
+    return undefined;
+}
+
+function textureFromGpuRenderable(value: unknown): PixiTexture | undefined
+{
+    if (!value || typeof value !== 'object')
+    {
+        return undefined;
+    }
+
+    const record = value as { texture?: unknown; context?: unknown };
+    const direct = usableTexture(record.texture);
+
+    if (direct)
+    {
+        return fullPageTexture(direct);
+    }
+
+    return textureFromGraphicsContext(record.context);
+}
+
+function bitmapGpuPageTexture(node: PixiNode, win: PageGlobals): PixiTexture | undefined
+{
+    const gpuData = node._gpuData;
+
+    if (!gpuData || typeof gpuData !== 'object')
+    {
+        return undefined;
+    }
+
+    const renderer = resolvePixiRenderer(win);
+    const uid = renderer?.uid;
+
+    if (typeof uid === 'number')
+    {
+        const current = textureFromGpuRenderable(gpuData[String(uid)]);
+
+        if (current)
+        {
+            return current;
+        }
+    }
+
+    for (const value of Object.values(gpuData))
+    {
+        const texture = textureFromGpuRenderable(value);
+
+        if (texture)
+        {
+            return texture;
+        }
+    }
+
+    return undefined;
+}
+
+function bitmapMeshPageTexture(node: PixiNode): PixiTexture | undefined
+{
+    const pages = node._activePagesMeshData;
+
+    if (!Array.isArray(pages))
+    {
+        return undefined;
+    }
+
+    for (const page of pages)
+    {
+        if (!page || typeof page !== 'object')
+        {
+            continue;
+        }
+
+        const mesh = (page as { mesh?: PixiNode }).mesh;
+        const texture = usableTexture(mesh?.texture) ?? pageTextureOf(page);
+
+        if (texture)
+        {
+            return fullPageTexture(texture);
+        }
+    }
+
+    return undefined;
+}
+
+function bitmapTextLocalTexture(
+    node: PixiNode,
+    win: PageGlobals,
+): PixiTexture | undefined
+{
+    const fromGpu = bitmapGpuPageTexture(node, win);
+
+    if (fromGpu)
+    {
+        return fromGpu;
+    }
+
+    const fromMeshes = bitmapMeshPageTexture(node);
+
+    if (fromMeshes)
+    {
+        return fromMeshes;
+    }
+
+    if (!Array.isArray(node.chars))
+    {
+        return undefined;
+    }
+
+    for (const child of node.chars)
+    {
+        if (!child || typeof child !== 'object')
+        {
+            continue;
+        }
+
+        const nested = bitmapTextLocalTexture(child, win);
+
+        if (nested)
+        {
+            return nested;
+        }
+    }
+
+    return undefined;
+}
+
 function bitmapFontTexture(node: PixiNode, win: PageGlobals): PixiTexture | undefined
 {
     const fromNode = firstFontPageTexture(node._font) ?? firstFontPageTexture(node.font);
@@ -338,6 +604,13 @@ function bitmapFontTexture(node: PixiNode, win: PageGlobals): PixiTexture | unde
     if (fromNode)
     {
         return fromNode;
+    }
+
+    const fromLocal = bitmapTextLocalTexture(node, win);
+
+    if (fromLocal)
+    {
+        return fromLocal;
     }
 
     const fontFamily = fontFamilyOf(node);
