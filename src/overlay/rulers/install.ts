@@ -36,30 +36,69 @@ type GuideDrag = {
     clientY: number;
 };
 
+function findShellCanvas(shell: HTMLElement): HTMLCanvasElement | null
+{
+    let best: HTMLCanvasElement | null = null;
+    let bestArea = 0;
+
+    for (const canvas of Array.from(shell.querySelectorAll('canvas')))
+    {
+        const rect = canvas.getBoundingClientRect();
+
+        if (!(rect.width > 0) || !(rect.height > 0))
+        {
+            continue;
+        }
+
+        const area = rect.width * rect.height;
+
+        if (area > bestArea)
+        {
+            best = canvas;
+            bestArea = area;
+        }
+    }
+
+    return best;
+}
+
 function readCanvasMetrics(shell: HTMLElement, win: PageGlobals): CanvasMetrics | null
 {
-    const canvas = findPixiCanvas(win);
-
-    if (!canvas)
-    {
-        return null;
-    }
-
     const shellRect = shell.getBoundingClientRect();
-    const canvasRect = canvas.getBoundingClientRect();
 
-    if (!(shellRect.width > 0) || !(shellRect.height > 0) || !(canvasRect.width > 0) || !(canvasRect.height > 0))
+    if (!(shellRect.width > 0) || !(shellRect.height > 0))
     {
         return null;
     }
 
-    const screen = readScreenSize(win, canvas);
+    const canvas = findPixiCanvas(win) ?? findShellCanvas(shell);
+
+    if (canvas !== null)
+    {
+        const canvasRect = canvas.getBoundingClientRect();
+
+        if (canvasRect.width > 0 && canvasRect.height > 0)
+        {
+            const screen = readScreenSize(win, canvas);
+
+            if (screen.width > 0 && screen.height > 0)
+            {
+                return {
+                    shellRect,
+                    canvasRect,
+                    screenScaleX : canvasRect.width / screen.width,
+                    screenScaleY : canvasRect.height / screen.height,
+                    stage        : readRulerStageMatrix(win),
+                };
+            }
+        }
+    }
 
     return {
         shellRect,
-        canvasRect,
-        screenScaleX : canvasRect.width / screen.width,
-        screenScaleY : canvasRect.height / screen.height,
+        canvasRect   : shellRect,
+        screenScaleX : 1,
+        screenScaleY : 1,
         stage        : readRulerStageMatrix(win),
     };
 }
