@@ -1,6 +1,6 @@
 import { textureBaseTexture } from './is-texture';
 
-import type { PageGlobals, PixiTexture } from '../pixi-node';
+import type { PageGlobals, PixiNode, PixiTexture } from '../pixi-node';
 
 type TexturePreviewSource = {
     image: CanvasImageSource;
@@ -8,9 +8,21 @@ type TexturePreviewSource = {
     sy: number;
     sw: number;
     sh: number;
+    oriented?: boolean;
 };
 
-const extractedPreviewCache = new WeakMap<object, HTMLCanvasElement | null>();
+type SpriteLike = {
+    destroy?: () => void;
+};
+
+type SpriteCtor = new (options?: unknown) => SpriteLike;
+
+type ExtractedPreview = {
+    canvas: HTMLCanvasElement;
+    oriented: boolean;
+};
+
+const extractedPreviewCache = new WeakMap<object, ExtractedPreview | null>();
 
 function isCanvasImageSource(value: unknown): value is CanvasImageSource
 {
@@ -158,7 +170,336 @@ function cloneToHtmlCanvas(source: CanvasImageSource): HTMLCanvasElement | null
     }
 }
 
-function extractTextureCanvas(texture: PixiTexture, win: PageGlobals = globalThis as PageGlobals): HTMLCanvasElement | null
+function isCanvasLikeResource(image: CanvasImageSource): boolean
+{
+    if (image instanceof HTMLCanvasElement)
+    {
+        return true;
+    }
+
+    return typeof OffscreenCanvas !== 'undefined' && image instanceof OffscreenCanvas;
+}
+
+function isPooledCanvasTexture(texture: PixiTexture, image: CanvasImageSource): boolean
+{
+    return typeof texture.label === 'string'
+        && texture.label.startsWith('texturePool_')
+        && isCanvasLikeResource(image);
+}
+
+function canvasRegionHasVisiblePixels(
+    image: CanvasImageSource,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+): boolean
+{
+    if (!isCanvasLikeResource(image))
+    {
+        return true;
+    }
+
+    const canvas = image as HTMLCanvasElement | OffscreenCanvas;
+
+    try
+    {
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx)
+        {
+            return true;
+        }
+
+        const x = Math.max(0, Math.floor(sx));
+        const y = Math.max(0, Math.floor(sy));
+        const width = Math.max(0, Math.min(canvas.width - x, Math.ceil(sw)));
+        const height = Math.max(0, Math.min(canvas.height - y, Math.ceil(sh)));
+
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        const data = ctx.getImageData(x, y, width, height).data;
+
+        for (let i = 3; i < data.length; i += 4)
+        {
+            if (data[i] !== 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+    catch
+    {
+        return true;
+    }
+}
+
+function extractedPreviewSource(
+    texture: PixiTexture,
+    win: PageGlobals,
+): TexturePreviewSource | null
+{
+    const extracted = extractTextureCanvas(texture, win);
+
+    if (extracted === null)
+    {
+        return null;
+    }
+
+    return {
+        image    : extracted.canvas,
+        sx       : 0,
+        sy       : 0,
+        sw       : extracted.canvas.width,
+        sh       : extracted.canvas.height,
+        oriented : extracted.oriented,
+    };
+}
+
+function canvasFromExtracted(extracted: unknown): HTMLCanvasElement | null
+{
+    if (extracted instanceof HTMLCanvasElement && extracted.width > 0 && extracted.height > 0)
+    {
+        return extracted;
+    }
+
+    if (isCanvasImageSource(extracted))
+    {
+        return cloneToHtmlCanvas(extracted);
+    }
+
+    return null;
+}
+
+function canvasHasVisiblePixels(canvas: HTMLCanvasElement): boolean
+{
+    return canvasRegionHasVisiblePixels(canvas, 0, 0, canvas.width, canvas.height);
+}
+
+function nodeChildren(node: PixiNode): Array<PixiNode>
+{
+    if (Array.isArray(node.children))
+    {
+        return node.children;
+    }
+
+    if (node.children && Array.isArray(node.children.list))
+    {
+        return node.children.list;
+    }
+
+    if (Array.isArray(node.list))
+    {
+        return node.list;
+    }
+
+    return [];
+}
+
+function isSpriteHost(node: PixiNode): boolean
+{
+    if (node.renderPipeId === 'sprite')
+    {
+        return true;
+    }
+
+    if (Array.isArray((node as PixiNode & { textures?: unknown }).textures))
+    {
+        return false;
+    }
+
+    return node.texture !== undefined && node.anchor !== undefined;
+}
+
+function findSpriteCtor(node: PixiNode | null | undefined, seen: Set<PixiNode>): SpriteCtor | undefined
+{
+    if (node === undefined || node === null || seen.has(node))
+    {
+        return undefined;
+    }
+
+    seen.add(node);
+
+    const ctor = (node as PixiNode & { constructor?: unknown }).constructor;
+
+    if (isSpriteHost(node) && typeof ctor === 'function')
+    {
+        return ctor as SpriteCtor;
+    }
+
+    const root = node._view3d?.root;
+
+    if (root !== undefined && root !== node)
+    {
+        const fromRoot = findSpriteCtor(root, seen);
+
+        if (fromRoot !== undefined)
+        {
+            return fromRoot;
+        }
+    }
+
+    for (const child of nodeChildren(node))
+    {
+        const found = findSpriteCtor(child, seen);
+
+        if (found !== undefined)
+        {
+            return found;
+        }
+    }
+
+    return undefined;
+}
+
+function resolveSpriteCtor(win: PageGlobals): SpriteCtor | undefined
+{
+    const pixiSprite = win.PIXI?.Sprite;
+
+    if (typeof pixiSprite === 'function')
+    {
+        return pixiSprite as SpriteCtor;
+    }
+
+    const seen = new Set<PixiNode>();
+    const roots: Array<PixiNode | null | undefined> = [
+        win.__PIXI_STAGE__,
+        win.__PIXI_APP__?.stage,
+        resolvePixiRenderer(win)?.lastObjectRendered,
+        resolvePixiRenderer(win)?._lastObjectRendered,
+        win.$pixi,
+    ];
+
+    for (const root of roots)
+    {
+        const found = findSpriteCtor(root, seen);
+
+        if (found !== undefined)
+        {
+            return found;
+        }
+    }
+
+    return undefined;
+}
+
+function createPreviewSprite(texture: PixiTexture, win: PageGlobals): SpriteLike | undefined
+{
+    const Ctor = resolveSpriteCtor(win);
+
+    if (Ctor === undefined)
+    {
+        return undefined;
+    }
+
+    try
+    {
+        return new Ctor(texture);
+    }
+    catch
+    {
+        try
+        {
+            return new Ctor({ texture });
+        }
+        catch
+        {
+            return undefined;
+        }
+    }
+}
+
+function destroyPreviewSprite(sprite: SpriteLike)
+{
+    if (typeof sprite.destroy === 'function')
+    {
+        try
+        {
+            sprite.destroy();
+        }
+        catch
+        {
+            return;
+        }
+    }
+}
+
+function isCompressedTexture(texture: PixiTexture): boolean
+{
+    if (texture.source?.uploadMethodId === 'compressed')
+    {
+        return true;
+    }
+
+    if (Array.isArray(texture.source?.resource))
+    {
+        return true;
+    }
+
+    return Array.isArray(textureBaseTexture(texture)?.resource?.levelBuffers);
+}
+
+function extractTargetCanvas(
+    target: unknown,
+    extract: { canvas?: (target: unknown) => unknown },
+): HTMLCanvasElement | null
+{
+    const extractCanvas = extract.canvas;
+
+    if (typeof extractCanvas !== 'function')
+    {
+        return null;
+    }
+
+    try
+    {
+        return canvasFromExtracted(extractCanvas.call(extract, target));
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+function extractSpriteCanvas(
+    texture: PixiTexture,
+    extract: { canvas?: (target: unknown) => unknown },
+    win: PageGlobals,
+): HTMLCanvasElement | null
+{
+    const sprite = createPreviewSprite(texture, win);
+
+    if (sprite === undefined)
+    {
+        return null;
+    }
+
+    try
+    {
+        const canvas = extractTargetCanvas(sprite, extract);
+
+        if (canvas === null || !canvasHasVisiblePixels(canvas))
+        {
+            return null;
+        }
+
+        return canvas;
+    }
+    finally
+    {
+        destroyPreviewSprite(sprite);
+    }
+}
+
+function extractTextureCanvas(
+    texture: PixiTexture,
+    win: PageGlobals = globalThis as PageGlobals,
+): ExtractedPreview | null
 {
     if (typeof texture !== 'object' || texture === null)
     {
@@ -171,42 +512,57 @@ function extractTextureCanvas(texture: PixiTexture, win: PageGlobals = globalThi
     }
 
     const extract = resolvePixiRenderer(win)?.extract;
-    const extractCanvas = extract?.canvas;
 
-    if (typeof extractCanvas !== 'function')
+    if (extract === undefined)
     {
         extractedPreviewCache.set(texture, null);
 
         return null;
     }
 
-    let extracted: unknown;
+    const compressed = isCompressedTexture(texture);
+    const spriteCanvas = compressed ? extractSpriteCanvas(texture, extract, win) : null;
 
-    try
+    if (spriteCanvas !== null)
     {
-        extracted = extractCanvas.call(extract, texture);
-    }
-    catch
-    {
-        extractedPreviewCache.set(texture, null);
+        const extracted = { canvas: spriteCanvas, oriented: true };
 
-        return null;
-    }
+        extractedPreviewCache.set(texture, extracted);
 
-    let canvas: HTMLCanvasElement | null = null;
-
-    if (extracted instanceof HTMLCanvasElement && extracted.width > 0 && extracted.height > 0)
-    {
-        canvas = extracted;
-    }
-    else if (isCanvasImageSource(extracted))
-    {
-        canvas = cloneToHtmlCanvas(extracted);
+        return extracted;
     }
 
-    extractedPreviewCache.set(texture, canvas);
+    const textureCanvas = extractTargetCanvas(texture, extract);
 
-    return canvas;
+    if (
+        textureCanvas !== null
+        && (!compressed || canvasHasVisiblePixels(textureCanvas))
+    )
+    {
+        const extracted = { canvas: textureCanvas, oriented: false };
+
+        extractedPreviewCache.set(texture, extracted);
+
+        return extracted;
+    }
+
+    if (!compressed)
+    {
+        const fallback = extractSpriteCanvas(texture, extract, win);
+
+        if (fallback !== null)
+        {
+            const extracted = { canvas: fallback, oriented: true };
+
+            extractedPreviewCache.set(texture, extracted);
+
+            return extracted;
+        }
+    }
+
+    extractedPreviewCache.set(texture, null);
+
+    return null;
 }
 
 function texturePreviewSource(
@@ -219,6 +575,7 @@ function texturePreviewSource(
     if (isCanvasImageSource(image))
     {
         const frame = texture.frame;
+        let source: TexturePreviewSource | null = null;
 
         if (
             frame
@@ -232,7 +589,7 @@ function texturePreviewSource(
         {
             const resolution = textureResolution(texture);
 
-            return {
+            source = {
                 image,
                 sx : frame.x * resolution,
                 sy : frame.y * resolution,
@@ -240,35 +597,42 @@ function texturePreviewSource(
                 sh : frame.height * resolution,
             };
         }
-
-        const { width, height } = imagePixelSize(image);
-
-        if (width > 0 && height > 0)
+        else
         {
-            return {
-                image,
-                sx : 0,
-                sy : 0,
-                sw : width,
-                sh : height,
-            };
+            const { width, height } = imagePixelSize(image);
+
+            if (width > 0 && height > 0)
+            {
+                source = {
+                    image,
+                    sx : 0,
+                    sy : 0,
+                    sw : width,
+                    sh : height,
+                };
+            }
+        }
+
+        if (source)
+        {
+            const staleCanvas = isPooledCanvasTexture(texture, image)
+                || !canvasRegionHasVisiblePixels(image, source.sx, source.sy, source.sw, source.sh);
+
+            if (staleCanvas)
+            {
+                const extracted = extractedPreviewSource(texture, win);
+
+                if (extracted)
+                {
+                    return extracted;
+                }
+            }
+
+            return source;
         }
     }
 
-    const extracted = extractTextureCanvas(texture, win);
-
-    if (!extracted)
-    {
-        return null;
-    }
-
-    return {
-        image : extracted,
-        sx    : 0,
-        sy    : 0,
-        sw    : extracted.width,
-        sh    : extracted.height,
-    };
+    return extractedPreviewSource(texture, win);
 }
 
 const GROUP_D8_UX = [1, 1, 0, -1, -1, -1, 0, 1, 1, 1, 0, -1, -1, -1, 0, 1];
@@ -359,7 +723,7 @@ export function paintTexturePreview(
         return false;
     }
 
-    const rotate = textureRotate(texture);
+    const rotate = preview.oriented === true ? 0 : textureRotate(texture);
     const contentW = isVerticalTextureRotate(rotate) ? preview.sh : preview.sw;
     const contentH = isVerticalTextureRotate(rotate) ? preview.sw : preview.sh;
     const scale = Math.min(size / contentW, size / contentH);
@@ -370,49 +734,126 @@ export function paintTexturePreview(
 
     try
     {
-        ctx.imageSmoothingEnabled = scale < 1;
-
-        if (rotate === 0)
-        {
-            ctx.drawImage(
-                preview.image,
-                preview.sx,
-                preview.sy,
-                preview.sw,
-                preview.sh,
-                dx,
-                dy,
-                drawW,
-                drawH,
-            );
-        }
-        else
-        {
-            ctx.save();
-            ctx.translate(dx, dy);
-            ctx.scale(drawW / contentW, drawH / contentH);
-
-            applyInverseTextureRotation(ctx, rotate, preview.sw, preview.sh);
-
-            ctx.drawImage(
-                preview.image,
-                preview.sx,
-                preview.sy,
-                preview.sw,
-                preview.sh,
-                0,
-                0,
-                preview.sw,
-                preview.sh,
-            );
-
-            ctx.restore();
-        }
+        drawTexturePreview(ctx, preview, rotate, dx, dy, drawW, drawH, contentW, contentH, scale);
 
         return true;
     }
     catch
     {
         return false;
+    }
+}
+
+export type TexturePreviewFit = {
+    width: number;
+    height: number;
+};
+
+function drawTexturePreview(
+    ctx: CanvasRenderingContext2D,
+    preview: TexturePreviewSource,
+    rotate: number,
+    dx: number,
+    dy: number,
+    drawW: number,
+    drawH: number,
+    contentW: number,
+    contentH: number,
+    scale: number,
+)
+{
+    ctx.imageSmoothingEnabled = scale < 1;
+
+    if (rotate === 0)
+    {
+        ctx.drawImage(
+            preview.image,
+            preview.sx,
+            preview.sy,
+            preview.sw,
+            preview.sh,
+            dx,
+            dy,
+            drawW,
+            drawH,
+        );
+
+        return;
+    }
+
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.scale(drawW / contentW, drawH / contentH);
+    applyInverseTextureRotation(ctx, rotate, preview.sw, preview.sh);
+    ctx.drawImage(
+        preview.image,
+        preview.sx,
+        preview.sy,
+        preview.sw,
+        preview.sh,
+        0,
+        0,
+        preview.sw,
+        preview.sh,
+    );
+    ctx.restore();
+}
+
+export function paintTexturePreviewFit(
+    canvas: HTMLCanvasElement,
+    texture: PixiTexture,
+    maxWidth: number,
+    maxHeight: number,
+    win: PageGlobals = globalThis as PageGlobals,
+): TexturePreviewFit | null
+{
+    const preview = texturePreviewSource(texture, win);
+
+    if (!preview)
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+
+    const rotate = preview.oriented === true ? 0 : textureRotate(texture);
+    const contentW = isVerticalTextureRotate(rotate) ? preview.sh : preview.sw;
+    const contentH = isVerticalTextureRotate(rotate) ? preview.sw : preview.sh;
+
+    if (contentW <= 0 || contentH <= 0 || maxWidth <= 0 || maxHeight <= 0)
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+
+    const scale = Math.min(1, maxWidth / contentW, maxHeight / contentH);
+    const drawW = Math.max(1, Math.round(contentW * scale));
+    const drawH = Math.max(1, Math.round(contentH * scale));
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = drawW;
+    canvas.height = drawH;
+
+    if (!ctx)
+    {
+        return null;
+    }
+
+    try
+    {
+        ctx.clearRect(0, 0, drawW, drawH);
+        drawTexturePreview(ctx, preview, rotate, 0, 0, drawW, drawH, contentW, contentH, scale);
+
+        return { width: drawW, height: drawH };
+    }
+    catch
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
     }
 }

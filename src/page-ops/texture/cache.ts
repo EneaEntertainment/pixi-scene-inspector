@@ -211,6 +211,36 @@ export function collectResolvedCaches(
     }
 }
 
+export function forEachResolvedCacheEntry(
+    caches: ResolvedTextureCaches,
+    visit: (key: string, value: unknown) => void,
+)
+{
+    if (caches.record)
+    {
+        for (const key of Object.keys(caches.record))
+        {
+            if (isUsefulCacheKey(key))
+            {
+                visit(key, caches.record[key]);
+            }
+        }
+    }
+
+    const map = caches.asset?._cache;
+
+    if (map && typeof map.entries === 'function')
+    {
+        for (const [key, value] of map.entries())
+        {
+            if (isUsefulCacheKey(key))
+            {
+                visit(key, value);
+            }
+        }
+    }
+}
+
 export function cacheNameForTexture(texture: PixiTexture, caches: ResolvedTextureCaches): string | undefined
 {
     if (caches.record)

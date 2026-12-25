@@ -11,6 +11,21 @@ export type PixiTextureFrame = {
     height: number;
 };
 
+export type PixiTextureGpuData = {
+    internalFormat?: number | string;
+    format?: number | string;
+    mipmap?: boolean;
+};
+
+export type PixiTextureStyle = {
+    minFilter?: string;
+    magFilter?: string;
+    addressModeU?: string;
+    addressModeV?: string;
+    addressModeW?: string;
+    maxAnisotropy?: number;
+};
+
 export type PixiTexture = {
     label?: string;
     isTexture?: boolean;
@@ -23,13 +38,30 @@ export type PixiTexture = {
         label?: string;
         width?: number;
         height?: number;
+        realWidth?: number;
+        realHeight?: number;
         resolution?: number;
+        format?: number | string;
+        type?: number | string;
+        scaleMode?: number | string;
+        wrapMode?: number | string;
+        mipmap?: number | string;
+        anisotropicLevel?: number;
         textureCacheIds?: Array<string>;
         resource?: {
             url?: string;
             src?: string;
             source?: unknown;
+            format?: number | string;
+            type?: number | string;
+            levels?: number;
+            levelBuffers?: Array<{
+                levelBuffer?: {
+                    byteLength?: number;
+                };
+            }>;
         };
+        _glTextures?: Record<string, PixiTextureGpuData | undefined>;
     };
     source?: {
         label?: string;
@@ -37,8 +69,20 @@ export type PixiTexture = {
         resource?: unknown;
         width?: number;
         height?: number;
+        pixelWidth?: number;
+        pixelHeight?: number;
         resolution?: number;
         _resolution?: number;
+        format?: string;
+        mipLevelCount?: number;
+        autoGenerateMipmaps?: boolean;
+        maxAnisotropy?: number;
+        uploadMethodId?: string;
+        addressModeU?: string;
+        addressModeV?: string;
+        addressModeW?: string;
+        style?: PixiTextureStyle;
+        _gpuData?: Record<string, PixiTextureGpuData | undefined>;
     };
 };
 
@@ -119,9 +163,18 @@ export type PixiNode = {
     label?: unknown;
     name?: unknown;
     texture?: PixiTexture;
+    material?: unknown;
     text?: string | number;
     style?: Record<string, unknown>;
+    styleKey?: string;
     fontName?: string;
+    _fontName?: string;
+    _font?: unknown;
+    font?: unknown;
+    _gpuData?: Record<string, unknown>;
+    _style?: Record<string, unknown>;
+    renderPipeId?: string;
+    chars?: Array<PixiNode>;
     fontSize?: number;
     align?: string;
     letterSpacing?: number;
@@ -201,8 +254,19 @@ export type PixiRendererHandle = {
         height?: number;
     };
 
+    uid?: number;
+    CONTEXT_UID?: number;
+
     extract?: {
         canvas?: (target: unknown) => unknown;
+    };
+
+    canvasText?: {
+        _activeTextures?: Record<string, { texture?: unknown } | null>;
+    };
+
+    htmlText?: {
+        _activeTextures?: Record<string, { texture?: unknown } | null>;
     };
 
     render?: (target: unknown) => unknown;
