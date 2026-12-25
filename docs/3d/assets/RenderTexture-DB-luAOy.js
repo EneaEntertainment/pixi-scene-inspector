@@ -1,4 +1,4 @@
-import { T as Texture, c as TextureSource } from "./index-KvLGB81p.js";
+import { T as Texture, c as TextureSource } from "./index-H2wAKSXK.js";
 class RenderTexture extends Texture {
   /**
    * Creates a RenderTexture. Pass `dynamic: true` in options to allow resizing after creation.

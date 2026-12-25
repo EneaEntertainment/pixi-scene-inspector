@@ -1,6 +1,7 @@
-import { av as TextureMatrix, Z as UniformGroup, M as Matrix, G as GpuProgram, b as GlProgram, w as warn, T as Texture, a as State, aw as DefaultBatcher, E as ExtensionType, k as extensions, ax as BigPool, ay as getGlobalBounds, az as Bounds, aA as TexturePool, R as RendererType, aB as FilterEffect, aC as Sprite, d as STENCIL_MODES, at as CLEAR, aD as BatchableSprite, aE as RenderGroup, aF as clearList, aG as multiplyColors, aH as UPDATE_VISIBLE, aI as UPDATE_COLOR, aJ as UPDATE_BLEND, C as Container, v as Color, D as DOMAdapter, aK as isIntegerFormat, as as Rectangle, aL as getLocalBounds, aM as Point, aN as color32BitToUniform, X as BindGroup, h as Ticker, aO as VERSION, aP as deprecation, A as CanvasSource, aQ as GlobalResourceRegistry, aR as v8_0_0, aS as RenderTarget, aT as CanvasPool, aU as RendererInitHook, aV as SystemRunner, aW as v8_21_0, c as TextureSource } from "./index-KvLGB81p.js";
-import { F as Filter } from "./Filter-CUhqfr3Q.js";
-import { R as RenderTexture } from "./RenderTexture-BwAp05IH.js";
+import { b2 as TextureMatrix, ag as UniformGroup, M as Matrix, G as GpuProgram, b as GlProgram, w as warn, T as Texture, a as State, b3 as DefaultBatcher, E as ExtensionType, l as extensions, Q as BigPool, b4 as getGlobalBounds, b5 as Bounds, b6 as TexturePool, a3 as RendererType, b7 as FilterEffect, b8 as Sprite, p as STENCIL_MODES, aL as CLEAR, b9 as RenderGroup, ba as clearList, bb as multiplyColors, bc as UPDATE_VISIBLE, bd as UPDATE_COLOR, be as UPDATE_BLEND, m as Container, C as Color, D as DOMAdapter, bf as isIntegerFormat, R as Rectangle, bg as getLocalBounds, bh as Point, ae as BindGroup, h as Ticker, bi as VERSION, e as deprecation, a1 as CanvasSource, f as GlobalResourceRegistry, J as v8_0_0, bj as RenderTarget, bk as RendererInitHook, bl as SystemRunner, v as v8_21_0, c as TextureSource } from "./index-H2wAKSXK.js";
+import { F as Filter } from "./Filter-CV1geZ72.js";
+import { R as RenderTexture } from "./RenderTexture-DB-luAOy.js";
+import { C as CanvasPool } from "./CanvasPool-CQQoPsVj.js";
 var fragment = "in vec2 vMaskCoord;\nin vec2 vTextureCoord;\n\nuniform sampler2D uTexture;\nuniform sampler2D uMaskTexture;\n\nuniform float uAlpha;\nuniform vec4 uMaskClamp;\nuniform float uInverse;\nuniform float uChannel;\n\nout vec4 finalColor;\n\nvoid main(void)\n{\n    float clip = step(3.5,\n        step(uMaskClamp.x, vMaskCoord.x) +\n        step(uMaskClamp.y, vMaskCoord.y) +\n        step(vMaskCoord.x, uMaskClamp.z) +\n        step(vMaskCoord.y, uMaskClamp.w));\n\n    // TODO look into why this is needed\n    float npmAlpha = uAlpha;\n    vec4 original = texture(uTexture, vTextureCoord);\n    vec4 masky = texture(uMaskTexture, vMaskCoord);\n\n    float a;\n    if (uChannel == 1.0) {\n        a = masky.a * npmAlpha * clip;\n    } else {\n        float alphaMul = 1.0 - npmAlpha * (1.0 - masky.a);\n        a = alphaMul * masky.r * npmAlpha * clip;\n    }\n\n    if (uInverse == 1.0) {\n        a = 1.0 - a;\n    }\n\n    finalColor = original * a;\n}\n";
 var vertex = "in vec2 aPosition;\n\nout vec2 vTextureCoord;\nout vec2 vMaskCoord;\n\n\nuniform vec4 uInputSize;\nuniform vec4 uOutputFrame;\nuniform vec4 uOutputTexture;\nuniform mat3 uFilterMatrix;\n\nvec4 filterVertexPosition(  vec2 aPosition )\n{\n    vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;\n       \n    position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;\n    position.y = position.y * (2.0*uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z;\n\n    return vec4(position, 0.0, 1.0);\n}\n\nvec2 filterTextureCoord(  vec2 aPosition )\n{\n    return aPosition * (uOutputFrame.zw * uInputSize.zw);\n}\n\nvec2 getFilterCoord( vec2 aPosition )\n{\n    return  ( uFilterMatrix * vec3( filterTextureCoord(aPosition), 1.0)  ).xy;\n}   \n\nvoid main(void)\n{\n    gl_Position = filterVertexPosition(aPosition);\n    vTextureCoord = filterTextureCoord(aPosition);\n    vMaskCoord = getFilterCoord(aPosition);\n}\n";
 var source = "struct GlobalFilterUniforms {\n  uInputSize:vec4<f32>,\n  uInputPixel:vec4<f32>,\n  uInputClamp:vec4<f32>,\n  uOutputFrame:vec4<f32>,\n  uGlobalFrame:vec4<f32>,\n  uOutputTexture:vec4<f32>,\n};\n\nstruct MaskUniforms {\n  uFilterMatrix:mat3x3<f32>,\n  uMaskClamp:vec4<f32>,\n  uAlpha:f32,\n  uInverse:f32,\n  uChannel:f32,\n};\n\n@group(0) @binding(0) var<uniform> gfu: GlobalFilterUniforms;\n@group(0) @binding(1) var uTexture: texture_2d<f32>;\n@group(0) @binding(2) var uSampler : sampler;\n\n@group(1) @binding(0) var<uniform> filterUniforms : MaskUniforms;\n@group(1) @binding(1) var uMaskTexture: texture_2d<f32>;\n\nstruct VSOutput {\n    @builtin(position) position: vec4<f32>,\n    @location(0) uv : vec2<f32>,\n    @location(1) filterUv : vec2<f32>,\n};\n\nfn filterVertexPosition(aPosition:vec2<f32>) -> vec4<f32>\n{\n    var position = aPosition * gfu.uOutputFrame.zw + gfu.uOutputFrame.xy;\n\n    position.x = position.x * (2.0 / gfu.uOutputTexture.x) - 1.0;\n    position.y = position.y * (2.0*gfu.uOutputTexture.z / gfu.uOutputTexture.y) - gfu.uOutputTexture.z;\n\n    return vec4(position, 0.0, 1.0);\n}\n\nfn filterTextureCoord( aPosition:vec2<f32> ) -> vec2<f32>\n{\n    return aPosition * (gfu.uOutputFrame.zw * gfu.uInputSize.zw);\n}\n\nfn globalTextureCoord( aPosition:vec2<f32> ) -> vec2<f32>\n{\n  return  (aPosition.xy / gfu.uGlobalFrame.zw) + (gfu.uGlobalFrame.xy / gfu.uGlobalFrame.zw);\n}\n\nfn getFilterCoord(aPosition:vec2<f32> ) -> vec2<f32>\n{\n  return ( filterUniforms.uFilterMatrix * vec3( filterTextureCoord(aPosition), 1.0)  ).xy;\n}\n\nfn getSize() -> vec2<f32>\n{\n  return gfu.uGlobalFrame.zw;\n}\n\n@vertex\nfn mainVertex(\n  @location(0) aPosition : vec2<f32>,\n) -> VSOutput {\n  return VSOutput(\n   filterVertexPosition(aPosition),\n   filterTextureCoord(aPosition),\n   getFilterCoord(aPosition)\n  );\n}\n\n@fragment\nfn mainFragment(\n  @location(0) uv: vec2<f32>,\n  @location(1) filterUv: vec2<f32>,\n  @builtin(position) position: vec4<f32>\n) -> @location(0) vec4<f32> {\n\n    var maskClamp = filterUniforms.uMaskClamp;\n    var uAlpha = filterUniforms.uAlpha;\n\n    var clip = step(3.5,\n      step(maskClamp.x, filterUv.x) +\n      step(maskClamp.y, filterUv.y) +\n      step(filterUv.x, maskClamp.z) +\n      step(filterUv.y, maskClamp.w));\n\n    var mask = textureSample(uMaskTexture, uSampler, filterUv);\n    var source = textureSample(uTexture, uSampler, uv);\n\n    var a: f32;\n    if (filterUniforms.uChannel == 1.0) {\n        a = mask.a * uAlpha * clip;\n    } else {\n        var alphaMul = 1.0 - uAlpha * (1.0 - mask.a);\n        a = alphaMul * mask.r * uAlpha * clip;\n    }\n\n    if (filterUniforms.uInverse == 1.0) {\n        a = 1.0 - a;\n    }\n\n    return source * a;\n}\n";
@@ -95,6 +96,42 @@ class MaskFilter extends Filter {
   destroy(destroyPrograms = false) {
     this._textureMatrix.destroy();
     super.destroy(destroyPrograms);
+  }
+}
+function color32BitToUniform(abgr, out, offset) {
+  const alpha = (abgr >> 24 & 255) / 255;
+  out[offset++] = (abgr & 255) / 255 * alpha;
+  out[offset++] = (abgr >> 8 & 255) / 255 * alpha;
+  out[offset++] = (abgr >> 16 & 255) / 255 * alpha;
+  out[offset++] = alpha;
+}
+class BatchableSprite {
+  constructor() {
+    this.batcherName = "default";
+    this.topology = "triangle-list";
+    this.attributeSize = 4;
+    this.indexSize = 6;
+    this.packAsQuad = true;
+    this.roundPixels = 0;
+    this._attributeStart = 0;
+    this._batcher = null;
+    this._batch = null;
+  }
+  get blendMode() {
+    return this.renderable.groupBlendMode;
+  }
+  get color() {
+    return this.renderable.groupColorAlpha;
+  }
+  reset() {
+    this.renderable = null;
+    this.texture = null;
+    this._batcher = null;
+    this._batch = null;
+    this.bounds = null;
+  }
+  destroy() {
+    this.reset();
   }
 }
 const _BatcherPipe = class _BatcherPipe2 {
@@ -3227,6 +3264,7 @@ export {
   SharedSystems as S,
   BatcherPipe as a,
   SpritePipe as b,
-  RenderGroupPipe as c,
-  SharedRenderPipes as d
+  color32BitToUniform as c,
+  RenderGroupPipe as d,
+  SharedRenderPipes as e
 };
