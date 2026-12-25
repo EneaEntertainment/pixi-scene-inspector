@@ -1,9 +1,9 @@
-import { a as State, E as ExtensionType, O as GCManagedHash, q as BufferUsage, w as warn, D as DOMAdapter, o as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bS as Geometry, c as TextureSource, bY as checkMaxIfStatementsInShader, p as STENCIL_MODES, R as Rectangle, a1 as CanvasSource, aL as CLEAR, bf as isIntegerFormat, ag as UniformGroup, aP as BufferResource, bZ as TextureView, s as uniformParsers, b_ as STATE_BITS, b$ as isSafari, l as extensions, M as Matrix, c0 as compileHighShaderGlProgram, c1 as colorBitGl, c2 as roundPixelsBitGl, c3 as generateTextureBatchBitGl, c4 as getBatchSamplersUniformGroup, a2 as AbstractRenderer, a3 as RendererType } from "./index-DggeXVct.js";
-import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, b as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeBoxes, d as localUniformBitGl, f as textureBitGl } from "./getTexelRangeBoxes-oEZ8rcWN.js";
-import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-LYZpZ3Mo.js";
-import "./Filter-ouqxshU5.js";
-import "./RenderTexture-UoIcij97.js";
-import "./CanvasPool-hPvW8gMw.js";
+import { a as State, E as ExtensionType, O as GCManagedHash, q as BufferUsage, w as warn, D as DOMAdapter, o as getAttributeInfoFromFormat, b as GlProgram, S as Shader, T as Texture, bS as Geometry, c as TextureSource, bY as checkMaxIfStatementsInShader, p as STENCIL_MODES, R as Rectangle, a1 as CanvasSource, aL as CLEAR, bf as isIntegerFormat, ag as UniformGroup, aP as BufferResource, bZ as TextureView, s as uniformParsers, b_ as STATE_BITS, b$ as isSafari, l as extensions, M as Matrix, c0 as compileHighShaderGlProgram, c1 as colorBitGl, c2 as roundPixelsBitGl, c3 as generateTextureBatchBitGl, c4 as getBatchSamplersUniformGroup, a2 as AbstractRenderer, a3 as RendererType } from "./index-muuNlBxz.js";
+import { e as ensureAttributes, G as GpuStencilModesToPixi, c as compileBufferSync, b as uboSyncFunctionsSTD40, U as UboSystem, g as getTexelRangeBoxes, d as localUniformBitGl, f as textureBitGl } from "./getTexelRangeBoxes-C-OYObqP.js";
+import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-CnytolnC.js";
+import "./Filter-BxaM85XE.js";
+import "./RenderTexture-BTRrPFT0.js";
+import "./CanvasPool-BqEG-syv.js";
 class GlBatchAdaptor {
   constructor() {
     this._tempState = State.for2d();
