@@ -1,8 +1,9 @@
-import { be as getTextureBatchBindGroup, a as State, E as ExtensionType, bf as GCManagedHash, bg as fastCopy, D as DOMAdapter, w as warn, B as Buffer, e as BufferUsage, aZ as BufferResource, X as BindGroup, d as STENCIL_MODES, bh as createIdFromString, a$ as ShaderOverrides, c as TextureSource, at as CLEAR, A as CanvasSource, aK as isIntegerFormat, Z as UniformGroup, aT as CanvasPool, k as extensions, bi as AbstractGpuGraphicsAdaptor, M as Matrix, bj as compileHighShaderGpuProgram, bk as colorBit, bl as localUniformBitGroup2, bm as roundPixelsBit, bn as generateTextureBatchBit, S as Shader, bo as localUniformBit, T as Texture, H as AbstractRenderer, R as RendererType } from "./index-BCf_GZhB.js";
-import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, t as textureBit } from "./getTexelRangeBoxes-Bicq1HeO.js";
-import { R as RenderTargetSystem, S as SharedSystems, d as SharedRenderPipes } from "./RenderTargetSystem-BD24QMq-.js";
-import "./Filter-B9UcZgsD.js";
-import "./RenderTexture-BF2R4iEp.js";
+import { bm as getTextureBatchBindGroup, a as State, E as ExtensionType, O as GCManagedHash, bn as fastCopy, D as DOMAdapter, w as warn, B as Buffer, q as BufferUsage, aP as BufferResource, ae as BindGroup, p as STENCIL_MODES, bo as createIdFromString, aR as ShaderOverrides, c as TextureSource, aL as CLEAR, a1 as CanvasSource, bf as isIntegerFormat, ag as UniformGroup, l as extensions, M as Matrix, bp as compileHighShaderGpuProgram, bq as colorBit, br as roundPixelsBit, bs as generateTextureBatchBit, S as Shader, T as Texture, a2 as AbstractRenderer, a3 as RendererType } from "./index-BbhPwkMl.js";
+import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, l as localUniformBitGroup2, a as localUniformBit, t as textureBit } from "./getTexelRangeBoxes-B0RkEGfC.js";
+import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-DpFXIfS3.js";
+import { C as CanvasPool } from "./CanvasPool-BVID3ZPA.js";
+import "./Filter-Dw__yEfd.js";
+import "./RenderTexture-BDXm3HRg.js";
 const tempState = State.for2d();
 class GpuBatchAdaptor {
   start(batchPipe, geometry, shader) {
@@ -3192,6 +3193,78 @@ _GpuTextureSystem.extension = {
 _GpuTextureSystem.uploadExtensions = /* @__PURE__ */ Object.create(null);
 let GpuTextureSystem = _GpuTextureSystem;
 extensions.handleByMap(ExtensionType.TextureUploaderWebGPU, GpuTextureSystem.uploadExtensions);
+class AbstractGpuGraphicsAdaptor {
+  constructor() {
+    this._maxTextures = 0;
+  }
+  /**
+   * Returns the shader used when the context has no custom shader.
+   * @param _renderData - The render data of the context
+   */
+  _getShader(_renderData) {
+    return this.shader;
+  }
+  execute(graphicsPipe, renderable) {
+    const context = renderable.context;
+    const renderer = graphicsPipe.renderer;
+    const renderData = this._getRenderData(renderer, context);
+    const { batcher, instructions } = renderData;
+    const shader = context.customShader || this._getShader(renderData);
+    const encoder = renderer.encoder;
+    encoder.setGeometry(batcher.geometry, shader.gpuProgram);
+    const globalUniformsBindGroup = renderer.globalUniforms.bindGroup;
+    encoder.setBindGroup(0, globalUniformsBindGroup, shader.gpuProgram);
+    const localBindGroup = renderer.renderPipes.uniformBatch.getUniformBindGroup(shader.resources.localUniforms, true);
+    encoder.setBindGroup(2, localBindGroup, shader.gpuProgram);
+    const layout = shader.gpuProgram.layout;
+    for (let i = 3; i < layout.length; i++) {
+      const bindGroup = shader.groups[i];
+      if (!layout[i] || !bindGroup) continue;
+      for (const key in bindGroup.resources) {
+        const resource = bindGroup.resources[key];
+        if (resource?.isUniformGroup) {
+          renderer.ubo.updateUniformGroup(resource);
+        }
+      }
+      encoder.setBindGroup(i, bindGroup, shader.gpuProgram);
+    }
+    const batches = instructions.instructions;
+    let topology = null;
+    for (let i = 0; i < instructions.instructionSize; i++) {
+      const batch = batches[i];
+      if (batch.topology !== topology) {
+        topology = batch.topology;
+        encoder.setPipelineFromGeometryProgramAndState(
+          batcher.geometry,
+          shader.gpuProgram,
+          graphicsPipe.state,
+          batch.topology,
+          shader._overrides
+        );
+      }
+      shader.groups[1] = batch.bindGroup;
+      if (!batch.gpuBindGroup) {
+        const textureBatch = batch.textures;
+        batch.bindGroup = getTextureBatchBindGroup(
+          textureBatch.textures,
+          textureBatch.count,
+          this._maxTextures
+        );
+        batch.gpuBindGroup = renderer.bindGroup.getBindGroup(
+          batch.bindGroup,
+          shader.gpuProgram,
+          1
+        );
+      }
+      encoder.setBindGroup(1, batch.bindGroup, shader.gpuProgram);
+      encoder.renderPassEncoder.drawIndexed(batch.size, 1, batch.start);
+    }
+  }
+  destroy() {
+    this.shader.destroy();
+    this.shader = null;
+  }
+}
 class GpuGraphicsAdaptor extends AbstractGpuGraphicsAdaptor {
   contextChange(renderer) {
     const localUniforms = new UniformGroup({
