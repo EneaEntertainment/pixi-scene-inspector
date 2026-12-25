@@ -1,8 +1,6 @@
-import { h as Ticker, U as UPDATE_PRIORITY, j as isMobile, r as removeItems, F as FederatedEvent, E as ExtensionType, k as EventSystem, l as extensions, m as Container } from "./index-H2wAKSXK.js";
-import "./webworkerAll-ko_wgl82.js";
-import "./canvasUtils-5t_WXjwN.js";
-import "./CanvasPool-CQQoPsVj.js";
-import "./Filter-CV1geZ72.js";
+import { h as Ticker, U as UPDATE_PRIORITY, i as isMobile, r as removeItems, F as FederatedEvent, E as ExtensionType, j as EventSystem, k as extensions, C as Container } from "./index-C0gk21Jp.js";
+import "./webworkerAll-DZhqxIPY.js";
+import "./Filter-Dplzcb6-.js";
 class CanvasObserver {
   constructor(options) {
     this._lastTransform = "";
