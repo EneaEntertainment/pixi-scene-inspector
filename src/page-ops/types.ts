@@ -1,4 +1,10 @@
-import { KNOWN_NODE_TYPE_NAMES, matchKnownTypeName, NODE_TYPE_INSTANCEOF_ORDER } from '../node-type-config';
+import {
+    isMinifiedLikeName,
+    KNOWN_NODE_TYPE_NAMES,
+    matchKnownTypeName,
+    NODE_TYPE_INSTANCEOF_ORDER,
+} from '../node-type-config';
+import { typeNameFromShape } from './detect-node-type';
 import { isScene3D } from './node-3d';
 import { ctorName, type PageGlobals, type PixiNode, walkConstructorNames } from './pixi-node';
 import { isSpineLike } from './spine';
@@ -71,12 +77,16 @@ export function typeNameOf(node: PixiNode | null | undefined, win: PageGlobals =
         return 'Scene3D';
     }
 
+    const ctor = ctorName(node);
+    const fromShape = typeNameFromShape(node);
+
     return (
         typeNameFromPrototype(node)
     || typeNameFromPixiGlobal(node, win)
-    || matchKnownTypeName(ctorName(node), KNOWN)
+    || matchKnownTypeName(ctor, KNOWN)
+    || fromShape
     || (isSpineLike(node) ? 'Spine' : '')
-    || ctorName(node)
+    || (isMinifiedLikeName(ctor) ? '' : ctor)
     || 'Object'
     );
 }
@@ -151,6 +161,7 @@ export function customLabelOf(
     if (
         ctor
     && ctor !== typeName
+    && !isMinifiedLikeName(ctor)
     && !matchKnownTypeName(ctor, KNOWN)
     && !KNOWN.has(ctor)
     )

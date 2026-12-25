@@ -129,6 +129,21 @@ const byName = new Map(
 
 const HIDE_BLOCKED = new Set(HIDE_BLOCKED_TYPE_NAMES);
 
+export function isMinifiedLikeName(name: string): boolean
+{
+    if (!name)
+    {
+        return true;
+    }
+
+    if (name.length <= 2)
+    {
+        return true;
+    }
+
+    return (/^_0x[0-9a-f]+$/i).test(name);
+}
+
 export function constructorNameCandidates(name: string): Array<string>
 {
     if (!name)
