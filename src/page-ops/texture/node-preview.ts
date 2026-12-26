@@ -1,3 +1,4 @@
+import { readPixiRenderer } from '../pixi-hooks';
 import { resolveTextureCaches } from './cache';
 import { isPixiTexture, nodeTexture } from './is-texture';
 import { spinePreviewPages } from './spine-preview';
@@ -12,7 +13,7 @@ export type NodePreviewPage = {
 
 function resolvePixiRenderer(win: PageGlobals): PixiRendererHandle | undefined
 {
-    return win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
+    return readPixiRenderer(win);
 }
 
 function pixiTextureCtor(win: PageGlobals): { WHITE?: unknown; EMPTY?: unknown } | undefined

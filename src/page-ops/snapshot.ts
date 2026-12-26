@@ -1,4 +1,5 @@
 import { nodeIsMask, readMaskInfo } from './mask';
+import { readHookCapture, readPixiDevtools } from './pixi-hooks';
 import { childrenOf, findRoot } from './root';
 import { customLabelOf, isPixi8, typeNameOf } from './types';
 import { isHideBlocked } from './visibility';
@@ -115,6 +116,20 @@ export function takeSnapshot(win: PageGlobals = globalThis as PageGlobals): Snap
         if (win.__PIXI_RENDERER__)
         {
             hints.push('__PIXI_RENDERER__');
+        }
+
+        const capture = readHookCapture(win);
+
+        if (capture?.app !== undefined || capture?.stage !== undefined || capture?.renderer !== undefined)
+        {
+            hints.push('__PIXI_APP_INIT__');
+        }
+
+        const devtools = readPixiDevtools(win);
+
+        if (devtools !== undefined)
+        {
+            hints.push('__PIXI_DEVTOOLS__');
         }
 
         return {

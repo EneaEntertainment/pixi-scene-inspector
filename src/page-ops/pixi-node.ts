@@ -276,6 +276,38 @@ export type PixiRendererHandle = {
     };
 };
 
+export type PixiAppHandle = {
+    stage?: PixiNode;
+    canvas?: HTMLCanvasElement;
+    view?: HTMLCanvasElement;
+    screen?: {
+        width?: number;
+        height?: number;
+    };
+    renderer?: PixiRendererHandle;
+    render?: () => void;
+    ticker?: {
+        started?: boolean;
+        start?: () => void;
+        stop?: () => void;
+    };
+};
+
+export type PixiInitHook = (arg: unknown, version?: string) => unknown;
+
+export type PixiHookCapture = {
+    app?: PixiAppHandle;
+    stage?: PixiNode;
+    renderer?: PixiRendererHandle;
+    version?: string;
+};
+
+export type PixiDevtoolsHandle = {
+    app?: PixiAppHandle;
+    stage?: PixiNode;
+    renderer?: PixiRendererHandle;
+};
+
 export type PageGlobals = typeof globalThis & {
     PIXI?: {
         VERSION?: string;
@@ -294,26 +326,24 @@ export type PageGlobals = typeof globalThis & {
 
     __PIXI_CACHE__?: unknown;
 
-    __PIXI_APP__?: {
-        stage?: PixiNode;
-        canvas?: HTMLCanvasElement;
-        view?: HTMLCanvasElement;
-        screen?: {
-            width?: number;
-            height?: number;
-        };
-        renderer?: PixiRendererHandle;
-        render?: () => void;
-        ticker?: {
-            started?: boolean;
-            start?: () => void;
-            stop?: () => void;
-        };
-    };
+    __PIXI_APP__?: PixiAppHandle;
 
     __PIXI_STAGE__?: PixiNode;
 
     __PIXI_RENDERER__?: PixiRendererHandle;
+
+    __PIXI_APP_INIT__?: PixiInitHook;
+
+    __PIXI_RENDERER_INIT__?: PixiInitHook;
+
+    __PIXI_DEVTOOLS__?: PixiDevtoolsHandle;
+
+    __PIXI_SCENE_INSPECTOR_CAPTURE__?: PixiHookCapture;
+
+    __PIXI_SCENE_INSPECTOR_HOOK_STATE__?: {
+        until: number;
+        looping: boolean;
+    };
 
     $pixi?: PixiNode;
 };

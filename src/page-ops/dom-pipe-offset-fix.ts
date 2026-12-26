@@ -14,6 +14,8 @@
  * `installDomPipeOffsetFix` call in src/overlay/shell/dock.ts (plus `renderPipes` in PixiRendererHandle if unused).
  */
 
+import { readPixiRenderer } from './pixi-hooks';
+
 import type { PageGlobals } from './pixi-node';
 
 type PixiCanvasObserver = {
@@ -38,7 +40,7 @@ function isCanvasObserver(value: unknown): value is PixiCanvasObserver
 
 function readCanvasObserver(win: PageGlobals): PixiCanvasObserver | null
 {
-    const renderer = win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
+    const renderer = readPixiRenderer(win);
     const domPipe = renderer?.renderPipes?.dom;
 
     if (typeof domPipe !== 'object' || domPipe === null || !('_canvasObserver' in domPipe))

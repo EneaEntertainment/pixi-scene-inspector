@@ -37,7 +37,7 @@ In your game/app, expose the Pixi application (first match wins):
 globalThis.__PIXI_APP__ = app;
 ```
 
-Lookup order: `__PIXI_STAGE__` → `__PIXI_APP__.stage` → `renderer.lastObjectRendered` / `_lastObjectRendered` (from `__PIXI_RENDERER__` or `__PIXI_APP__.renderer`).
+Lookup order: `__PIXI_STAGE__` → `__PIXI_APP__.stage` → `renderer.lastObjectRendered` / `_lastObjectRendered` (from `__PIXI_RENDERER__` or `__PIXI_APP__.renderer`). If none of those are set, the extension also picks up PixiJS v8 apps through `__PIXI_APP_INIT__` / `__PIXI_RENDERER_INIT__`. Reload the page after installing or updating the extension so the hooks are in place before Pixi starts.
 
 To enable the **texture browse picker** in Properties, also expose the texture / Assets cache:
 
@@ -263,7 +263,7 @@ docked.unmount();
 
 `togglePixiSceneInspector` mounts or unmounts programmatically. Prefer **either** the Chrome extension **or** an in-page hotkey — not both on the same page (two listeners would open then immediately close the panel).
 
-`installPixiSceneInspectorHotkey` is idempotent (`globalThis` guard) and returns `true` when it installed the listener, or `false` when one was already present. The extension already calls it from a MAIN-world content script (`content-dock.js`), so games that only expose `__PIXI_APP__` need no import.
+`installPixiSceneInspectorHotkey` is idempotent (`globalThis` guard) and returns `true` when it installed the listener, or `false` when one was already present. The extension already calls it from a MAIN-world content script (`content-dock.js`), so games that only expose `__PIXI_APP__` need no import. PixiJS v8 pages are also detected without those globals, as long as the page is loaded with the extension enabled.
 
 ### Scaling the canvas with the tree panel
 

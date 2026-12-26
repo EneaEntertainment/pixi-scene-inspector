@@ -1,3 +1,4 @@
+import { readPixiRenderer } from '../pixi-hooks';
 import { atlasFrameOf, atlasNameForTexture } from './atlas';
 import { isPixiTexture, textureBaseTexture } from './is-texture';
 
@@ -159,7 +160,7 @@ const V7_BYTES_PER_FORMAT: Record<number, number> = {
 
 function resolvePixiRenderer(win: PageGlobals): PixiRendererHandle | undefined
 {
-    return win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
+    return readPixiRenderer(win);
 }
 
 function finiteNumber(value: unknown): number | undefined

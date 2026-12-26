@@ -1,5 +1,8 @@
 import { installPixiSceneInspectorHotkey } from './index';
+import { installPixiInitHooks } from './page-ops/pixi-hooks';
 import { findRoot } from './page-ops/root';
+
+installPixiInitHooks();
 
 const SHELL_ID = 'pixi-scene-inspector-shell';
 

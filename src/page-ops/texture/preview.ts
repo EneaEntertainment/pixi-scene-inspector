@@ -1,3 +1,4 @@
+import { readHookCapture, readPixiApp, readPixiDevtools, readPixiRenderer } from '../pixi-hooks';
 import { textureBaseTexture } from './is-texture';
 
 import type { PageGlobals, PixiNode, PixiTexture } from '../pixi-node';
@@ -134,7 +135,7 @@ function imagePixelSize(image: CanvasImageSource): { width: number; height: numb
 
 function resolvePixiRenderer(win: PageGlobals = globalThis as PageGlobals)
 {
-    return win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
+    return readPixiRenderer(win);
 }
 
 function cloneToHtmlCanvas(source: CanvasImageSource): HTMLCanvasElement | null
@@ -367,12 +368,19 @@ function resolveSpriteCtor(win: PageGlobals): SpriteCtor | undefined
     }
 
     const seen = new Set<PixiNode>();
+    const capture = readHookCapture(win);
+    const devtools = readPixiDevtools(win);
     const roots: Array<PixiNode | null | undefined> = [
         win.__PIXI_STAGE__,
         win.__PIXI_APP__?.stage,
         resolvePixiRenderer(win)?.lastObjectRendered,
         resolvePixiRenderer(win)?._lastObjectRendered,
         win.$pixi,
+        capture?.stage,
+        readPixiApp(win)?.stage,
+        capture?.app?.stage,
+        devtools?.stage,
+        devtools?.app?.stage,
     ];
 
     for (const root of roots)

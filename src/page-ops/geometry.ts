@@ -1,4 +1,5 @@
 import { resolveMaskObject } from './mask-object';
+import { readPixiApp, readPixiRenderer } from './pixi-hooks';
 import { hasAncestor, type PageGlobals, type PixiNode } from './pixi-node';
 
 export type MatrixLike = {
@@ -225,8 +226,8 @@ function asCanvas(value: unknown): HTMLCanvasElement | null
 
 export function findPixiCanvas(win: PageGlobals): HTMLCanvasElement | null
 {
-    const app = win.__PIXI_APP__;
-    const renderer = win.__PIXI_RENDERER__ || app?.renderer;
+    const app = readPixiApp(win);
+    const renderer = readPixiRenderer(win);
 
     return asCanvas(app?.canvas)
         ?? asCanvas(renderer?.canvas)
@@ -236,7 +237,7 @@ export function findPixiCanvas(win: PageGlobals): HTMLCanvasElement | null
 
 export function readScreenSize(win: PageGlobals, canvas: HTMLCanvasElement): { width: number; height: number }
 {
-    const app = win.__PIXI_APP__;
+    const app = readPixiApp(win);
     const screenW = asFiniteNumber(app?.screen?.width);
     const screenH = asFiniteNumber(app?.screen?.height);
 
@@ -245,7 +246,7 @@ export function readScreenSize(win: PageGlobals, canvas: HTMLCanvasElement): { w
         return { width: screenW, height: screenH };
     }
 
-    const renderer = win.__PIXI_RENDERER__ || app?.renderer;
+    const renderer = readPixiRenderer(win);
     const rendererScreenW = asFiniteNumber(renderer?.screen?.width);
     const rendererScreenH = asFiniteNumber(renderer?.screen?.height);
 

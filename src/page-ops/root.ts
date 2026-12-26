@@ -1,6 +1,7 @@
 import { isScene3D } from './node-3d';
+import { readHookCapture, readHookedRenderer, readHookedStage, readPixiDevtools } from './pixi-hooks';
 
-import type { PageGlobals, PixiNode } from './pixi-node';
+import type { PageGlobals, PixiNode, PixiRendererHandle } from './pixi-node';
 
 type RootFound = {
     root: PixiNode;
@@ -34,6 +35,55 @@ export function findRoot(win: PageGlobals = globalThis as PageGlobals): RootFoun
         return {
             root   : renderer._lastObjectRendered,
             source : 'renderer._lastObjectRendered',
+        };
+    }
+
+    const hooked = readHookedStage(win);
+
+    if (hooked !== null)
+    {
+        return hooked;
+    }
+
+    return rootFromRenderer(readHookedRenderer(win), hookRendererSource(win));
+}
+
+function hookRendererSource(win: PageGlobals): string
+{
+    const capture = readHookCapture(win);
+
+    if (capture?.renderer !== undefined || capture?.app?.renderer !== undefined)
+    {
+        return '__PIXI_APP_INIT__';
+    }
+
+    const devtools = readPixiDevtools(win);
+
+    if (devtools?.renderer !== undefined || devtools?.app?.renderer !== undefined)
+    {
+        return '__PIXI_DEVTOOLS__';
+    }
+
+    return 'renderer.lastObjectRendered';
+}
+
+function rootFromRenderer(renderer: PixiRendererHandle | undefined, source: string): RootFound | null
+{
+    if (renderer?.lastObjectRendered)
+    {
+        return {
+            root: renderer.lastObjectRendered,
+            source,
+        };
+    }
+
+    if (renderer?._lastObjectRendered)
+    {
+        return {
+            root   : renderer._lastObjectRendered,
+            source : source === 'renderer.lastObjectRendered'
+                ? 'renderer._lastObjectRendered'
+                : source,
         };
     }
 

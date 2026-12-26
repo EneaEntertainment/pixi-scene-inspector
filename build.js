@@ -43,6 +43,7 @@ const ctx = await esbuild.context({
         'process.env.NODE_ENV': JSON.stringify(WATCH ? 'development' : 'production'),
     },
     entryPoints: [
+        path.join(srcDir, 'content-hook.ts'),
         path.join(srcDir, 'content-dock.ts'),
         path.join(srcDir, 'content-bridge.ts'),
         path.join(srcDir, 'settings.ts'),

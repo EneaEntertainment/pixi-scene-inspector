@@ -1,4 +1,5 @@
 import { readPixiSceneInspectorTickerHandlers } from '../page-ticker';
+import { readPixiApp } from './pixi-hooks';
 
 import type { PageGlobals } from './pixi-node';
 
@@ -53,7 +54,7 @@ function readSharedTicker(value: unknown): unknown
 
 function readApplicationTicker(win: PageGlobals): AppTicker | null
 {
-    const app = win.__PIXI_APP__;
+    const app = readPixiApp(win);
 
     if (app === undefined || app === null)
     {
