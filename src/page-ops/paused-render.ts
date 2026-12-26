@@ -1,3 +1,4 @@
+import { readPixiApp, readPixiRenderer } from './pixi-hooks';
 import { isNodeAlive } from './pixi-node';
 import { findRoot } from './root';
 import { readAppTickerState } from './ticker';
@@ -10,9 +11,9 @@ export type PausedSceneRender = {
 
 function renderWithApp(win: PageGlobals): boolean
 {
-    const app = win.__PIXI_APP__;
+    const app = readPixiApp(win);
 
-    if (!app || typeof app.render !== 'function')
+    if (app === undefined || typeof app.render !== 'function')
     {
         return false;
     }
@@ -55,9 +56,9 @@ export function renderScene(win: PageGlobals = globalThis as PageGlobals): boole
         return true;
     }
 
-    const renderer = win.__PIXI_RENDERER__ || win.__PIXI_APP__?.renderer;
+    const renderer = readPixiRenderer(win);
 
-    if (!renderer)
+    if (renderer === undefined)
     {
         return false;
     }

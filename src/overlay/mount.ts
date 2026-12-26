@@ -2,6 +2,7 @@ import { mount, unmount } from 'svelte';
 import { installEditHistoryKeys } from '../edit-history';
 import { createInPageHost } from '../host-in-page';
 import { applyPixiSceneInspectorMountSettings } from '../page-inspector-settings';
+import { installPixiInitHooks } from '../page-ops/pixi-hooks';
 import App from '../panel/app.svelte';
 import { createSelectionChannel } from '../selection-channel';
 import { ensureShadowMount, INSPECTOR_UI_HOST_ID } from './ui-root';
@@ -29,6 +30,7 @@ export function mountPixiSceneInspector(
     options?: MountPixiSceneInspectorOptions,
 ): MountedPixiSceneInspector
 {
+    installPixiInitHooks();
     applyPixiSceneInspectorMountSettings(options?.settings);
 
     const host = options?.host ?? createInPageHost();

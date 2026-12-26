@@ -16,6 +16,7 @@
 globalThis.__PIXI_CACHE__ = Cache;</pre>
   <p class="hint-note">
     Or set <code>__PIXI_STAGE__</code> / <code>__PIXI_RENDERER__</code>.
+    PixiJS v8 is also detected automatically when the page loads with the inspector hooks installed.
     <code>__PIXI_CACHE__</code> enables the texture browse picker (optional;
     Assets.cache / PIXI.utils.TextureCache also work). Selected node is exposed
     as <code>$pixi</code> in the page console.

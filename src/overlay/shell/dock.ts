@@ -9,6 +9,7 @@ import {
 import { applyPixiSceneInspectorMountSettings } from '../../page-inspector-settings';
 import { installDomPipeOffsetFix } from '../../page-ops/dom-pipe-offset-fix';
 import { installPausedSceneRender } from '../../page-ops/paused-render';
+import { installPixiInitHooks } from '../../page-ops/pixi-hooks';
 import { createSelectionChannel } from '../../selection-channel';
 import { mountPixiSceneInspector } from '../mount';
 import { createPropertiesPanel, type PropertiesPanel } from '../properties/panel';
@@ -392,6 +393,7 @@ export function installPixiSceneInspectorHotkey(options?: DockPixiSceneInspector
 
     root[HOTKEY_GLOBAL_KEY] = true;
 
+    installPixiInitHooks();
     applyPixiSceneInspectorMountSettings(options?.settings);
 
     let chord: HotkeyChord = readHotkeyAttr() ?? DEFAULT_TOGGLE_HOTKEY;
