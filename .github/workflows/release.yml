@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       zip_name: ${{ steps.pack.outputs.zip_name }}
+      firefox_xpi_name: ${{ steps.pack.outputs.firefox_xpi_name }}
       publish: ${{ steps.state.outputs.publish }}
     steps:
       - name: Validate version
@@ -179,8 +180,11 @@ jobs:
         run: |
           set -euo pipefail
           ZIP_NAME="pixi-scene-inspector-v${VERSION}.zip"
+          FIREFOX_XPI_NAME="pixi-scene-inspector-firefox-v${VERSION}.xpi"
           (cd build && zip -r "../${ZIP_NAME}" . -x "index.js" -x "index.d.ts")
+          (cd build-firefox && zip -r "../${FIREFOX_XPI_NAME}" .)
           echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "firefox_xpi_name=${FIREFOX_XPI_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Build changelog
         env:
@@ -296,6 +300,7 @@ jobs:
           overwrite: true
           path: |
             pixi-scene-inspector-v${{ inputs.version }}.zip
+            pixi-scene-inspector-firefox-v${{ inputs.version }}.xpi
             release-notes.md
 
   github-release:
@@ -318,17 +323,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
           ZIP_NAME: ${{ needs.prepare.outputs.zip_name }}
+          FIREFOX_XPI_NAME: ${{ needs.prepare.outputs.firefox_xpi_name }}
         run: |
           set -euo pipefail
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
             echo "Release v${VERSION} already exists, ensuring the zip is attached"
-            gh release upload "v${VERSION}" "$ZIP_NAME" --clobber
+            gh release upload "v${VERSION}" "$ZIP_NAME" "$FIREFOX_XPI_NAME" --clobber
             exit 0
           fi
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
             --notes-file release-notes.md \
-            "$ZIP_NAME"
+            "$ZIP_NAME" \
+            "$FIREFOX_XPI_NAME"
 
   npm:
     needs: prepare

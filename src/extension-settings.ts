@@ -1,3 +1,4 @@
+import { getExtensionStorageSync } from './extension-api';
 import {
     DEFAULT_HIGHLIGHT_COLORS,
     HIGHLIGHT_COLORS_STORAGE_KEY,
@@ -67,12 +68,12 @@ export const EXTENSION_SETTINGS_STORAGE_KEYS = [
 
 async function writeSync(payload: Record<string, unknown>): Promise<void>
 {
-    await chrome.storage.sync.set(payload);
+    await getExtensionStorageSync().set(payload);
 }
 
 export async function readExtensionSettings(): Promise<ExtensionSettings>
 {
-    const result = await chrome.storage.sync.get([...EXTENSION_SETTINGS_STORAGE_KEYS]);
+    const result = await getExtensionStorageSync().get([...EXTENSION_SETTINGS_STORAGE_KEYS]);
 
     return parseInspectorSettingsRecord(result);
 }
