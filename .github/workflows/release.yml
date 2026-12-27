@@ -179,7 +179,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          ZIP_NAME="pixi-scene-inspector-v${VERSION}.zip"
+          ZIP_NAME="pixi-scene-inspector-chrome-v${VERSION}.zip"
           FIREFOX_XPI_NAME="pixi-scene-inspector-firefox-v${VERSION}.xpi"
           (cd build && zip -r "../${ZIP_NAME}" . -x "index.js" -x "index.d.ts")
           (cd build-firefox && zip -r "../${FIREFOX_XPI_NAME}" .)
@@ -299,7 +299,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
           path: |
-            pixi-scene-inspector-v${{ inputs.version }}.zip
+            pixi-scene-inspector-chrome-v${{ inputs.version }}.zip
             pixi-scene-inspector-firefox-v${{ inputs.version }}.xpi
             release-notes.md
 
