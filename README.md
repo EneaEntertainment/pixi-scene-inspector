@@ -10,7 +10,7 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/ofhbddhfahkompjbgnodecgiikbnhdgi?logo=googlechrome&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/pixi-scene-inspector/ofhbddhfahkompjbgnodecgiikbnhdgi)
 [![npm](https://img.shields.io/npm/v/pixi-scene-inspector?logo=npm&label=npm)](https://www.npmjs.com/package/pixi-scene-inspector)
 
-Chrome extension (and optional in-page overlay) that detects a PixiJS app and visualizes its **scene tree**. Nodes are colored by display-object type; custom labels and invisible nodes are shown distinctly. Tree nodes also show small corner dots when relevant: cyan (`cacheAsBitmap` / `cacheAsTexture`), blue (`is mask`), purple (`has mask`), green (`cullable`), red (`renderable` off). The docked overlay also opens a **properties** inspector for the selected node. Also works with **[@pixi/3d](https://github.com/pixijs/3d)** scenes (typed 3D nodes, extra properties, raycast pick, transform gizmo).
+Chrome and Firefox extension (and optional in-page overlay) that detects a PixiJS app and visualizes its **scene tree**. Nodes are colored by display-object type; custom labels and invisible nodes are shown distinctly. Tree nodes also show small corner dots when relevant: cyan (`cacheAsBitmap` / `cacheAsTexture`), blue (`is mask`), purple (`has mask`), green (`cullable`), red (`renderable` off). The docked overlay also opens a **properties** inspector for the selected node. Also works with **[@pixi/3d](https://github.com/pixijs/3d)** scenes (typed 3D nodes, extra properties, raycast pick, transform gizmo).
 
 <p>
   <img src="https://raw.githubusercontent.com/EneaEntertainment/pixi-scene-inspector/main/tree-indicators.jpg" alt="Tree node indicator dots" width="420" />
@@ -29,7 +29,13 @@ Load the extension:
 2. Enable **Developer mode**
 3. **Load unpacked** → select the `build/` folder
 
-## Usage (Chrome extension)
+Load the Firefox extension:
+
+1. Open `about:debugging#/runtime/this-firefox`
+2. **Load Temporary Add-on**
+3. Select `build-firefox/manifest.json`
+
+## Usage (browser extension)
 
 In your game/app, expose the Pixi application (first match wins):
 
@@ -82,7 +88,7 @@ Open the extension action popup to change:
 | **Guides** | Color of the guide lines dragged from the rulers. |
 | **Canvas pick** | **Canvas pick can select invisible nodes** (off by default). |
 
-Colors, guides, interval, hotkey, and pick preference sync via `chrome.storage.sync`. Panel layout and the in-panel **highlight** checkbox stay in page `localStorage`.
+Colors, guides, interval, hotkey, and pick preference sync via `storage.sync`. Panel layout and the in-panel **highlight** checkbox stay in page `localStorage`.
 
 ### Selection highlight (docked overlay)
 
@@ -385,7 +391,7 @@ The 2D scene exercises core display-object types from `pixi.js` (containers, spr
 npm run dev
 ```
 
-Rebuilds on change (esbuild watch on port `10809`). Reload the extension after changes.
+Rebuilds on change (esbuild watch on port `10809`). After a rebuild, reload the Chrome unpacked extension from `chrome://extensions` and the Firefox temporary add-on from `about:debugging`.
 
 ```bash
 npm run check

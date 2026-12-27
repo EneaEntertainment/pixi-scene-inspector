@@ -8,16 +8,22 @@ type ChromeStorageArea = {
     set(items: Record<string, unknown>): Promise<void>;
 };
 
-declare const chrome: {
-    storage: {
-        sync: ChromeStorageArea;
-        onChanged: {
-            addListener: (
-                callback: (
-                    changes: Record<string, ChromeStorageChange>,
-                    areaName: string,
-                ) => void,
-            ) => void;
-        };
+type ChromeStorageApi = {
+    sync: ChromeStorageArea;
+    onChanged: {
+        addListener: (
+            callback: (
+                changes: Record<string, ChromeStorageChange>,
+                areaName: string,
+            ) => void,
+        ) => void;
     };
 };
+
+type ChromeExtensionApi = {
+    storage: ChromeStorageApi;
+};
+
+declare const chrome: ChromeExtensionApi | undefined;
+
+declare const browser: ChromeExtensionApi | undefined;
