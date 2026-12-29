@@ -26,7 +26,8 @@ export default defineConfig(({ command }) => ({
             'pixi-scene-inspector': join(rootDir, 'build/index.js'),
         },
     },
-    optimizeDeps: {
+    cacheDir     : join(rootDir, 'node_modules/.vite/demo-3d'),
+    optimizeDeps : {
         include : ['@pixi/3d', '@pixi/3d/extras'],
         exclude : ['pixi-scene-inspector'],
     },

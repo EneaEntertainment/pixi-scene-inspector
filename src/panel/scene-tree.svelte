@@ -8,6 +8,7 @@
   import { displayLabel, fullLabel, labelColor } from "./node-label";
   import TreeNode from "./tree-node.svelte";
 
+  import type { HoverChannel } from "../hover-channel";
   import type { LaidOutNode, TreeEdge } from "../types";
 
   type Props = {
@@ -17,6 +18,7 @@
     height: number;
     rootId: string | null;
     selectedIds: Array<string>;
+    hover?: HoverChannel;
     revealToken?: number;
     onselect: (
       id: string,
@@ -39,6 +41,7 @@
     height,
     rootId,
     selectedIds,
+    hover,
     revealToken = 0,
     onselect,
     onselectmany,
@@ -201,6 +204,7 @@
 
       window.getSelection()?.removeAllRanges();
       setDragging(true);
+      hover?.publish(null);
 
       drag = {
         ...drag,
@@ -249,6 +253,7 @@
 
       window.getSelection()?.removeAllRanges();
       setDragging(true);
+      hover?.publish(null);
 
       marquee = { ...marquee, active: true };
     }
@@ -416,6 +421,8 @@
     if (suppressClickTimer !== null) {
       clearTimeout(suppressClickTimer);
     }
+
+    hover?.publish(null);
   });
 
   function clearTipTimers() {
@@ -442,8 +449,12 @@
 
   function onNodeEnter(node: LaidOutNode) {
     if (drag?.active || marquee?.active) {
+      hover?.publish(null);
+
       return;
     }
+
+    hover?.publish(node.id);
 
     hideTip();
 
@@ -471,6 +482,7 @@
 
   function onNodeLeave() {
     hideTip();
+    hover?.publish(null);
   }
 
   function pointsAttr(points: Array<number>): string {

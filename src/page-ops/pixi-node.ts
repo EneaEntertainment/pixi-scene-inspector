@@ -29,6 +29,7 @@ export type PixiTextureStyle = {
 export type PixiTexture = {
     label?: string;
     isTexture?: boolean;
+    destroyed?: boolean;
     width?: number;
     height?: number;
     frame?: PixiTextureFrame;
@@ -63,27 +64,31 @@ export type PixiTexture = {
         };
         _glTextures?: Record<string, PixiTextureGpuData | undefined>;
     };
-    source?: {
-        label?: string;
-        _sourceOrigin?: string;
-        resource?: unknown;
-        width?: number;
-        height?: number;
-        pixelWidth?: number;
-        pixelHeight?: number;
-        resolution?: number;
-        _resolution?: number;
-        format?: string;
-        mipLevelCount?: number;
-        autoGenerateMipmaps?: boolean;
-        maxAnisotropy?: number;
-        uploadMethodId?: string;
-        addressModeU?: string;
-        addressModeV?: string;
-        addressModeW?: string;
-        style?: PixiTextureStyle;
-        _gpuData?: Record<string, PixiTextureGpuData | undefined>;
-    };
+    source?: PixiTextureSource;
+};
+
+export type PixiTextureSource = {
+    uid?: number;
+    label?: string;
+    _sourceOrigin?: string;
+    resource?: unknown;
+    width?: number;
+    height?: number;
+    pixelWidth?: number;
+    pixelHeight?: number;
+    resolution?: number;
+    _resolution?: number;
+    format?: string;
+    mipLevelCount?: number;
+    autoGenerateMipmaps?: boolean;
+    maxAnisotropy?: number;
+    uploadMethodId?: string;
+    addressModeU?: string;
+    addressModeV?: string;
+    addressModeW?: string;
+    style?: PixiTextureStyle;
+    destroyed?: boolean;
+    _gpuData?: Record<string, PixiTextureGpuData | undefined>;
 };
 
 export type PixiNode = {
@@ -241,11 +246,21 @@ export function isNodeAlive(node: PixiNode | null | undefined): node is PixiNode
     return !!node && (!('destroyed' in node) || !node.destroyed);
 }
 
+export type PixiRendererViewHandle = {
+    antialias?: boolean;
+    autoDensity?: boolean;
+    texture?: {
+        source?: {
+            autoDensity?: boolean;
+        };
+    };
+};
+
 export type PixiRendererHandle = {
     lastObjectRendered?: PixiNode;
     _lastObjectRendered?: PixiNode;
     canvas?: HTMLCanvasElement;
-    view?: HTMLCanvasElement;
+    view?: HTMLCanvasElement | PixiRendererViewHandle;
     width?: number;
     height?: number;
     resolution?: number;
@@ -256,6 +271,55 @@ export type PixiRendererHandle = {
 
     uid?: number;
     CONTEXT_UID?: number;
+    type?: number;
+    roundPixels?: boolean;
+
+    gl?: {
+        webGLVersion?: number;
+        getContextAttributes?: () => {
+            powerPreference?: string;
+            premultipliedAlpha?: boolean;
+            preserveDrawingBuffer?: boolean;
+            failIfMajorPerformanceCaveat?: boolean;
+        } | null;
+    };
+
+    context?: {
+        webGLVersion?: number;
+    };
+
+    texture?: {
+        managedTextures?: ReadonlyArray<PixiTextureSource | PixiTexture | null | undefined>;
+        _managedTextures?: unknown;
+    };
+
+    background?: {
+        color?: string | { toHex?: () => string };
+        alpha?: number;
+        clearBeforeRender?: boolean;
+    };
+
+    gc?: {
+        enabled?: boolean;
+        maxUnusedTime?: number;
+        _frequency?: number;
+    };
+
+    textureGC?: {
+        active?: boolean;
+        maxIdle?: number;
+        checkCountMax?: number;
+    };
+
+    renderableGC?: {
+        enabled?: boolean;
+        maxUnusedTime?: number;
+        _frequency?: number;
+    };
+
+    options?: {
+        antialias?: boolean;
+    };
 
     extract?: {
         canvas?: (target: unknown) => unknown;

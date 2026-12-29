@@ -204,7 +204,7 @@ function glName(value: unknown): string | undefined
     return GL_FORMAT_NAMES[asNumber] ?? String(asNumber);
 }
 
-function formatSize(bytes: number): string
+export function formatSize(bytes: number): string
 {
     if (bytes < 1024)
     {
@@ -837,6 +837,42 @@ function infoFromV7(texture: PixiTexture, win: PageGlobals): TextureInfo | null
     applyAtlasFrame(info, texture, win);
 
     return info;
+}
+
+export function textureMemoryBytes(
+    texture: PixiTexture | null | undefined,
+): { base: number; mipmap: number } | null
+{
+    if (texture === undefined || texture === null || !isPixiTexture(texture))
+    {
+        return null;
+    }
+
+    if (texture.source !== undefined && typeof texture.source === 'object')
+    {
+        const size = v8PixelSize(texture);
+
+        if (size === undefined)
+        {
+            return null;
+        }
+
+        return v8Mem(texture, size.width, size.height);
+    }
+
+    if (textureBaseTexture(texture) !== undefined)
+    {
+        const size = v7PixelSize(texture);
+
+        if (size === undefined)
+        {
+            return null;
+        }
+
+        return v7Mem(texture, size.width, size.height);
+    }
+
+    return null;
 }
 
 export function textureInfo(

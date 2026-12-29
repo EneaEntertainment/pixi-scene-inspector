@@ -14,6 +14,10 @@ import {
     normalizeHitArea,
 } from './hit-area-settings';
 import {
+    HOVER_HIGHLIGHT_STORAGE_KEY,
+    normalizeHoverHighlight,
+} from './hover-highlight-settings';
+import {
     applyInspectorSettings,
     defaultInspectorSettings,
     parseInspectorSettingsRecord,
@@ -64,6 +68,7 @@ export const EXTENSION_SETTINGS_STORAGE_KEYS = [
     RULER_GUIDES_STORAGE_KEY,
     LIVE_REFRESH_INTERVAL_STORAGE_KEY,
     PICK_INCLUDE_HIDDEN_STORAGE_KEY,
+    HOVER_HIGHLIGHT_STORAGE_KEY,
 ] as const;
 
 async function writeSync(payload: Record<string, unknown>): Promise<void>
@@ -187,6 +192,17 @@ export async function writePickIncludeHidden(value: boolean): Promise<boolean>
 
     await writeSync({
         [PICK_INCLUDE_HIDDEN_STORAGE_KEY]: next,
+    });
+
+    return next;
+}
+
+export async function writeHoverHighlight(value: boolean): Promise<boolean>
+{
+    const next = normalizeHoverHighlight(value);
+
+    await writeSync({
+        [HOVER_HIGHLIGHT_STORAGE_KEY]: next,
     });
 
     return next;

@@ -1,5 +1,6 @@
 import {
     cameraTabIconSvg,
+    gpuTabIconSvg,
     lightTabIconSvg,
     materialTabIconSvg,
     objectTabIconSvg,
@@ -15,9 +16,10 @@ export type PropertiesTabId =
     | 'material'
     | 'light'
     | 'camera'
-    | 'view';
+    | 'view'
+    | 'gpu';
 
-export type OptionalPropertiesTabId = Exclude<PropertiesTabId, 'object'>;
+export type OptionalPropertiesTabId = Exclude<PropertiesTabId, 'object' | 'gpu'>;
 
 type PropertiesTabSpec = {
     id: PropertiesTabId;
@@ -69,6 +71,11 @@ const TABS: Array<PropertiesTabSpec> = [
         label    : 'View Properties',
         iconHtml : viewTabIconSvg(),
     },
+    {
+        id       : 'gpu',
+        label    : 'GPU Textures',
+        iconHtml : gpuTabIconSvg(),
+    },
 ];
 
 const OPTIONAL_TAB_IDS: Array<OptionalPropertiesTabId> = [
@@ -82,7 +89,7 @@ const OPTIONAL_TAB_IDS: Array<OptionalPropertiesTabId> = [
 
 function isOptionalTab(id: PropertiesTabId): id is OptionalPropertiesTabId
 {
-    return id !== 'object';
+    return id !== 'object' && id !== 'gpu';
 }
 
 export function createPropertiesTabs(initial: PropertiesTabId, onChange: (id: PropertiesTabId) => void): PropertiesTabs
