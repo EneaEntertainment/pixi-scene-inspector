@@ -157,7 +157,7 @@ function nodeContainsPoint(node: PixiNode, point: IPoint): boolean
 
 function collectHits(point: IPoint, node: PixiNode, includeHidden: boolean, out: Array<PixiNode>)
 {
-    if (!includeHidden && node.visible === false)
+    if (!includeHidden && (node.visible === false || node.renderable === false))
     {
         return;
     }
