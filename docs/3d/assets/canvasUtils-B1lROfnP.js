@@ -1,4 +1,4 @@
-import { D as DOMAdapter, C as Color, g as groupD8 } from "./index-DWoY0tKK.js";
+import { D as DOMAdapter, C as Color, g as groupD8 } from "./index-B-1McagP.js";
 let canUseNewCanvasBlendModesValue;
 function createColoredCanvas(color) {
   const canvas = DOMAdapter.get().createCanvas(6, 1);
