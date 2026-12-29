@@ -577,7 +577,6 @@ export function createGpuTexturesPane(): GpuTexturesPane
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
     const tbody = document.createElement('tbody');
-    const unavailable = document.createElement('div');
     const previewPopup = document.createElement('div');
     const previewCanvas = document.createElement('canvas');
     const headerCols = createColGroup(headerTable);
@@ -733,16 +732,6 @@ export function createGpuTexturesPane(): GpuTexturesPane
     headerBar.appendChild(headerTable);
     bodyScroll.appendChild(table);
 
-    Object.assign(unavailable.style, {
-        display    : 'none',
-        padding    : '8px',
-        color      : '#cfcfcf',
-        fontSize   : '12px',
-        userSelect : 'none',
-    });
-
-    unavailable.textContent = 'managedTextures unavailable';
-
     Object.assign(previewPopup.style, {
         display       : 'none',
         position      : 'fixed',
@@ -773,7 +762,7 @@ export function createGpuTexturesPane(): GpuTexturesPane
 
     infoSection.append(infoTitle, infoTitleSpacer, infoList);
     tableWrap.append(headerBar, bodyScroll);
-    root.append(infoSection, totalsSeparator, totals, tableSeparator, unavailable, tableWrap);
+    root.append(infoSection, totalsSeparator, totals, tableSeparator, tableWrap);
 
     bodyScroll.addEventListener('scroll', () =>
     {
@@ -1176,14 +1165,13 @@ export function createGpuTexturesPane(): GpuTexturesPane
         lastInfoSignature = signature;
     }
 
-    function paintUnavailable()
+    function hideTextureList()
     {
         totals.textContent = '';
         totals.style.display = 'none';
         totalsSeparator.style.display = 'none';
         tableSeparator.style.display = 'none';
         tableWrap.style.display = 'none';
-        unavailable.style.display = 'block';
         tbody.replaceChildren();
         lastSignature = '';
         hidePreview();
@@ -1279,12 +1267,11 @@ export function createGpuTexturesPane(): GpuTexturesPane
 
         if (snapshot === null)
         {
-            paintUnavailable();
+            hideTextureList();
 
             return;
         }
 
-        unavailable.style.display = 'none';
         totalsSeparator.style.display = 'flex';
         totals.style.display = 'block';
         tableSeparator.style.display = 'flex';
