@@ -1,9 +1,9 @@
-import { bm as getTextureBatchBindGroup, a as State, E as ExtensionType, O as GCManagedHash, bn as fastCopy, D as DOMAdapter, w as warn, B as Buffer, q as BufferUsage, aP as BufferResource, ae as BindGroup, p as STENCIL_MODES, bo as createIdFromString, aR as ShaderOverrides, c as TextureSource, aL as CLEAR, a1 as CanvasSource, bf as isIntegerFormat, ag as UniformGroup, l as extensions, M as Matrix, bp as compileHighShaderGpuProgram, bq as colorBit, br as roundPixelsBit, bs as generateTextureBatchBit, S as Shader, T as Texture, a2 as AbstractRenderer, a3 as RendererType } from "./index-DWoY0tKK.js";
-import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, l as localUniformBitGroup2, a as localUniformBit, t as textureBit } from "./getTexelRangeBoxes-WlatFwwK.js";
-import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-C-bS6AGd.js";
-import { C as CanvasPool } from "./CanvasPool-Bb-03WOY.js";
-import "./Filter-D-nwFREy.js";
-import "./RenderTexture-Dt3RrVqt.js";
+import { bm as getTextureBatchBindGroup, a as State, E as ExtensionType, O as GCManagedHash, bn as fastCopy, D as DOMAdapter, w as warn, B as Buffer, q as BufferUsage, aP as BufferResource, ae as BindGroup, p as STENCIL_MODES, bo as createIdFromString, aR as ShaderOverrides, c as TextureSource, aL as CLEAR, a1 as CanvasSource, bf as isIntegerFormat, ag as UniformGroup, l as extensions, M as Matrix, bp as compileHighShaderGpuProgram, bq as colorBit, br as roundPixelsBit, bs as generateTextureBatchBit, S as Shader, T as Texture, a2 as AbstractRenderer, a3 as RendererType } from "./index-B-1McagP.js";
+import { c as compileBufferSync, u as uboSyncFunctionsWGSL, U as UboSystem, G as GpuStencilModesToPixi, e as ensureAttributes, g as getTexelRangeBoxes, l as localUniformBitGroup2, a as localUniformBit, t as textureBit } from "./getTexelRangeBoxes-yozorw97.js";
+import { R as RenderTargetSystem, S as SharedSystems, e as SharedRenderPipes } from "./RenderTargetSystem-BoEbA0wF.js";
+import { C as CanvasPool } from "./CanvasPool-BQgRvUhR.js";
+import "./Filter-B0AvD_IU.js";
+import "./RenderTexture-Ds0ec1CC.js";
 const tempState = State.for2d();
 class GpuBatchAdaptor {
   start(batchPipe, geometry, shader) {
