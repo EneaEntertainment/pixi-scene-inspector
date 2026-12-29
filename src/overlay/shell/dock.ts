@@ -6,11 +6,13 @@ import {
     normalizeHotkeyChord,
     readHotkeyAttr,
 } from '../../hotkey';
+import { createHoverChannel } from '../../hover-channel';
 import { applyPixiSceneInspectorMountSettings } from '../../page-inspector-settings';
 import { installDomPipeOffsetFix } from '../../page-ops/dom-pipe-offset-fix';
 import { installPausedSceneRender } from '../../page-ops/paused-render';
 import { installPixiInitHooks } from '../../page-ops/pixi-hooks';
 import { createSelectionChannel } from '../../selection-channel';
+import { installHoverHighlight } from '../hover-highlight';
 import { mountPixiSceneInspector } from '../mount';
 import { createPropertiesPanel, type PropertiesPanel } from '../properties/panel';
 import { installRulers, RULER_SIZE } from '../rulers';
@@ -173,6 +175,7 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
     const cleanups: Array<() => void> = [];
     let properties: PropertiesPanel | null = null;
     const selection = createSelectionChannel();
+    const hover = createHoverChannel();
 
     const treePanel = createTreePanel({
         id            : TREE_ID,
@@ -267,6 +270,10 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
 
     cleanups.push(() => selectionHighlight.destroy());
 
+    const hoverHighlight = installHoverHighlight(hover);
+
+    cleanups.push(() => hoverHighlight.destroy());
+
     const viewportPatches = installViewportPatches(() => ({
         width  : Math.max(1, Math.round(shell.getBoundingClientRect().width || nativeW - (properties?.shellRightPx() ?? 0))),
         height : Math.max(1, Math.round(shell.getBoundingClientRect().height || nativeH - treePanel.shellBottomPx())),
@@ -294,6 +301,7 @@ export function dockPixiSceneInspector(options?: DockPixiSceneInspectorOptions):
     const panel = mountPixiSceneInspector(treePanel.panelHost, {
         ...options,
         selection,
+        hover,
 
         setHighlightEnabled: selectionHighlight.setEnabled,
 

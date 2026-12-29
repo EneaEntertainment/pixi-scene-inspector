@@ -21,6 +21,10 @@
       <dd>Select node</dd>
     </div>
     <div class="help-row">
+      <dt>Hover</dt>
+      <dd>Show the hovered node's bounds on the canvas</dd>
+    </div>
+    <div class="help-row">
       <dt><kbd>⇧/Shift</kbd> or <kbd>⌘/Ctrl</kbd>+click</dt>
       <dd>Multi-select</dd>
     </div>

@@ -7,6 +7,7 @@ import {
     writeHighlightColors,
     writeHighlightGuides,
     writeHitArea,
+    writeHoverHighlight,
     writeLiveRefreshInterval,
     writeMaskOutline,
     writePickIncludeHidden,
@@ -17,6 +18,7 @@ import { DEFAULT_HIGHLIGHT_COLORS, normalizeHighlightAlpha, normalizeHighlightCo
 import { DEFAULT_HIGHLIGHT_GUIDES } from './highlight-guides';
 import { DEFAULT_HIT_AREA } from './hit-area-settings';
 import { DEFAULT_TOGGLE_HOTKEY, formatHotkey, hotkeyFromKeyboardEvent } from './hotkey';
+import { DEFAULT_HOVER_HIGHLIGHT } from './hover-highlight-settings';
 import {
     DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
     LIVE_REFRESH_INTERVAL_STEP,
@@ -87,6 +89,7 @@ const maskOutlineEnabledInput = requireInput('mask-outline-enabled');
 const maskOutlineStrokeInput = requireInput('mask-outline-stroke');
 const rulerGuidesColorInput = requireInput('ruler-guides-color');
 const pickIncludeHiddenInput = requireInput('pick-include-hidden');
+const hoverHighlightEnabledInput = requireInput('hover-highlight-enabled');
 const resetColorsButton = requireButton('reset-colors');
 const resetHitAreaButton = requireButton('reset-hit-area');
 const resetMaskOutlineButton = requireButton('reset-mask-outline');
@@ -100,6 +103,7 @@ let currentRulerGuides: RulerGuidesSettings = { ...DEFAULT_RULER_GUIDES };
 let currentLiveRefresh = DEFAULT_LIVE_REFRESH_INTERVAL_SEC;
 let currentHighlightGuides: HighlightGuidesSettings = { ...DEFAULT_HIGHLIGHT_GUIDES };
 let currentPickIncludeHidden = DEFAULT_PICK_INCLUDE_HIDDEN;
+let currentHoverHighlight = DEFAULT_HOVER_HIGHLIGHT;
 let recording = false;
 
 liveRefreshInput.min = String(MIN_LIVE_REFRESH_INTERVAL_SEC);
@@ -173,6 +177,12 @@ function renderPickIncludeHidden(value: boolean)
     pickIncludeHiddenInput.checked = value;
 }
 
+function renderHoverHighlight(value: boolean)
+{
+    currentHoverHighlight = value;
+    hoverHighlightEnabledInput.checked = value;
+}
+
 function setRecording(next: boolean)
 {
     recording = next;
@@ -235,6 +245,13 @@ async function savePickIncludeHidden(value: boolean)
     const next = await writePickIncludeHidden(value);
 
     renderPickIncludeHidden(next);
+}
+
+async function saveHoverHighlight(value: boolean)
+{
+    const next = await writeHoverHighlight(value);
+
+    renderHoverHighlight(next);
 }
 
 function guidesFromInputs(): HighlightGuidesSettings
@@ -483,6 +500,14 @@ pickIncludeHiddenInput.addEventListener('change', () =>
     });
 });
 
+hoverHighlightEnabledInput.addEventListener('change', () =>
+{
+    void saveHoverHighlight(hoverHighlightEnabledInput.checked).catch(() =>
+    {
+        renderHoverHighlight(currentHoverHighlight);
+    });
+});
+
 resetColorsButton.addEventListener('click', () =>
 {
     void resetHighlightColors()
@@ -504,6 +529,7 @@ void readExtensionSettings()
         renderRulerGuides(settings.rulerGuides);
         renderLiveRefresh(settings.liveRefreshInterval);
         renderPickIncludeHidden(settings.pickIncludeHidden);
+        renderHoverHighlight(settings.hoverHighlight);
     })
     .catch(() =>
     {
@@ -515,4 +541,5 @@ void readExtensionSettings()
         renderRulerGuides(DEFAULT_RULER_GUIDES);
         renderLiveRefresh(DEFAULT_LIVE_REFRESH_INTERVAL_SEC);
         renderPickIncludeHidden(DEFAULT_PICK_INCLUDE_HIDDEN);
+        renderHoverHighlight(DEFAULT_HOVER_HIGHLIGHT);
     });

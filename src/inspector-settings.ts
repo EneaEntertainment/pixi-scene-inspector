@@ -29,6 +29,13 @@ import {
     readHotkeyAttr,
 } from './hotkey';
 import {
+    DEFAULT_HOVER_HIGHLIGHT,
+    HOVER_HIGHLIGHT_STORAGE_KEY,
+    publishHoverHighlight,
+    readHoverHighlightAttr,
+    resolveHoverHighlight,
+} from './hover-highlight-settings';
+import {
     DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
     LIVE_REFRESH_INTERVAL_STORAGE_KEY,
     normalizeLiveRefreshInterval,
@@ -75,6 +82,7 @@ export type InspectorSettings = {
     rulerGuides: RulerGuidesSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
+    hoverHighlight: boolean;
 };
 
 export type InspectorSettingsInput = Partial<InspectorSettings>;
@@ -90,6 +98,7 @@ export function defaultInspectorSettings(): InspectorSettings
         rulerGuides         : { ...DEFAULT_RULER_GUIDES },
         liveRefreshInterval : DEFAULT_LIVE_REFRESH_INTERVAL_SEC,
         pickIncludeHidden   : DEFAULT_PICK_INCLUDE_HIDDEN,
+        hoverHighlight      : DEFAULT_HOVER_HIGHLIGHT,
     };
 }
 
@@ -146,6 +155,7 @@ export function parseInspectorSettingsRecord(result: Record<string, unknown>): I
         rulerGuides         : normalizeRulerGuides(result[RULER_GUIDES_STORAGE_KEY]),
         liveRefreshInterval : resolveLiveRefreshInterval(result[LIVE_REFRESH_INTERVAL_STORAGE_KEY]),
         pickIncludeHidden   : resolvePickIncludeHidden(result[PICK_INCLUDE_HIDDEN_STORAGE_KEY]),
+        hoverHighlight      : resolveHoverHighlight(result[HOVER_HIGHLIGHT_STORAGE_KEY]),
     };
 }
 
@@ -172,6 +182,7 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
             rulerGuides         : { ...base.rulerGuides },
             liveRefreshInterval : base.liveRefreshInterval,
             pickIncludeHidden   : base.pickIncludeHidden,
+            hoverHighlight      : base.hoverHighlight,
         };
     }
 
@@ -200,6 +211,9 @@ export function mergeInspectorSettings(base: InspectorSettings, partial?: Inspec
         pickIncludeHidden: partial.pickIncludeHidden === undefined
             ? base.pickIncludeHidden
             : resolvePickIncludeHidden(partial.pickIncludeHidden),
+        hoverHighlight: partial.hoverHighlight === undefined
+            ? base.hoverHighlight
+            : resolveHoverHighlight(partial.hoverHighlight),
     };
 }
 
@@ -215,6 +229,7 @@ export function applyInspectorSettings(settings: InspectorSettings): InspectorSe
     publishRulerGuides(next.rulerGuides);
     publishLiveRefreshInterval(next.liveRefreshInterval);
     publishPickIncludeHidden(next.pickIncludeHidden);
+    publishHoverHighlight(next.hoverHighlight);
 
     return next;
 }
@@ -232,5 +247,6 @@ export function readLiveInspectorSettings(): InspectorSettings
         rulerGuides         : readRulerGuidesAttr() ?? defaults.rulerGuides,
         liveRefreshInterval : readLiveRefreshIntervalAttr() ?? defaults.liveRefreshInterval,
         pickIncludeHidden   : readPickIncludeHiddenAttr() ?? defaults.pickIncludeHidden,
+        hoverHighlight      : readHoverHighlightAttr() ?? defaults.hoverHighlight,
     };
 }

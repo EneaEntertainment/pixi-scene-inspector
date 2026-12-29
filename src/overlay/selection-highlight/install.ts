@@ -21,6 +21,7 @@ import { readMaskOutlineShape } from '../../page-ops/mask-outline-shape';
 import { isNode3D } from '../../page-ops/node-3d';
 import { resolveLiveSelectionNodes } from '../../page-ops/resolve-selection';
 import { readHighlightEnabled } from '../shell/settings';
+import { clipOverlayToVisible, readVisibleCanvasRect } from './canvas-clip';
 import { ANCHOR_SIZE, EMPTY_SIZE } from './constants';
 import { attachHighlightTransformDrag } from './drag';
 import {
@@ -51,49 +52,6 @@ import {
 import type { PageGlobals, PixiNode } from '../../page-ops/pixi-node';
 import type { SnapGuide } from './guide-snap';
 import type { BoxPaint, LocalBounds, MatrixLike, SelectionHighlight } from './types';
-
-const SHELL_ID = 'pixi-scene-inspector-shell';
-
-type VisibleRect = {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-};
-
-function readVisibleCanvasRect(canvasRect: DOMRect): VisibleRect
-{
-    const shell = document.getElementById(SHELL_ID);
-
-    if (!(shell instanceof HTMLElement))
-    {
-        return {
-            left   : canvasRect.left,
-            top    : canvasRect.top,
-            right  : canvasRect.right,
-            bottom : canvasRect.bottom,
-        };
-    }
-
-    const shellRect = shell.getBoundingClientRect();
-
-    return {
-        left   : Math.max(canvasRect.left, shellRect.left),
-        top    : Math.max(canvasRect.top, shellRect.top),
-        right  : Math.min(canvasRect.right, shellRect.right),
-        bottom : Math.min(canvasRect.bottom, shellRect.bottom),
-    };
-}
-
-function clipOverlayToVisible(root: HTMLDivElement, canvasRect: DOMRect, visible: VisibleRect)
-{
-    const top = Math.max(0, visible.top - canvasRect.top);
-    const right = Math.max(0, canvasRect.right - visible.right);
-    const bottom = Math.max(0, canvasRect.bottom - visible.bottom);
-    const left = Math.max(0, visible.left - canvasRect.left);
-
-    root.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px)`;
-}
 
 export type SelectionHighlightOptions = {
     getGuides?: () => Array<SnapGuide>;

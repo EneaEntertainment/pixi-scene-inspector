@@ -88,6 +88,7 @@ export type InspectorSettings = {
     rulerGuides: RulerGuidesSettings;
     liveRefreshInterval: number;
     pickIncludeHidden: boolean;
+    hoverHighlight: boolean;
 };
 
 export type InspectorSettingsInput = Partial<InspectorSettings>;

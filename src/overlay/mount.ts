@@ -8,6 +8,7 @@ import { createSelectionChannel } from '../selection-channel';
 import { ensureShadowMount, INSPECTOR_UI_HOST_ID } from './ui-root';
 
 import type { PixiTreeHost } from '../host';
+import type { HoverChannel } from '../hover-channel';
 import type { InspectorSettingsInput } from '../inspector-settings';
 import type { SelectionChannel } from '../selection-channel';
 
@@ -20,6 +21,7 @@ export type MountPixiSceneInspectorOptions = {
     host?: PixiTreeHost;
     onBarReady?: (bar: HTMLElement) => void;
     selection?: SelectionChannel;
+    hover?: HoverChannel;
     setHighlightEnabled?: (enabled: boolean) => void;
     setRulersEnabled?: (enabled: boolean) => void;
     settings?: InspectorSettingsInput;
@@ -48,6 +50,7 @@ export function mountPixiSceneInspector(
             host,
             onBarReady          : options?.onBarReady,
             selection,
+            hover               : options?.hover,
             setHighlightEnabled : options?.setHighlightEnabled,
             setRulersEnabled    : options?.setRulersEnabled,
         },

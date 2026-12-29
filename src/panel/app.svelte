@@ -69,6 +69,7 @@
   import SceneTree from "./scene-tree.svelte";
 
   import type { PixiTreeHost } from "../host";
+  import type { HoverChannel } from "../hover-channel";
   import type {
     LaidOutNode,
     SnapshotResult,
@@ -82,12 +83,14 @@
     host,
     onBarReady,
     selection = createSelectionChannel(),
+    hover,
     setHighlightEnabled,
     setRulersEnabled,
   }: {
     host: PixiTreeHost;
     onBarReady?: (bar: HTMLElement) => void;
     selection?: SelectionChannel;
+    hover?: HoverChannel;
     setHighlightEnabled?: (enabled: boolean) => void;
     setRulersEnabled?: (enabled: boolean) => void;
   } = $props();
@@ -814,6 +817,7 @@
         height={canvasH}
         rootId={tree ? getViewRoot(tree).id : null}
         {selectedIds}
+        {hover}
         revealToken={selectionReveal}
         {onselect}
         {onselectmany}
