@@ -12,3 +12,4 @@ export const RULER_MID_TICK = 8;
 export const RULER_MINOR_TICK = 4;
 export const GUIDE_HIT_SIZE = 7;
 export const GUIDE_REMOVE_OPACITY = '0.35';
+export const GUIDE_VALUE_LABEL_OFFSET = 12;

@@ -50,6 +50,16 @@ function clampNumber(value: number, min: number | undefined, max: number | undef
     return next;
 }
 
+function quantizeNumber(value: number, integer: boolean | undefined): number
+{
+    if (integer === true)
+    {
+        return Math.round(value);
+    }
+
+    return value;
+}
+
 export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitHandler): NumberField
 {
     const root = createFieldRoot();
@@ -172,19 +182,19 @@ export function createNumberField(spec: NumberFieldSpec, onCommit: NumberCommitH
 
     function setDisplay(value: number | undefined)
     {
-        current = value;
+        current = value === undefined ? undefined : quantizeNumber(value, spec.integer);
 
         if (focused || drag.isDragging())
         {
             return;
         }
 
-        input.value = value === undefined ? '' : formatNumber(value);
+        input.value = current === undefined ? '' : formatNumber(current);
     }
 
     function commit(next: number, source: NumberCommitInfo['source'], previous: number | undefined = current)
     {
-        const clamped = clampNumber(next, spec.min, spec.max);
+        const clamped = clampNumber(quantizeNumber(next, spec.integer), spec.min, spec.max);
 
         current = clamped;
         input.value = formatNumber(clamped);

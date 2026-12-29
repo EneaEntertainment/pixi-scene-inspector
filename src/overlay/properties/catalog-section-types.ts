@@ -75,6 +75,7 @@ export type PointCatalogFieldSpec = {
     dragAccel?: number;
     min?: number;
     max?: number;
+    integer?: boolean;
 };
 
 export type CatalogFieldSpec = SectionFieldSpec | PointCatalogFieldSpec;

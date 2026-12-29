@@ -2,7 +2,7 @@ import { rulerGuideGesture } from '../../gesture-active';
 import { findPixiCanvas, type MatrixLike, readScreenSize } from '../../page-ops/geometry';
 import { subscribeRulerGuides } from '../../ruler-guide-settings';
 import { readRulersEnabled } from '../shell/settings';
-import { GUIDE_REMOVE_OPACITY, RULER_SIZE } from './constants';
+import { GUIDE_REMOVE_OPACITY, GUIDE_VALUE_LABEL_OFFSET, RULER_SIZE } from './constants';
 import { readRulerStageMatrix, screenToStage, stageToScreen } from './coords';
 import { applyRulerGuidePaint, createGuideElement, createRulersDom, placeGuideElement } from './dom';
 import { drawRuler } from './draw';
@@ -149,6 +149,33 @@ function rulerScale(axis: GuideAxis, metrics: CanvasMetrics): number
         : metrics.screenScaleY * metrics.stage.d;
 }
 
+function placeValueLabel(valueLabel: HTMLDivElement, drag: GuideDrag, metrics: CanvasMetrics)
+{
+    const pointerX = drag.clientX - metrics.shellRect.left + RULER_SIZE;
+    const pointerY = drag.clientY - metrics.shellRect.top + RULER_SIZE;
+    const labelWidth = valueLabel.offsetWidth;
+    const labelHeight = valueLabel.offsetHeight;
+    const maxX = metrics.shellRect.width + RULER_SIZE;
+    const maxY = metrics.shellRect.height + RULER_SIZE;
+    let labelX = pointerX + GUIDE_VALUE_LABEL_OFFSET;
+    let labelY = pointerY + GUIDE_VALUE_LABEL_OFFSET;
+
+    if (labelX + labelWidth > maxX)
+    {
+        labelX = pointerX - GUIDE_VALUE_LABEL_OFFSET - labelWidth;
+    }
+
+    if (labelY + labelHeight > maxY)
+    {
+        labelY = pointerY - GUIDE_VALUE_LABEL_OFFSET - labelHeight;
+    }
+
+    labelX = Math.min(Math.max(labelX, 0), Math.max(0, maxX - labelWidth));
+    labelY = Math.min(Math.max(labelY, 0), Math.max(0, maxY - labelHeight));
+
+    valueLabel.style.transform = `translate(${labelX}px, ${labelY}px)`;
+}
+
 export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis as PageGlobals): Rulers
 {
     const dom = createRulersDom();
@@ -255,10 +282,7 @@ export function installRulers(shell: HTMLElement, win: PageGlobals = globalThis 
         valueLabel.textContent = drag.inside
             ? `${drag.axis === 'vertical' ? 'x' : 'y'}: ${drag.value}`
             : 'remove';
-        const labelX = drag.clientX - next.shellRect.left + RULER_SIZE + 12;
-        const labelY = drag.clientY - next.shellRect.top + RULER_SIZE + 12;
-
-        valueLabel.style.transform = `translate(${labelX}px, ${labelY}px)`;
+        placeValueLabel(valueLabel, drag, next);
     }
 
     function hide()

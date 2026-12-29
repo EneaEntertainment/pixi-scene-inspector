@@ -207,7 +207,7 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
                 step      : 0.025,
                 dragAccel : 0.25,
             },
-            { kind: 'number', key: 'angle', label: 'angle', step: 1, dragAccel: 1 },
+            { kind: 'number', key: 'angle', label: 'angle', step: 1, dragAccel: 1, integer: true },
             {
                 kind      : 'point',
                 id        : 'angleEuler',
@@ -217,6 +217,7 @@ const OBJECT_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
                 label     : 'angle',
                 step      : 1,
                 dragAccel : 1,
+                integer   : true,
             },
             {
                 kind      : 'point',
@@ -606,6 +607,11 @@ function expandPointAxis(key: NumberPropertyKey, label: string, field: PointCata
     if (field.max !== undefined)
     {
         result.max = field.max;
+    }
+
+    if (field.integer === true)
+    {
+        result.integer = true;
     }
 
     return result;
