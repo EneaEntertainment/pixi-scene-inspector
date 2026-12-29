@@ -85,7 +85,7 @@ function hasPickVolume(node: PixiNode): boolean
 
 function collectPickable3D(node: PixiNode, includeHidden: boolean, out: Array<PixiNode>)
 {
-    if (!includeHidden && node.visible === false)
+    if (!includeHidden && (node.visible === false || node.renderable === false))
     {
         return;
     }

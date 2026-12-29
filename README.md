@@ -86,7 +86,7 @@ Open the extension action popup to change:
 | **Selection highlight** | Fill / stroke colors and fill alphas (idle + while dragging). |
 | **Highlight guides** | Guide lines from the selection box edges (idle and/or while dragging). |
 | **Guides** | Color of the guide lines dragged from the rulers. |
-| **Canvas pick** | **Canvas pick can select invisible nodes** (off by default). |
+| **Canvas pick** | **Canvas pick can select invisible and non-renderable nodes** (off by default). |
 
 Colors, guides, interval, hotkey, and pick preference sync via `storage.sync`. Panel layout and the in-panel **highlight** checkbox stay in page `localStorage`.
 
@@ -127,7 +127,7 @@ Plain `mountPixiSceneInspector` (no docked overlay) does not include the propert
 | ⌘+⌥+click (macOS) / Ctrl+Alt+click (Windows) on the **game canvas** | Select the topmost node under the cursor without firing game input; click again without moving to cycle overlapping nodes |
 | ⇧+⌘+⌥+click (macOS) / Shift+Ctrl+Alt+click (Windows) on the **game canvas** | Cycle overlapping nodes backward from the current pick, wrapping around like ⌘+⌥ / Ctrl+Alt+click |
 
-Canvas pick ignores `visible === false` nodes by default. Enable **Canvas pick can select invisible nodes** in the extension options to include them.
+Canvas pick ignores `visible === false` and `renderable === false` nodes (and their children) by default. Enable **Canvas pick can select invisible and non-renderable nodes** in the extension options to include them.
 
 ### Multi-select
 
@@ -204,7 +204,7 @@ configurePixiSceneInspectorSettings({
 installPixiSceneInspectorHotkey();
 ```
 
-`configurePixiSceneInspectorSettings` uses the **same settings shape** as the extension popup (hotkey, highlight colors / guides, live refresh, pick invisible). Values are applied immediately and persisted to `localStorage` (pass `{ persist: false }` to skip). `getPixiSceneInspectorSettings()` returns the live snapshot. `installPixiSceneInspectorHotkey` / `dockPixiSceneInspector` also accept `settings?: Partial<InspectorSettings>` and rehydrate any previously saved page config when no `settings` are passed.
+`configurePixiSceneInspectorSettings` uses the **same settings shape** as the extension popup (hotkey, highlight colors / guides, live refresh, pick invisible / non-renderable). Values are applied immediately and persisted to `localStorage` (pass `{ persist: false }` to skip). `getPixiSceneInspectorSettings()` returns the live snapshot. `installPixiSceneInspectorHotkey` / `dockPixiSceneInspector` also accept `settings?: Partial<InspectorSettings>` and rehydrate any previously saved page config when no `settings` are passed.
 
 The ticker stop/play button calls `app.ticker.stop()` / `start()` (and `Ticker.shared` when that is a different instance). When the inspector is imported as a module, override those defaults with `configurePixiSceneInspectorTicker`. If a handler is omitted, that action keeps the default ticker behavior. A provided handler replaces the default for that action, including `Ticker.shared`. Pass `null` to clear the override.
 
