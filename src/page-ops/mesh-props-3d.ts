@@ -99,7 +99,7 @@ export function writeMeshRenderOrder(node: PixiNode, value: number)
 
     if (typeof mesh.renderOrder === 'number')
     {
-        mesh.renderOrder = value;
+        mesh.renderOrder = Math.round(value);
     }
 }
 
@@ -109,7 +109,7 @@ export function writeMeshLayers(node: PixiNode, value: number)
 
     if (typeof mesh.layers === 'number')
     {
-        mesh.layers = value;
+        mesh.layers = Math.round(value);
     }
 }
 

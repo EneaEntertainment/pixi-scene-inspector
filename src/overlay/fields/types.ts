@@ -13,6 +13,7 @@ export type NumberFieldSpec = {
     dragAccel?: number;
     min?: number;
     max?: number;
+    integer?: boolean;
 };
 
 export type BooleanFieldSpec = {

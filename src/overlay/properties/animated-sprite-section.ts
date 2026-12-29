@@ -41,6 +41,7 @@ export function createAnimatedSpriteSection(onExportClick: () => void): Animated
         dragAccel : 2,
         min       : 0,
         max       : 0,
+        integer   : true,
     };
 
     let boundNode: PixiNode | null = null;

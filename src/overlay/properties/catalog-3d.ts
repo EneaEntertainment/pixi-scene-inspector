@@ -28,6 +28,7 @@ export const MESH_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
                 dragAccel : 1,
                 min       : -1000000,
                 max       : 1000000,
+                integer   : true,
             },
             {
                 kind      : 'number',
@@ -36,6 +37,7 @@ export const MESH_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
                 step      : 1,
                 dragAccel : 1,
                 min       : 0,
+                integer   : true,
             },
             { kind: 'text', key: 'mesh.hasUvs1', label: 'hasUvs1', readOnly: true },
             { kind: 'text', key: 'mesh.ribbonWidthUnits', label: 'widthUnits', readOnly: true },
@@ -599,6 +601,7 @@ export const MATERIAL_CATALOG_SECTIONS: Array<CatalogSectionSpec> = [
                 step      : 1,
                 dragAccel : 1,
                 min       : 1,
+                integer   : true,
             },
             {
                 kind      : 'number',

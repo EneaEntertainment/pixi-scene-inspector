@@ -780,7 +780,7 @@ export function appendMaterialMaps(node: PixiNode, ctx: AppendMapsContext)
                 () => toon.bands,
                 (value) =>
                 {
-                    toon.bands = value;
+                    toon.bands = Math.round(value);
                 },
             ),
         ),
