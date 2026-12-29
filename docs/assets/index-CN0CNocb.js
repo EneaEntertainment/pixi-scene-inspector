@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/browserAll-KqdJxM7S.js","assets/webworkerAll-saqBsEE7.js","assets/Filter-B-dQZC1D.js","assets/WebGPURenderer-D5FP42ek.js","assets/getTexelRangeBoxes-BK7q5Oal.js","assets/RenderTargetSystem-Csyy_hyP.js","assets/RenderTexture-C7M0gRYa.js","assets/WebGLRenderer-D8uc2VFp.js","assets/CanvasRenderer-DFHi8jIT.js","assets/init-BH42OHWR.js","assets/View3DGlobalData-Bbmq65DW.js","assets/init-zprAZ9st.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/browserAll-BqYdm8oq.js","assets/webworkerAll-DH_9xxHI.js","assets/Filter-U9HHxm_X.js","assets/WebGPURenderer-CSqEIMvN.js","assets/getTexelRangeBoxes-BNX8R88E.js","assets/RenderTargetSystem-D4scbsol.js","assets/RenderTexture-DY0NlOLN.js","assets/WebGLRenderer-bqqqzXqL.js","assets/CanvasRenderer-CoxUbX21.js","assets/init-BlA8s6SF.js","assets/View3DGlobalData-Bro_L8K2.js","assets/init-91cxhpVD.js"])))=>i.map(i=>d[i]);
 (function polyfill() {
   const relList = document.createElement("link").relList;
   if (relList && relList.supports && relList.supports("modulepreload")) return;
@@ -355,7 +355,7 @@ const browserExt = {
   },
   test: () => true,
   load: async () => {
-    await __vitePreload(() => import("./browserAll-KqdJxM7S.js"), true ? __vite__mapDeps([0,1,2]) : void 0);
+    await __vitePreload(() => import("./browserAll-BqYdm8oq.js"), true ? __vite__mapDeps([0,1,2]) : void 0);
   }
 };
 const webworkerExt = {
@@ -366,7 +366,7 @@ const webworkerExt = {
   },
   test: () => typeof self !== "undefined" && self.WorkerGlobalScope !== void 0,
   load: async () => {
-    await __vitePreload(() => import("./webworkerAll-saqBsEE7.js"), true ? __vite__mapDeps([1,2]) : void 0);
+    await __vitePreload(() => import("./webworkerAll-DH_9xxHI.js"), true ? __vite__mapDeps([1,2]) : void 0);
   }
 };
 class ObservablePoint {
@@ -13810,7 +13810,7 @@ async function autoDetectRenderer(options) {
     const rendererType = preferredOrder[i2];
     if (rendererType === "webgpu" && await isWebGPUSupported()) {
       const { WebGPURenderer } = await __vitePreload(async () => {
-        const { WebGPURenderer: WebGPURenderer2 } = await import("./WebGPURenderer-D5FP42ek.js");
+        const { WebGPURenderer: WebGPURenderer2 } = await import("./WebGPURenderer-CSqEIMvN.js");
         return { WebGPURenderer: WebGPURenderer2 };
       }, true ? __vite__mapDeps([3,4,5,2,6]) : void 0);
       RendererClass = WebGPURenderer;
@@ -13820,7 +13820,7 @@ async function autoDetectRenderer(options) {
       options.failIfMajorPerformanceCaveat ?? AbstractRenderer.defaultOptions.failIfMajorPerformanceCaveat
     )) {
       const { WebGLRenderer } = await __vitePreload(async () => {
-        const { WebGLRenderer: WebGLRenderer2 } = await import("./WebGLRenderer-D8uc2VFp.js");
+        const { WebGLRenderer: WebGLRenderer2 } = await import("./WebGLRenderer-bqqqzXqL.js");
         return { WebGLRenderer: WebGLRenderer2 };
       }, true ? __vite__mapDeps([7,4,5,2,6]) : void 0);
       RendererClass = WebGLRenderer;
@@ -13828,7 +13828,7 @@ async function autoDetectRenderer(options) {
       break;
     } else if (rendererType === "canvas") {
       const { CanvasRenderer } = await __vitePreload(async () => {
-        const { CanvasRenderer: CanvasRenderer2 } = await import("./CanvasRenderer-DFHi8jIT.js");
+        const { CanvasRenderer: CanvasRenderer2 } = await import("./CanvasRenderer-CoxUbX21.js");
         return { CanvasRenderer: CanvasRenderer2 };
       }, true ? __vite__mapDeps([8,5,2,6]) : void 0);
       RendererClass = CanvasRenderer;
@@ -45181,7 +45181,7 @@ function DN(e3) {
   return false;
 }
 function fv(e3, t2, n2) {
-  if (!(!t2 && e3.visible === false)) {
+  if (!(!t2 && (e3.visible === false || e3.renderable === false))) {
     DN(e3) && n2.push(e3);
     for (let r2 of Nn(e3)) fv(r2, t2, n2);
   }
@@ -45298,7 +45298,7 @@ function VN(e3, t2) {
   return !r2 || !o2 ? false : jN(t2, ni(o2, r2));
 }
 function gv(e3, t2, n2, r2) {
-  if (!n2 && t2.visible === false) return;
+  if (!n2 && (t2.visible === false || t2.renderable === false)) return;
   if (Tr(t2)) {
     let i2 = mv(t2, e3, n2);
     for (let a2 of i2) r2.push(a2);
@@ -46060,7 +46060,7 @@ function Lp(e3, t2) {
   var g2 = jC();
   let T;
   var E2 = Fe(g2), S2 = Fe(E2), C2 = Ne(Fe(S2));
-  C2.textContent = "1.13.1", Kn(S2, (H2) => V(a2, H2), () => y(a2));
+  C2.textContent = "1.13.2", Kn(S2, (H2) => V(a2, H2), () => y(a2));
   var k = Ne(S2, 2), I = kn(k, true);
   Kn(k, (H2) => V(s2, H2), () => y(s2));
   var w2 = Ne(k, 2);
@@ -102062,13 +102062,13 @@ const backendLoaders = [{
     type: ExtensionType.WebGLLoader,
     name: "pixijs-3d"
   },
-  load: () => __vitePreload(() => import("./init-BH42OHWR.js"), true ? __vite__mapDeps([9,10,6]) : void 0)
+  load: () => __vitePreload(() => import("./init-BlA8s6SF.js"), true ? __vite__mapDeps([9,10,6]) : void 0)
 }, {
   extension: {
     type: ExtensionType.WebGPULoader,
     name: "pixijs-3d"
   },
-  load: () => __vitePreload(() => import("./init-zprAZ9st.js"), true ? __vite__mapDeps([11,10,6]) : void 0)
+  load: () => __vitePreload(() => import("./init-91cxhpVD.js"), true ? __vite__mapDeps([11,10,6]) : void 0)
 }];
 addUniformParsers();
 extensions.add(...backendLoaders);
