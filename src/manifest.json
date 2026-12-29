@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Pixi Scene Inspector",
   "description": "Visual inspector for the PixiJS scene tree and node properties",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "permissions": [
     "storage"
   ],
