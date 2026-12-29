@@ -8,6 +8,7 @@ import {
 import { isNode3D, isView3D } from './node-3d';
 import { pick3DNodesAt } from './pick-3d';
 import { childrenOf, findRoot, pathOf, resolveByPath } from './root';
+import { isPixi8 } from './types';
 
 import type { PageGlobals, PixiNode } from './pixi-node';
 
@@ -120,7 +121,64 @@ function boundsContainPoint(node: PixiNode, point: IPoint): boolean
     return false;
 }
 
-function nodeContainsPoint(node: PixiNode, point: IPoint): boolean
+function isFinitePoint(value: unknown): value is IPoint
+{
+    if (value === undefined || value === null || typeof value !== 'object')
+    {
+        return false;
+    }
+
+    const point = value as { x?: unknown; y?: unknown };
+
+    return typeof point.x === 'number'
+        && Number.isFinite(point.x)
+        && typeof point.y === 'number'
+        && Number.isFinite(point.y);
+}
+
+function worldPointToLocal(node: PixiNode, point: IPoint): IPoint | null
+{
+    if (typeof node.toLocal === 'function')
+    {
+        try
+        {
+            const local = node.toLocal(point);
+
+            if (isFinitePoint(local))
+            {
+                return { x: local.x, y: local.y };
+            }
+        }
+        catch
+        {
+            void 0;
+        }
+    }
+
+    const matrix = readWorldTransform(node);
+
+    if (matrix === null)
+    {
+        return null;
+    }
+
+    const det = (matrix.a * matrix.d) - (matrix.b * matrix.c);
+
+    if (Math.abs(det) <= 1e-12)
+    {
+        return null;
+    }
+
+    const dx = point.x - matrix.tx;
+    const dy = point.y - matrix.ty;
+
+    return {
+        x : ((matrix.d * dx) - (matrix.c * dy)) / det,
+        y : ((matrix.a * dy) - (matrix.b * dx)) / det,
+    };
+}
+
+function nodeContainsPoint(node: PixiNode, point: IPoint, pixi8: boolean): boolean
 {
     const contains = (node as PixiNode & { containsPoint?: (value: IPoint) => boolean; }).containsPoint;
 
@@ -128,7 +186,9 @@ function nodeContainsPoint(node: PixiNode, point: IPoint): boolean
     {
         try
         {
-            if (contains.call(node, point))
+            const tested = pixi8 ? worldPointToLocal(node, point) : point;
+
+            if (tested !== null && contains.call(node, tested) === true)
             {
                 return true;
             }
@@ -155,7 +215,13 @@ function nodeContainsPoint(node: PixiNode, point: IPoint): boolean
     return pointInQuad(point, worldCorners(local, matrix));
 }
 
-function collectHits(point: IPoint, node: PixiNode, includeHidden: boolean, out: Array<PixiNode>)
+function collectHits(
+    point: IPoint,
+    node: PixiNode,
+    includeHidden: boolean,
+    pixi8: boolean,
+    out: Array<PixiNode>,
+)
 {
     if (!includeHidden && (node.visible === false || node.renderable === false))
     {
@@ -192,11 +258,11 @@ function collectHits(point: IPoint, node: PixiNode, includeHidden: boolean, out:
 
         if (child)
         {
-            collectHits(point, child, includeHidden, out);
+            collectHits(point, child, includeHidden, pixi8, out);
         }
     }
 
-    if (nodeContainsPoint(node, point))
+    if (nodeContainsPoint(node, point, pixi8))
     {
         out.push(node);
     }
@@ -237,7 +303,7 @@ function pickNodesAt(point: IPoint, win: PageGlobals, includeHidden: boolean, ro
 
     const hits: Array<PixiNode> = [];
 
-    collectHits(point, root, includeHidden, hits);
+    collectHits(point, root, includeHidden, isPixi8(root, win), hits);
 
     if (hits.length > 1 && hits[hits.length - 1] === root)
     {
