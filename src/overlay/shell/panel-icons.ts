@@ -106,6 +106,19 @@ export function texturesTabIconSvg(size = 16): string
     );
 }
 
+export function gpuTabIconSvg(size = 16): string
+{
+    return (
+        `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true">`
+        + '<rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2" fill="#c9a0dc"/>'
+        + '<rect x="5.2" y="5.2" width="5.6" height="5.6" rx="0.6" fill="#6b3f86"/>'
+        + '<path fill="#c9a0dc" d="M6.2 1.4h1.2v1.6H6.2zm2.4 0h1.2v1.6H8.6z'
+        + 'M6.2 13h1.2v1.6H6.2zm2.4 0h1.2v1.6H8.6zM1.4 6.2h1.6v1.2H1.4zm0 2.4h1.6v1.2H1.4z'
+        + 'M13 6.2h1.6v1.2H13zm0 2.4h1.6v1.2H13z"/>'
+        + '</svg>'
+    );
+}
+
 export function materialTabIconSvg(size = 16): string
 {
     return (

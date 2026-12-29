@@ -35,6 +35,7 @@ import {
     createTextField,
     createTextureField,
 } from './fields';
+import { createGpuTexturesPane } from './gpu-textures-pane';
 import { isTextNumberKey, resolveBooleanMap, resolveNumberMap, resolveStringMap } from './keys';
 import { createModel3DSection } from './model-3d-section';
 import { mapsForNode } from './node';
@@ -195,6 +196,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
     }
 
     const texturePreviewPane = createTexturePreviewPane();
+    const gpuPane = createGpuTexturesPane();
 
     const hosts: Array<TabHost> = [
         { id: 'object', pane: createTabPane('Object Properties', true), built: [] },
@@ -204,21 +206,30 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
         { id: 'light', pane: createTabPane('Light Properties', false), built: [] },
         { id: 'camera', pane: createTabPane('Camera Properties', false), built: [] },
         { id: 'view', pane: createTabPane('View Properties', false), built: [] },
+        { id: 'gpu', pane: gpuPane.root, built: [] },
     ];
 
     const hostById = new Map<PropertiesTabId, TabHost>(hosts.map((host) => [host.id, host]));
 
     function showTab(id: PropertiesTabId)
     {
-        const texturesActive = id === 'textures';
+        const flushPane = id === 'textures' || id === 'gpu';
 
         for (const host of hosts)
         {
             host.pane.style.display = host.id === id ? 'flex' : 'none';
         }
 
-        scrollElement.style.padding = texturesActive ? '0' : '8px';
-        scrollElement.style.overflowY = 'auto';
+        scrollElement.style.padding = flushPane ? '0' : '8px';
+
+        if (id === 'gpu')
+        {
+            gpuPane.start();
+        }
+        else
+        {
+            gpuPane.stop();
+        }
     }
 
     const tabs = createPropertiesTabs('object', showTab);
@@ -967,8 +978,12 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                     camera   : false,
                     view     : false,
                 });
-                tabs.setActive('object');
-                showTab('object');
+
+                if (tabs.active() !== 'gpu')
+                {
+                    tabs.setActive('object');
+                    showTab('object');
+                }
 
                 setHostVisibility('object', nodes.length > 0);
                 setHostVisibility('text', false);
@@ -977,6 +992,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
                 setHostVisibility('light', false);
                 setHostVisibility('camera', false);
                 setHostVisibility('view', false);
+                setHostVisibility('gpu', true);
 
                 syncBuiltSections(objectHost.built, objectMaps, textMaps, true);
                 hideBuiltSections(textHost.built);
@@ -1031,6 +1047,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             setHostVisibility('light', hasLight);
             setHostVisibility('camera', hasCamera);
             setHostVisibility('view', hasView);
+            setHostVisibility('gpu', true);
 
             setOptionalTabsAvailable({
                 text     : hasText,
@@ -1094,6 +1111,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             setHostVisibility('light', false);
             setHostVisibility('camera', false);
             setHostVisibility('view', false);
+            setHostVisibility('gpu', true);
 
             setOptionalTabsAvailable({
                 text     : false,
@@ -1158,6 +1176,7 @@ export function createPropertiesForm(selection: SelectionChannel): PropertiesFor
             cameraViewSection.destroy();
             textureSection.destroy();
             texturePreviewPane.destroy();
+            gpuPane.destroy();
 
             for (const host of hosts)
             {

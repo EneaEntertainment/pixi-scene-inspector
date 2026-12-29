@@ -6,6 +6,44 @@ import { createPropertiesForm } from './form';
 
 import type { SelectionChannel } from '../../selection-channel';
 
+function wheelDeltaPx(event: WheelEvent, delta: number, pageSize: number): number
+{
+    if (event.deltaMode === 1)
+    {
+        return delta * 16;
+    }
+
+    if (event.deltaMode === 2)
+    {
+        return delta * pageSize;
+    }
+
+    return delta;
+}
+
+function horizontalScrollerFromWheel(event: WheelEvent): HTMLElement | null
+{
+    for (const node of event.composedPath())
+    {
+        if (!(node instanceof HTMLElement))
+        {
+            continue;
+        }
+
+        const overflowX = getComputedStyle(node).overflowX;
+
+        if (
+            (overflowX === 'auto' || overflowX === 'scroll')
+            && node.scrollWidth > node.clientWidth + 1
+        )
+        {
+            return node;
+        }
+    }
+
+    return null;
+}
+
 export type PropertiesPanel = {
     element: HTMLElement;
     width: () => number;
@@ -197,6 +235,25 @@ export function createPropertiesPanel(options: CreatePropertiesPanelOptions): Pr
     {
         event.stopPropagation();
 
+        const horizontal = horizontalScrollerFromWheel(event);
+
+        if (horizontal !== null && Math.abs(event.deltaX) > Math.abs(event.deltaY))
+        {
+            const maxScroll = horizontal.scrollWidth - horizontal.clientWidth;
+            const delta = wheelDeltaPx(event, event.deltaX, horizontal.clientWidth);
+            const prev = horizontal.scrollLeft;
+            const next = Math.min(maxScroll, Math.max(0, prev + delta));
+
+            if (next !== prev)
+            {
+                horizontal.scrollLeft = next;
+            }
+
+            event.preventDefault();
+
+            return;
+        }
+
         const scroller = form.scrollElement;
         const maxScroll = scroller.scrollHeight - scroller.clientHeight;
 
@@ -207,17 +264,7 @@ export function createPropertiesPanel(options: CreatePropertiesPanelOptions): Pr
             return;
         }
 
-        let delta = event.deltaY;
-
-        if (event.deltaMode === 1)
-        {
-            delta *= 16;
-        }
-        else if (event.deltaMode === 2)
-        {
-            delta *= scroller.clientHeight;
-        }
-
+        const delta = wheelDeltaPx(event, event.deltaY, scroller.clientHeight);
         const prev = scroller.scrollTop;
         const next = Math.min(maxScroll, Math.max(0, prev + delta));
 

@@ -807,6 +807,63 @@ function drawTexturePreview(
     ctx.restore();
 }
 
+export function paintTexturePreviewFull(
+    canvas: HTMLCanvasElement,
+    texture: PixiTexture,
+    win: PageGlobals = globalThis as PageGlobals,
+): TexturePreviewFit | null
+{
+    const preview = texturePreviewSource(texture, win);
+
+    if (preview === null)
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+
+    const rotate = preview.oriented === true ? 0 : textureRotate(texture);
+    const contentW = isVerticalTextureRotate(rotate) ? preview.sh : preview.sw;
+    const contentH = isVerticalTextureRotate(rotate) ? preview.sw : preview.sh;
+
+    if (contentW <= 0 || contentH <= 0)
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = contentW;
+    canvas.height = contentH;
+
+    if (ctx === null)
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+
+    try
+    {
+        ctx.clearRect(0, 0, contentW, contentH);
+        drawTexturePreview(ctx, preview, rotate, 0, 0, contentW, contentH, contentW, contentH, 1);
+
+        return { width: contentW, height: contentH };
+    }
+    catch
+    {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return null;
+    }
+}
+
 export function paintTexturePreviewFit(
     canvas: HTMLCanvasElement,
     texture: PixiTexture,
