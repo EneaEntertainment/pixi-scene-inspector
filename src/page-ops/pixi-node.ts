@@ -293,6 +293,15 @@ export type PixiRendererHandle = {
         _managedTextures?: unknown;
     };
 
+    buffer?: {
+        _managedBuffers?: unknown;
+        managedBuffers?: unknown;
+    };
+
+    geometry?: {
+        managedGeometries?: unknown;
+    };
+
     background?: {
         color?: string | { toHex?: () => string };
         alpha?: number;

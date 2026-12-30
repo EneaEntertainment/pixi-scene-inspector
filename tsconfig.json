@@ -22,6 +22,8 @@
     "demo/**/*.svelte",
     "demo-3d/**/*.ts",
     "demo-3d/**/*.svelte",
-    "svelte.config.js"
+    "svelte.config.js",
+    "tests/**/*.ts",
+    "vitest.config.ts"
   ]
 }
