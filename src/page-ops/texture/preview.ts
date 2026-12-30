@@ -23,7 +23,228 @@ type ExtractedPreview = {
     oriented: boolean;
 };
 
-const extractedPreviewCache = new WeakMap<object, ExtractedPreview | null>();
+type PreviewEventTarget = {
+    on?: (event: string, listener: () => void) => unknown;
+    _updateID?: unknown;
+    _resourceId?: unknown;
+    resource?: unknown;
+    pixelWidth?: unknown;
+    pixelHeight?: unknown;
+    width?: unknown;
+    height?: unknown;
+};
+
+type PreviewSourceWatch = {
+    revision: number;
+};
+
+type ExtractedPreviewStamp = {
+    revision: number;
+    updateId: number | undefined;
+    resourceId: number | undefined;
+    resource: unknown;
+    width: number | undefined;
+    height: number | undefined;
+    frameX: number | undefined;
+    frameY: number | undefined;
+    frameWidth: number | undefined;
+    frameHeight: number | undefined;
+};
+
+type ExtractedPreviewCacheEntry = {
+    stamp: ExtractedPreviewStamp;
+    preview: ExtractedPreview | null;
+};
+
+const extractedPreviewCache = new WeakMap<object, ExtractedPreviewCacheEntry>();
+const previewSourceWatches = new WeakMap<object, PreviewSourceWatch>();
+const PREVIEW_SOURCE_EVENTS = ['update', 'change', 'resize', 'unload', 'dispose'] as const;
+
+function previewNumber(value: unknown): number | undefined
+{
+    if (typeof value === 'number' && Number.isFinite(value))
+    {
+        return value;
+    }
+
+    return undefined;
+}
+
+function previewWatchTarget(texture: PixiTexture): PreviewEventTarget | undefined
+{
+    if (texture.source !== undefined && typeof texture.source === 'object')
+    {
+        return texture.source;
+    }
+
+    const base = textureBaseTexture(texture);
+
+    if (base !== undefined && typeof base === 'object')
+    {
+        return base;
+    }
+
+    return undefined;
+}
+
+function bumpPreviewRevision(target: object)
+{
+    const watch = previewSourceWatches.get(target);
+
+    if (watch === undefined)
+    {
+        return;
+    }
+
+    watch.revision += 1;
+}
+
+function watchPreviewSource(target: PreviewEventTarget)
+{
+    if (previewSourceWatches.has(target))
+    {
+        return;
+    }
+
+    previewSourceWatches.set(target, { revision: 0 });
+
+    if (typeof target.on !== 'function')
+    {
+        return;
+    }
+
+    const bump = () =>
+    {
+        bumpPreviewRevision(target);
+    };
+
+    for (const event of PREVIEW_SOURCE_EVENTS)
+    {
+        target.on(event, bump);
+    }
+}
+
+function previewSourceRevision(texture: PixiTexture): number
+{
+    const target = previewWatchTarget(texture);
+
+    if (target === undefined)
+    {
+        return 0;
+    }
+
+    watchPreviewSource(target);
+
+    return previewSourceWatches.get(target)?.revision ?? 0;
+}
+
+function extractedPreviewStamp(texture: PixiTexture): ExtractedPreviewStamp
+{
+    const target = previewWatchTarget(texture);
+    const frame = texture.frame;
+
+    return {
+        revision    : previewSourceRevision(texture),
+        updateId    : previewNumber(target?._updateID),
+        resourceId  : previewNumber(target?._resourceId),
+        resource    : textureResourceCandidate(texture),
+        width       : previewNumber(target?.pixelWidth) ?? previewNumber(target?.width) ?? previewNumber(texture.width),
+        height      : previewNumber(target?.pixelHeight) ?? previewNumber(target?.height) ?? previewNumber(texture.height),
+        frameX      : previewNumber(frame?.x),
+        frameY      : previewNumber(frame?.y),
+        frameWidth  : previewNumber(frame?.width),
+        frameHeight : previewNumber(frame?.height),
+    };
+}
+
+function extractedPreviewStampEquals(left: ExtractedPreviewStamp, right: ExtractedPreviewStamp): boolean
+{
+    return left.revision === right.revision
+        && left.updateId === right.updateId
+        && left.resourceId === right.resourceId
+        && left.resource === right.resource
+        && left.width === right.width
+        && left.height === right.height
+        && left.frameX === right.frameX
+        && left.frameY === right.frameY
+        && left.frameWidth === right.frameWidth
+        && left.frameHeight === right.frameHeight;
+}
+
+function pooledTextureLabel(value: unknown): boolean
+{
+    return typeof value === 'string' && value.startsWith('texturePool_');
+}
+
+function textureSourceIdentity(texture: PixiTexture): object | undefined
+{
+    if (texture.source !== undefined && typeof texture.source === 'object')
+    {
+        return texture.source;
+    }
+
+    const base = textureBaseTexture(texture);
+
+    if (base !== undefined && typeof base === 'object')
+    {
+        return base;
+    }
+
+    return undefined;
+}
+
+function managedTextureMatches(candidate: unknown, texture: PixiTexture): boolean
+{
+    if (candidate === undefined || candidate === null || typeof candidate !== 'object')
+    {
+        return false;
+    }
+
+    if (candidate === texture)
+    {
+        return true;
+    }
+
+    const source = textureSourceIdentity(texture);
+
+    if (source === undefined)
+    {
+        return false;
+    }
+
+    const managed = candidate as PixiTexture;
+
+    return managed.source === source || managed.baseTexture === source;
+}
+
+function sourceUsedByActiveText(
+    texture: PixiTexture,
+    win: PageGlobals,
+): boolean
+{
+    const renderer = resolvePixiRenderer(win);
+    const systems = [renderer?.canvasText, renderer?.htmlText];
+
+    for (const system of systems)
+    {
+        const active = system?._activeTextures;
+
+        if (active === undefined)
+        {
+            continue;
+        }
+
+        for (const entry of Object.values(active))
+        {
+            if (entry !== undefined && entry !== null && managedTextureMatches(entry.texture, texture))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
 
 function isCanvasImageSource(value: unknown): value is CanvasImageSource
 {
@@ -181,11 +402,27 @@ function isCanvasLikeResource(image: CanvasImageSource): boolean
     return typeof OffscreenCanvas !== 'undefined' && image instanceof OffscreenCanvas;
 }
 
-function isPooledCanvasTexture(texture: PixiTexture, image: CanvasImageSource): boolean
+function isPooledCanvasTexture(
+    texture: PixiTexture,
+    image: CanvasImageSource,
+    win: PageGlobals,
+): boolean
 {
-    return typeof texture.label === 'string'
-        && texture.label.startsWith('texturePool_')
-        && isCanvasLikeResource(image);
+    if (!isCanvasLikeResource(image))
+    {
+        return false;
+    }
+
+    if (
+        pooledTextureLabel(texture.label)
+        || pooledTextureLabel(texture.source?.label)
+        || pooledTextureLabel(texture.baseTexture?.label)
+    )
+    {
+        return true;
+    }
+
+    return sourceUsedByActiveText(texture, win);
 }
 
 function canvasRegionHasVisiblePixels(
@@ -514,17 +751,18 @@ function extractTextureCanvas(
         return null;
     }
 
-    if (extractedPreviewCache.has(texture))
+    const stamp = extractedPreviewStamp(texture);
+    const cached = extractedPreviewCache.get(texture);
+
+    if (cached !== undefined && extractedPreviewStampEquals(cached.stamp, stamp))
     {
-        return extractedPreviewCache.get(texture) ?? null;
+        return cached.preview;
     }
 
     const extract = resolvePixiRenderer(win)?.extract;
 
     if (extract === undefined)
     {
-        extractedPreviewCache.set(texture, null);
-
         return null;
     }
 
@@ -535,7 +773,7 @@ function extractTextureCanvas(
     {
         const extracted = { canvas: spriteCanvas, oriented: true };
 
-        extractedPreviewCache.set(texture, extracted);
+        extractedPreviewCache.set(texture, { stamp, preview: extracted });
 
         return extracted;
     }
@@ -549,7 +787,7 @@ function extractTextureCanvas(
     {
         const extracted = { canvas: textureCanvas, oriented: false };
 
-        extractedPreviewCache.set(texture, extracted);
+        extractedPreviewCache.set(texture, { stamp, preview: extracted });
 
         return extracted;
     }
@@ -562,13 +800,13 @@ function extractTextureCanvas(
         {
             const extracted = { canvas: fallback, oriented: true };
 
-            extractedPreviewCache.set(texture, extracted);
+            extractedPreviewCache.set(texture, { stamp, preview: extracted });
 
             return extracted;
         }
     }
 
-    extractedPreviewCache.set(texture, null);
+    extractedPreviewCache.set(texture, { stamp, preview: null });
 
     return null;
 }
@@ -623,7 +861,7 @@ function texturePreviewSource(
 
         if (source)
         {
-            const staleCanvas = isPooledCanvasTexture(texture, image)
+            const staleCanvas = isPooledCanvasTexture(texture, image, win)
                 || !canvasRegionHasVisiblePixels(image, source.sx, source.sy, source.sw, source.sh);
 
             if (staleCanvas)
