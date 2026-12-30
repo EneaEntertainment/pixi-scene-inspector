@@ -23,8 +23,17 @@ describe('isPixi8', () =>
     it('returns true without VERSION when getLocalBounds has containsPoint', () =>
     {
         const win = createWin();
-        const root = createV8Node();
+        const root = createV7Node();
 
+        root.getLocalBounds = () => ({
+            minX          : 0,
+            minY          : 0,
+            maxX          : 10,
+            maxY          : 10,
+            containsPoint : () => true,
+        });
+
+        expect('label' in root).toBe(false);
         expect(isPixi8(root, win)).toBe(true);
     });
 
@@ -37,6 +46,24 @@ describe('isPixi8', () =>
 
         expect('label' in root).toBe(true);
         expect(isPixi8(root, win)).toBe(true);
+    });
+
+    it('does not call getLocalBounds when the node has label', () =>
+    {
+        const win = createWin();
+        const root = createV8Node({ label: 'Spinning0', mask: createV8Node({ label: 'SlotMask' }) });
+        let calls = 0;
+        const original = root.getLocalBounds;
+
+        root.getLocalBounds = () =>
+        {
+            calls += 1;
+
+            return original?.();
+        };
+
+        expect(isPixi8(root, win)).toBe(true);
+        expect(calls).toBe(0);
     });
 
     it('returns false without VERSION, label, or containsPoint bounds', () =>
