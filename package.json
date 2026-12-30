@@ -40,8 +40,9 @@
     "build": "node build.js",
     "prepublishOnly": "npm run build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "lint": "eslint \"src/**/*.{ts,svelte}\" \"demo/**/*.{ts,svelte}\" \"demo-3d/**/*.{ts,svelte}\"",
-    "lint:fix": "eslint \"src/**/*.{ts,svelte}\" \"demo/**/*.{ts,svelte}\" \"demo-3d/**/*.{ts,svelte}\" --fix",
+    "test": "vitest run",
+    "lint": "eslint \"src/**/*.{ts,svelte}\" \"demo/**/*.{ts,svelte}\" \"demo-3d/**/*.{ts,svelte}\" \"tests/**/*.ts\" \"vitest.config.ts\"",
+    "lint:fix": "eslint \"src/**/*.{ts,svelte}\" \"demo/**/*.{ts,svelte}\" \"demo-3d/**/*.{ts,svelte}\" \"tests/**/*.ts\" \"vitest.config.ts\" --fix",
     "demo": "npm run build && vite --config demo/vite.config.ts",
     "demo:3d": "npm run build && vite --config demo-3d/vite.config.ts",
     "demo:build": "npm run build && vite build --config demo/vite.config.ts && vite build --config demo-3d/vite.config.ts"
@@ -58,11 +59,13 @@
     "eslint-plugin-jsdoc": "^50.6.3",
     "eslint-plugin-no-mixed-operators": "^1.1.1",
     "eslint-plugin-svelte": "^2.46.1",
+    "happy-dom": "^21.0.4",
     "pixi.js": "^8.24.0",
     "svelte": "^5.39.11",
     "svelte-check": "^4.7.7",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.43.0",
-    "vite": "^7.1.10"
+    "vite": "^7.1.10",
+    "vitest": "^5.1.2"
   }
 }
