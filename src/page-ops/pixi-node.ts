@@ -62,7 +62,9 @@ export type PixiTexture = {
                 };
             }>;
         };
+        _updateID?: number;
         _glTextures?: Record<string, PixiTextureGpuData | undefined>;
+        on?: (event: string, listener: () => void) => unknown;
     };
     source?: PixiTextureSource;
 };
@@ -78,6 +80,9 @@ export type PixiTextureSource = {
     pixelHeight?: number;
     resolution?: number;
     _resolution?: number;
+    _resourceId?: number;
+    _updateID?: number;
+    on?: (event: string, listener: () => void) => unknown;
     format?: string;
     mipLevelCount?: number;
     autoGenerateMipmaps?: boolean;
