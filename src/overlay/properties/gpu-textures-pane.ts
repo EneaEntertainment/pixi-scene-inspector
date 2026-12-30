@@ -34,7 +34,7 @@ const COLUMN_MIN_WIDTH = 40;
 const NAME_MIN_WIDTH = 96;
 const CELL_PAD_X = 16;
 const RESIZE_HANDLE_PX = 7;
-const PREVIEW_MAX = 160;
+const PREVIEW_MAX = 180;
 const PREVIEW_GAP = 8;
 const PREVIEW_TAB_REVOKE_MS = 60_000;
 
@@ -961,22 +961,16 @@ export function createGpuTexturesPane(): GpuTexturesPane
     function placePreview(row: HTMLTableRowElement)
     {
         const rect = row.getBoundingClientRect();
-        const width = previewPopup.offsetWidth;
+        const panel = root.closest<HTMLElement>('#pixi-scene-inspector-properties') ?? root;
+        const panelRect = panel.getBoundingClientRect();
         const height = previewPopup.offsetHeight;
-        let left = rect.left - width - PREVIEW_GAP;
-
-        if (left < PREVIEW_GAP)
-        {
-            left = Math.min(
-                rect.right + PREVIEW_GAP,
-                window.innerWidth - width - PREVIEW_GAP,
-            );
-        }
 
         let top = rect.top + ((rect.height - height) / 2);
 
         top = Math.max(PREVIEW_GAP, Math.min(top, window.innerHeight - height - PREVIEW_GAP));
-        previewPopup.style.left = `${Math.round(left)}px`;
+        previewPopup.style.left = `${Math.round(panelRect.left - PREVIEW_GAP)}px`;
+        previewPopup.style.right = 'auto';
+        previewPopup.style.transform = 'translateX(-100%)';
         previewPopup.style.top = `${Math.round(top)}px`;
     }
 
