@@ -1,3 +1,4 @@
+import { listManagedGpuBuffers } from '../../page-ops/gpu-buffers';
 import { applyRendererInfo, readRendererInfo } from '../../page-ops/renderer-info';
 import {
     formatSize,
@@ -10,6 +11,7 @@ import { cssColorToHex6 } from '../text/colors';
 import { Z_INDEX } from './constants';
 import { createTextureInfoSeparator } from './texture-info-list';
 
+import type { GpuBufferRow, GpuBufferSnapshot } from '../../page-ops/gpu-buffers';
 import type { RendererInfoRow } from '../../page-ops/renderer-info';
 import type { GpuTextureRow, GpuTextureSnapshot } from '../../page-ops/texture';
 
@@ -26,6 +28,8 @@ const EDIT_INPUT_WIDTH = '70px';
 
 const TABLE_COLUMNS = ['name', 'size', 'format', 'mem', 'mipmaps'] as const;
 
+const BUFFER_TABLE_COLUMNS = ['name', 'usage', 'mem'] as const;
+
 const COLUMN_MIN_WIDTH = 40;
 const NAME_MIN_WIDTH = 96;
 const CELL_PAD_X = 16;
@@ -35,6 +39,8 @@ const PREVIEW_GAP = 8;
 const PREVIEW_TAB_REVOKE_MS = 60_000;
 
 type TableColumn = typeof TABLE_COLUMNS[number];
+
+type BufferTableColumn = typeof BUFFER_TABLE_COLUMNS[number];
 
 function createTableElement(): HTMLTableElement
 {
@@ -50,12 +56,12 @@ function createTableElement(): HTMLTableElement
     return table;
 }
 
-function createColGroup(table: HTMLTableElement): Array<HTMLTableColElement>
+function createColGroup(table: HTMLTableElement, columnCount: number): Array<HTMLTableColElement>
 {
     const group = document.createElement('colgroup');
     const cols: Array<HTMLTableColElement> = [];
 
-    for (let i = 0; i < TABLE_COLUMNS.length; i++)
+    for (let i = 0; i < columnCount; i++)
     {
         const col = document.createElement('col');
 
@@ -554,6 +560,33 @@ function totalsText(snapshot: GpuTextureSnapshot): string
         + ` + ${formatSize(snapshot.mipmapBytes)} mipmaps = ${formatSize(total)}`;
 }
 
+function bufferCellText(row: GpuBufferRow, column: BufferTableColumn): string
+{
+    if (column === 'name')
+    {
+        return row.name;
+    }
+
+    if (column === 'usage')
+    {
+        return row.usage;
+    }
+
+    return row.mem;
+}
+
+function bufferTotalsText(snapshot: GpuBufferSnapshot): string
+{
+    const noun = snapshot.count === 1 ? 'buffer' : 'buffers';
+
+    return `${snapshot.count} ${noun} · ${formatSize(snapshot.bytes)}`;
+}
+
+function bufferUidSignature(rows: Array<GpuBufferRow>): string
+{
+    return rows.map((row) => String(row.uid ?? row.name)).join('\n');
+}
+
 function uidSignature(rows: Array<GpuTextureRow>): string
 {
     return rows.map((row) => String(row.uid ?? row.name)).join('\n');
@@ -579,14 +612,33 @@ export function createGpuTexturesPane(): GpuTexturesPane
     const tbody = document.createElement('tbody');
     const previewPopup = document.createElement('div');
     const previewCanvas = document.createElement('canvas');
-    const headerCols = createColGroup(headerTable);
-    const bodyCols = createColGroup(table);
+    const headerCols = createColGroup(headerTable, TABLE_COLUMNS.length);
+    const bodyCols = createColGroup(table, TABLE_COLUMNS.length);
     const columnWidths: Array<number> = TABLE_COLUMNS.map(() => COLUMN_MIN_WIDTH);
     const dragCleanups: Array<() => void> = [];
     const resizeHandles: Array<{
         handle: HTMLElement;
         columnIndex: number;
         column: TableColumn;
+    }> = [];
+    const bufferTotalsSeparator = createTextureInfoSeparator();
+    const bufferTotals = document.createElement('div');
+    const bufferTableSeparator = createTextureInfoSeparator();
+    const bufferTableWrap = document.createElement('div');
+    const bufferHeaderBar = document.createElement('div');
+    const bufferHeaderTable = createTableElement();
+    const bufferBodyScroll = document.createElement('div');
+    const bufferTable = createTableElement();
+    const bufferThead = document.createElement('thead');
+    const bufferHeaderRow = document.createElement('tr');
+    const bufferTbody = document.createElement('tbody');
+    const bufferHeaderCols = createColGroup(bufferHeaderTable, BUFFER_TABLE_COLUMNS.length);
+    const bufferBodyCols = createColGroup(bufferTable, BUFFER_TABLE_COLUMNS.length);
+    const bufferColumnWidths: Array<number> = BUFFER_TABLE_COLUMNS.map(() => COLUMN_MIN_WIDTH);
+    const bufferResizeHandles: Array<{
+        handle: HTMLElement;
+        columnIndex: number;
+        column: BufferTableColumn;
     }> = [];
     const measureCanvas = document.createElement('canvas');
     const measureCtx = measureCanvas.getContext('2d');
@@ -644,8 +696,20 @@ export function createGpuTexturesPane(): GpuTexturesPane
 
     totalsSeparator.style.flexShrink = '0';
     tableSeparator.style.flexShrink = '0';
+    bufferTotalsSeparator.style.flexShrink = '0';
+    bufferTableSeparator.style.flexShrink = '0';
 
     Object.assign(totals.style, {
+        flexShrink : '0',
+        padding    : '0 8px',
+        boxSizing  : 'border-box',
+        color      : '#e5e5e5',
+        fontSize   : '11px',
+        lineHeight : '16px',
+        userSelect : 'text',
+    });
+
+    Object.assign(bufferTotals.style, {
         flexShrink : '0',
         padding    : '0 8px',
         boxSizing  : 'border-box',
@@ -662,6 +726,13 @@ export function createGpuTexturesPane(): GpuTexturesPane
         boxSizing  : 'border-box',
     });
 
+    Object.assign(bufferTableWrap.style, {
+        flexShrink : '0',
+        minWidth   : '0',
+        overflow   : 'visible',
+        boxSizing  : 'border-box',
+    });
+
     Object.assign(headerBar.style, {
         position   : 'sticky',
         top        : '0',
@@ -670,7 +741,21 @@ export function createGpuTexturesPane(): GpuTexturesPane
         background : '#2a2a2a',
     });
 
+    Object.assign(bufferHeaderBar.style, {
+        position   : 'sticky',
+        top        : '0',
+        zIndex     : '2',
+        overflow   : 'hidden',
+        background : '#2a2a2a',
+    });
+
     Object.assign(bodyScroll.style, {
+        overflowX          : 'auto',
+        overflowY          : 'hidden',
+        overscrollBehavior : 'contain',
+    });
+
+    Object.assign(bufferBodyScroll.style, {
         overflowX          : 'auto',
         overflowY          : 'hidden',
         overscrollBehavior : 'contain',
@@ -732,6 +817,63 @@ export function createGpuTexturesPane(): GpuTexturesPane
     headerBar.appendChild(headerTable);
     bodyScroll.appendChild(table);
 
+    for (let columnIndex = 0; columnIndex < BUFFER_TABLE_COLUMNS.length; columnIndex++)
+    {
+        const column = BUFFER_TABLE_COLUMNS[columnIndex];
+
+        if (column === undefined)
+        {
+            continue;
+        }
+
+        const th = document.createElement('th');
+        const handle = document.createElement('div');
+
+        th.scope = 'col';
+
+        Object.assign(th.style, {
+            position     : 'relative',
+            textAlign    : column === 'name' ? 'left' : 'right',
+            padding      : '4px 8px',
+            background   : '#2a2a2a',
+            color        : '#cfcfcf',
+            fontWeight   : '600',
+            borderBottom : '1px solid #3a3a3a',
+            whiteSpace   : 'nowrap',
+            overflow     : 'hidden',
+            textOverflow : 'ellipsis',
+            userSelect   : 'none',
+            boxSizing    : 'border-box',
+        });
+
+        const label = document.createElement('span');
+
+        label.textContent = column;
+        th.appendChild(label);
+
+        Object.assign(handle.style, {
+            position : 'absolute',
+            top      : '0',
+            right    : columnIndex === BUFFER_TABLE_COLUMNS.length - 1 ? '0' : `-${Math.floor(RESIZE_HANDLE_PX / 2)}px`,
+            width    : `${RESIZE_HANDLE_PX}px`,
+            height   : '100%',
+            cursor   : 'col-resize',
+            zIndex   : '3',
+        });
+
+        handle.setAttribute('aria-label', `Resize ${column}`);
+        th.appendChild(handle);
+        bufferHeaderRow.appendChild(th);
+        bufferResizeHandles.push({ handle, columnIndex, column });
+    }
+
+    bufferThead.appendChild(bufferHeaderRow);
+    bufferHeaderTable.appendChild(bufferThead);
+    bufferTable.appendChild(bufferTbody);
+    bufferHeaderBar.appendChild(bufferHeaderTable);
+    bufferBodyScroll.appendChild(bufferTable);
+    bufferTableWrap.append(bufferHeaderBar, bufferBodyScroll);
+
     Object.assign(previewPopup.style, {
         display       : 'none',
         position      : 'fixed',
@@ -762,20 +904,39 @@ export function createGpuTexturesPane(): GpuTexturesPane
 
     infoSection.append(infoTitle, infoTitleSpacer, infoList);
     tableWrap.append(headerBar, bodyScroll);
-    root.append(infoSection, totalsSeparator, totals, tableSeparator, tableWrap);
+    root.append(
+        infoSection,
+        totalsSeparator,
+        totals,
+        tableSeparator,
+        tableWrap,
+        bufferTotalsSeparator,
+        bufferTotals,
+        bufferTableSeparator,
+        bufferTableWrap,
+    );
 
     bodyScroll.addEventListener('scroll', () =>
     {
         headerBar.scrollLeft = bodyScroll.scrollLeft;
     });
 
+    bufferBodyScroll.addEventListener('scroll', () =>
+    {
+        bufferHeaderBar.scrollLeft = bufferBodyScroll.scrollLeft;
+    });
+
     let timer: number | null = null;
     let lastSignature = '';
+    let lastBufferSignature = '';
     let lastInfoSignature = '';
     let infoFields: Array<InfoField> = [];
     let lastRows: Array<GpuTextureRow> = [];
+    let lastBufferRows: Array<GpuBufferRow> = [];
     let columnsUserResized = false;
+    let bufferColumnsUserResized = false;
     let lastFitSignature = '';
+    let lastBufferFitSignature = '';
     let hoverRow: HTMLTableRowElement | null = null;
 
     function previewHost(): Node
@@ -1083,12 +1244,110 @@ export function createGpuTexturesPane(): GpuTexturesPane
         headerBar.scrollLeft = bodyScroll.scrollLeft;
     }
 
+    function bufferContentWidth(
+        column: BufferTableColumn,
+        rows: Array<GpuBufferRow>,
+        headerFont: string,
+        cellFont: string,
+    ): number
+    {
+        let width = measureText(column, headerFont);
+
+        for (const row of rows)
+        {
+            width = Math.max(width, measureText(bufferCellText(row, column), cellFont));
+        }
+
+        return Math.ceil(width) + CELL_PAD_X;
+    }
+
+    function fitBufferColumnWidths(rows: Array<GpuBufferRow>, containerWidth: number)
+    {
+        const style = getComputedStyle(bufferTable);
+        const cellFont = style.font;
+        const headerFont = `600 ${style.fontSize} ${style.fontFamily}`;
+        let used = 0;
+
+        for (let i = 1; i < BUFFER_TABLE_COLUMNS.length; i++)
+        {
+            const column = BUFFER_TABLE_COLUMNS[i];
+
+            if (column === undefined)
+            {
+                continue;
+            }
+
+            const width = Math.max(
+                COLUMN_MIN_WIDTH,
+                bufferContentWidth(column, rows, headerFont, cellFont),
+            );
+
+            bufferColumnWidths[i] = width;
+            used += width;
+        }
+
+        bufferColumnWidths[0] = Math.max(NAME_MIN_WIDTH, containerWidth - used);
+    }
+
+    function displayedBufferWidths(containerWidth: number): Array<number>
+    {
+        const widths = bufferColumnWidths.slice();
+        let sum = 0;
+
+        for (const width of widths)
+        {
+            sum += width;
+        }
+
+        if (sum < containerWidth)
+        {
+            widths[0] = (widths[0] ?? NAME_MIN_WIDTH) + (containerWidth - sum);
+        }
+
+        return widths;
+    }
+
+    function layoutBufferColumns(rows?: Array<GpuBufferRow>)
+    {
+        if (rows !== undefined)
+        {
+            lastBufferRows = rows;
+        }
+
+        const containerWidth = bufferBodyScroll.clientWidth;
+
+        if (containerWidth <= 0)
+        {
+            return;
+        }
+
+        if (!bufferColumnsUserResized && lastBufferRows.length > 0)
+        {
+            const parts = lastBufferRows.map((row) => `${row.name}\t${row.usage}\t${row.mem}`);
+            const signature = `${bufferUidSignature(lastBufferRows)}\n${parts.join('\n')}`;
+
+            if (signature !== lastBufferFitSignature)
+            {
+                fitBufferColumnWidths(lastBufferRows, containerWidth);
+                lastBufferFitSignature = signature;
+            }
+        }
+
+        const widths = displayedBufferWidths(containerWidth);
+
+        applyColWidths(bufferHeaderCols, bufferHeaderTable, widths);
+        applyColWidths(bufferBodyCols, bufferTable, widths);
+        bufferHeaderBar.scrollLeft = bufferBodyScroll.scrollLeft;
+    }
+
     const resizeObserver = new ResizeObserver(() =>
     {
         layoutColumns();
+        layoutBufferColumns();
     });
 
     resizeObserver.observe(bodyScroll);
+    resizeObserver.observe(bufferBodyScroll);
 
     function bindColumnResize(item: {
         handle: HTMLElement;
@@ -1124,6 +1383,42 @@ export function createGpuTexturesPane(): GpuTexturesPane
     for (const item of resizeHandles)
     {
         bindColumnResize(item);
+    }
+
+    function bindBufferColumnResize(item: {
+        handle: HTMLElement;
+        columnIndex: number;
+        column: BufferTableColumn;
+    })
+    {
+        let startX = 0;
+        let startWidth = COLUMN_MIN_WIDTH;
+
+        dragCleanups.push(attachPointerDrag(item.handle, {
+            stopPropagation : true,
+            onStart         : (event) =>
+            {
+                startX = event.clientX;
+                startWidth = bufferColumnWidths[item.columnIndex] ?? COLUMN_MIN_WIDTH;
+                bufferColumnsUserResized = true;
+            },
+            onMove: (event) =>
+            {
+                const minWidth = item.column === 'name' ? NAME_MIN_WIDTH : COLUMN_MIN_WIDTH;
+                const next = Math.max(
+                    minWidth,
+                    Math.round(startWidth + event.clientX - startX),
+                );
+
+                bufferColumnWidths[item.columnIndex] = next;
+                layoutBufferColumns();
+            },
+        }));
+    }
+
+    for (const item of bufferResizeHandles)
+    {
+        bindBufferColumnResize(item);
     }
 
     function infoSignature(rows: Array<RendererInfoRow>): string
@@ -1175,6 +1470,17 @@ export function createGpuTexturesPane(): GpuTexturesPane
         tbody.replaceChildren();
         lastSignature = '';
         hidePreview();
+    }
+
+    function hideBufferList()
+    {
+        bufferTotals.textContent = '';
+        bufferTotals.style.display = 'none';
+        bufferTotalsSeparator.style.display = 'none';
+        bufferTableSeparator.style.display = 'none';
+        bufferTableWrap.style.display = 'none';
+        bufferTbody.replaceChildren();
+        lastBufferSignature = '';
     }
 
     function applyRowCells(tr: HTMLTableRowElement, row: GpuTextureRow)
@@ -1259,6 +1565,86 @@ export function createGpuTexturesPane(): GpuTexturesPane
         layoutColumns(rows);
     }
 
+    function applyBufferRowCells(tr: HTMLTableRowElement, row: GpuBufferRow)
+    {
+        const cells = tr.children;
+
+        for (let i = 0; i < BUFFER_TABLE_COLUMNS.length; i++)
+        {
+            const cell = cells[i];
+
+            if (!(cell instanceof HTMLTableCellElement))
+            {
+                continue;
+            }
+
+            const text = bufferCellText(row, BUFFER_TABLE_COLUMNS[i]);
+
+            cell.textContent = text;
+        }
+    }
+
+    function createBufferBodyRow(row: GpuBufferRow, index: number): HTMLTableRowElement
+    {
+        const tr = document.createElement('tr');
+
+        tr.style.background = index % 2 === 0 ? '#303030' : '#3a3a3a';
+
+        for (const column of BUFFER_TABLE_COLUMNS)
+        {
+            const td = document.createElement('td');
+            const text = bufferCellText(row, column);
+
+            td.textContent = text;
+
+            Object.assign(td.style, {
+                textAlign    : column === 'name' ? 'left' : 'right',
+                padding      : '3px 8px',
+                whiteSpace   : 'nowrap',
+                overflow     : 'hidden',
+                textOverflow : 'ellipsis',
+                boxSizing    : 'border-box',
+                borderBottom : '1px solid #3a3a3a',
+            });
+
+            tr.appendChild(td);
+        }
+
+        return tr;
+    }
+
+    function paintBufferRows(rows: Array<GpuBufferRow>)
+    {
+        const signature = bufferUidSignature(rows);
+
+        if (signature === lastBufferSignature && bufferTbody.rows.length === rows.length)
+        {
+            for (let i = 0; i < rows.length; i++)
+            {
+                const tr = bufferTbody.rows[i];
+
+                if (tr !== undefined)
+                {
+                    applyBufferRowCells(tr, rows[i]);
+                }
+            }
+
+            layoutBufferColumns(rows);
+
+            return;
+        }
+
+        bufferTbody.replaceChildren();
+
+        for (let i = 0; i < rows.length; i++)
+        {
+            bufferTbody.appendChild(createBufferBodyRow(rows[i], i));
+        }
+
+        lastBufferSignature = signature;
+        layoutBufferColumns(rows);
+    }
+
     function refresh()
     {
         paintInfo(readRendererInfo());
@@ -1268,21 +1654,37 @@ export function createGpuTexturesPane(): GpuTexturesPane
         if (snapshot === null)
         {
             hideTextureList();
+        }
+        else
+        {
+            totalsSeparator.style.display = 'flex';
+            totals.style.display = 'block';
+            tableSeparator.style.display = 'flex';
+            tableWrap.style.display = 'block';
+            totals.textContent = totalsText(snapshot);
+            paintRows(snapshot.rows);
+
+            if (hoverRow !== null && hoverRow.isConnected)
+            {
+                showPreview(hoverRow);
+            }
+        }
+
+        const bufferSnapshot = listManagedGpuBuffers();
+
+        if (bufferSnapshot === null)
+        {
+            hideBufferList();
 
             return;
         }
 
-        totalsSeparator.style.display = 'flex';
-        totals.style.display = 'block';
-        tableSeparator.style.display = 'flex';
-        tableWrap.style.display = 'block';
-        totals.textContent = totalsText(snapshot);
-        paintRows(snapshot.rows);
-
-        if (hoverRow !== null && hoverRow.isConnected)
-        {
-            showPreview(hoverRow);
-        }
+        bufferTotalsSeparator.style.display = 'flex';
+        bufferTotals.style.display = 'block';
+        bufferTableSeparator.style.display = 'flex';
+        bufferTableWrap.style.display = 'block';
+        bufferTotals.textContent = bufferTotalsText(bufferSnapshot);
+        paintBufferRows(bufferSnapshot.rows);
     }
 
     function start()
