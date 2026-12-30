@@ -105,13 +105,23 @@ export function isPixi8(root: PixiNode | null | undefined, win: PageGlobals = gl
         }
     }
 
-    if (root && typeof root.getLocalBounds === 'function')
+    if (root !== undefined && root !== null && 'label' in root)
+    {
+        return true;
+    }
+
+    if (root !== undefined && root !== null && typeof root.getLocalBounds === 'function')
     {
         try
         {
             const bounds = root.getLocalBounds();
 
-            if (bounds && typeof bounds === 'object' && 'containsPoint' in bounds)
+            if (
+                bounds !== undefined
+                && bounds !== null
+                && typeof bounds === 'object'
+                && 'containsPoint' in bounds
+            )
             {
                 return true;
             }
@@ -122,7 +132,7 @@ export function isPixi8(root: PixiNode | null | undefined, win: PageGlobals = gl
         }
     }
 
-    return !!(root && 'label' in root);
+    return false;
 }
 
 export function customLabelOf(

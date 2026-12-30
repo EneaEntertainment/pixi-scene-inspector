@@ -224,6 +224,36 @@ describe.each(VERSIONS)('pickPathIdAt %s', (version) =>
         expect(pickAt(scene, 20, 20)).toBe('0.0');
     });
 
+    it('uses unmasked local bounds when the mask sits outside the node', () =>
+    {
+        const mask = createPickNode(version, {
+            width  : 10,
+            height : 10,
+        });
+        const node = createPickNode(version, {
+            withContainsPoint : false,
+            withGetBounds     : false,
+            x                 : 10,
+            y                 : 10,
+            width             : 40,
+            height            : 40,
+            maskedWidth       : 10,
+            maskedHeight      : 10,
+            mask,
+        });
+        const stage = createPickNode(version, {
+            withContainsPoint : false,
+            withGetBounds     : false,
+            width             : 5,
+            height            : 5,
+            children          : [node, mask],
+        });
+        const scene = mountPickScene({ version, stage });
+
+        expect(pickAt(scene, 40, 40)).toBe('0.0');
+        expect(node.mask).toBe(mask);
+    });
+
     it('skips invisible nodes unless includeHidden is true', () =>
     {
         const node = createPickNode(version, {

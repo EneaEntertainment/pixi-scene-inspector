@@ -1,6 +1,6 @@
 import {
     findPixiCanvas,
-    readLocalBounds,
+    readLocalBoundsForHighlight,
     readScreenSize,
     readWorldTransform,
     worldCorners,
@@ -205,7 +205,7 @@ function nodeContainsPoint(node: PixiNode, point: IPoint, pixi8: boolean): boole
     }
 
     const matrix = readWorldTransform(node);
-    const local = readLocalBounds(node);
+    const local = readLocalBoundsForHighlight(node);
 
     if (!matrix || !local)
     {
