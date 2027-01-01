@@ -216,8 +216,8 @@ export function createV7Texture(options: {
             resolution       : 1,
             format           : options.format ?? 6408,
             scaleMode        : options.scaleMode ?? 1,
-            wrapMode         : options.wrapMode ?? 0,
-            mipmap           : options.mipmap ?? 0,
+            wrapMode         : options.wrapMode ?? 33071,
+            mipmap           : options.mipmap ?? 1,
             anisotropicLevel : options.anisotropicLevel ?? 1,
             textureCacheIds  : options.cacheIds,
             _glTextures      : {

@@ -74,11 +74,13 @@ describe('listManagedGpuBuffers', () =>
     it('lists unique v7 geometry buffers', () =>
     {
         const vertex = {
+            id     : 11,
             data   : new Float32Array(4),
             static : true,
             index  : false,
         };
         const indices = {
+            id    : 12,
             data  : new Uint16Array(6),
             index : true,
         };
@@ -99,6 +101,8 @@ describe('listManagedGpuBuffers', () =>
         expect(snapshot?.count).toBe(2);
         expect(snapshot?.bytes).toBe(28);
         expect(snapshot?.rows.map((row) => row.usage).sort()).toEqual(['index', 'vertex static']);
+        expect(snapshot?.rows.map((row) => row.name).sort()).toEqual(['11', '12']);
+        expect(snapshot?.rows.map((row) => row.uid).sort()).toEqual([11, 12]);
     });
 
     it('returns null without a renderer', () =>

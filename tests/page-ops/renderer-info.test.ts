@@ -43,6 +43,34 @@ describe('readRendererInfo', () =>
         expect(rowValue(rows, 'type')).toBe('webgl');
     });
 
+    it('maps v7 canvas, v8 webgpu and v8 canvas renderer types', () =>
+    {
+        const v7Canvas = readRendererInfo(createWin({
+            __PIXI_RENDERER__: { type: 2, CONTEXT_UID: 1 },
+        }));
+        const v8Webgpu = readRendererInfo(createWin({
+            __PIXI_RENDERER__: { type: 2, uid: 4 },
+        }));
+        const v8Canvas = readRendererInfo(createWin({
+            __PIXI_RENDERER__: { type: 4, uid: 5 },
+        }));
+
+        expect(rowValue(v7Canvas, 'type')).toBe('canvas');
+        expect(rowValue(v8Webgpu, 'type')).toBe('webgpu');
+        expect(rowValue(v8Canvas, 'type')).toBe('canvas');
+    });
+
+    it('formats a v7 numeric background color', () =>
+    {
+        const rows = readRendererInfo(createWin({
+            __PIXI_RENDERER__: {
+                background: { color: 0xff0000, alpha: 1 },
+            },
+        }));
+
+        expect(rowValue(rows, 'background')).toBe('#ff0000');
+    });
+
     it('roundtrips a writable boolean and number', () =>
     {
         const canvas = createCanvas();

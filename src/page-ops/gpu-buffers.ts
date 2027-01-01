@@ -266,6 +266,11 @@ function usageText(buffer: Record<string, unknown>): string
     return parts.join(' ');
 }
 
+function bufferUid(buffer: Record<string, unknown>): number | undefined
+{
+    return finiteNumber(buffer.uid) ?? finiteNumber(buffer.id);
+}
+
 function rowName(buffer: Record<string, unknown>): string
 {
     const descriptor = isObject(buffer.descriptor) ? buffer.descriptor : undefined;
@@ -277,7 +282,7 @@ function rowName(buffer: Record<string, unknown>): string
         return label;
     }
 
-    const uid = finiteNumber(buffer.uid);
+    const uid = bufferUid(buffer);
 
     if (uid !== undefined)
     {
@@ -292,7 +297,7 @@ function rowFromBuffer(buffer: Record<string, unknown>): GpuBufferRow
     const memBytes = bufferSizeBytes(buffer);
 
     return {
-        uid   : finiteNumber(buffer.uid),
+        uid   : bufferUid(buffer),
         name  : rowName(buffer),
         usage : usageText(buffer),
         mem   : formatSize(memBytes),

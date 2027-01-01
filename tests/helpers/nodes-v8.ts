@@ -213,6 +213,7 @@ export function createV8Texture(options: {
     addressModeW?: string;
     maxAnisotropy?: number;
     mipLevelCount?: number;
+    autoGenerateMipmaps?: boolean;
     frame?: { x: number; y: number; width: number; height: number };
     label?: string;
     cacheIds?: Array<string>;
@@ -233,16 +234,17 @@ export function createV8Texture(options: {
             uid,
             width,
             height,
-            pixelWidth    : width,
-            pixelHeight   : height,
-            resolution    : 1,
-            format        : options.format ?? 'rgba8unorm',
-            mipLevelCount : options.mipLevelCount ?? 1,
-            maxAnisotropy : options.maxAnisotropy ?? 1,
-            addressModeU  : options.addressModeU ?? 'clamp-to-edge',
-            addressModeV  : options.addressModeV ?? 'clamp-to-edge',
-            addressModeW  : options.addressModeW ?? 'clamp-to-edge',
-            style         : {
+            pixelWidth          : width,
+            pixelHeight         : height,
+            resolution          : 1,
+            format              : options.format ?? 'rgba8unorm',
+            mipLevelCount       : options.mipLevelCount ?? 1,
+            autoGenerateMipmaps : options.autoGenerateMipmaps ?? false,
+            maxAnisotropy       : options.maxAnisotropy ?? 1,
+            addressModeU        : options.addressModeU ?? 'clamp-to-edge',
+            addressModeV        : options.addressModeV ?? 'clamp-to-edge',
+            addressModeW        : options.addressModeW ?? 'clamp-to-edge',
+            style               : {
                 minFilter     : options.minFilter ?? 'linear',
                 magFilter     : options.magFilter ?? 'linear',
                 addressModeU  : options.addressModeU ?? 'clamp-to-edge',

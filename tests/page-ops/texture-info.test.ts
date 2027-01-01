@@ -47,7 +47,7 @@ describe('textureInfo', () =>
             width            : 20,
             height           : 10,
             scaleMode        : 0,
-            wrapMode         : 1,
+            wrapMode         : 10497,
             mipmap           : 0,
             anisotropicLevel : 2,
             contextUid       : 3,
@@ -66,6 +66,36 @@ describe('textureInfo', () =>
         expect(info?.anisotropy).toBe(2);
         expect(info?.mipmapLevels).toBe(1);
         expect(info?.internalFormat).toBe('RGBA');
+    });
+
+    it('maps v7 GL wrap constants and default clamp', () =>
+    {
+        expect(textureInfo(createV7Texture({ wrapMode: 33071 }), createWin())?.wrap).toBe('CLAMP');
+        expect(textureInfo(createV7Texture({ wrapMode: 10497 }), createWin())?.wrap).toBe('REPEAT');
+        expect(textureInfo(createV7Texture({ wrapMode: 33648 }), createWin())?.wrap).toBe('MIRRORED_REPEAT');
+    });
+
+    it('counts v8 mip levels from autoGenerateMipmaps before GPU upload', () =>
+    {
+        const texture = createV8Texture({
+            width               : 32,
+            height              : 16,
+            mipLevelCount       : 1,
+            autoGenerateMipmaps : true,
+        });
+        const info = textureInfo(texture, createWin());
+
+        expect(info?.mipmapLevels).toBe(6);
+        expect(textureMemoryBytes(texture)?.mipmap).toBeGreaterThan(0);
+    });
+
+    it('skips v7 POW2 mipmaps on non-power-of-two textures', () =>
+    {
+        const texture = createV7Texture({ width: 20, height: 10, mipmap: 1 });
+        const info = textureInfo(texture, createWin());
+
+        expect(info?.mipmapLevels).toBe(1);
+        expect(textureMemoryBytes(texture)?.mipmap).toBe(0);
     });
 
     it('copies atlas frame fields when the frame is a sub-rect', () =>

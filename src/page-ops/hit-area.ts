@@ -147,10 +147,15 @@ function fromDeclaredType(raw: Record<string, unknown>, kind: HitAreaKind): Pars
     {
         const x = asFiniteNumber(raw.x) ?? 0;
         const y = asFiniteNumber(raw.y) ?? 0;
+        const v7Ellipse = raw.type === V7_ELIP;
         const halfWidth = asFiniteNumber(raw.halfWidth)
-            ?? ((asFiniteNumber(raw.width) ?? 0) / 2);
+            ?? (v7Ellipse
+                ? (asFiniteNumber(raw.width) ?? 0)
+                : ((asFiniteNumber(raw.width) ?? 0) / 2));
         const halfHeight = asFiniteNumber(raw.halfHeight)
-            ?? ((asFiniteNumber(raw.height) ?? 0) / 2);
+            ?? (v7Ellipse
+                ? (asFiniteNumber(raw.height) ?? 0)
+                : ((asFiniteNumber(raw.height) ?? 0) / 2));
 
         return { kind, raw, x, y, halfWidth, halfHeight };
     }

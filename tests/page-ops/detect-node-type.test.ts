@@ -85,7 +85,7 @@ describe('typeNameFromShape', () =>
     it('detects Graphics from v7 geometry.graphicsData', () =>
     {
         expect(detect(shape({
-            geometry: { graphicsData: [{ shape: { type: 'rectangle' } }] },
+            geometry: { graphicsData: [{ shape: { type: 1 } }] },
         }), '7.4.2')).toBe('Graphics');
     });
 
