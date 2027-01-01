@@ -308,7 +308,7 @@ export type PixiRendererHandle = {
     };
 
     background?: {
-        color?: string | { toHex?: () => string };
+        color?: string | number | { toHex?: () => string };
         alpha?: number;
         clearBeforeRender?: boolean;
     };

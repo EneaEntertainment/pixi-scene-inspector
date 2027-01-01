@@ -111,64 +111,336 @@ function matrixIsIdentity(matrix: unknown): boolean
     return a === 1 && b === 0 && c === 0 && d === 1 && tx === 0 && ty === 0;
 }
 
-function shapeFromPrimitive(shape: ShapePrimitiveLike): MaskOutlineShape | undefined
+const V7_POLY = 0;
+const V7_RECT = 1;
+const V7_CIRC = 2;
+const V7_ELIP = 3;
+const V7_RREC = 4;
+const OUTLINE_STEPS = 32;
+
+type MatrixNums = {
+    a: number;
+    b: number;
+    c: number;
+    d: number;
+    tx: number;
+    ty: number;
+};
+
+function readMatrix(matrix: unknown): MatrixNums | undefined
 {
-    const type = shape.type;
-
-    if (type === 'circle')
+    if (!matrix || typeof matrix !== 'object')
     {
-        return {
-            kind   : 'circle',
-            x      : asFiniteNumber(shape.x) ?? 0,
-            y      : asFiniteNumber(shape.y) ?? 0,
-            radius : asFiniteNumber(shape.radius) ?? 0,
-        };
+        return undefined;
     }
 
-    if (type === 'ellipse')
+    return {
+        a  : asFiniteNumber((matrix as { a?: unknown }).a) ?? 1,
+        b  : asFiniteNumber((matrix as { b?: unknown }).b) ?? 0,
+        c  : asFiniteNumber((matrix as { c?: unknown }).c) ?? 0,
+        d  : asFiniteNumber((matrix as { d?: unknown }).d) ?? 1,
+        tx : asFiniteNumber((matrix as { tx?: unknown }).tx) ?? 0,
+        ty : asFiniteNumber((matrix as { ty?: unknown }).ty) ?? 0,
+    };
+}
+
+function applyMatrixPoint(matrix: MatrixNums, x: number, y: number): { x: number; y: number }
+{
+    return {
+        x : (matrix.a * x) + (matrix.c * y) + matrix.tx,
+        y : (matrix.b * x) + (matrix.d * y) + matrix.ty,
+    };
+}
+
+function translationOnly(matrix: MatrixNums): boolean
+{
+    return matrix.a === 1 && matrix.b === 0 && matrix.c === 0 && matrix.d === 1;
+}
+
+function transformPoints(points: Array<number>, matrix: MatrixNums): Array<number>
+{
+    const next: Array<number> = [];
+
+    for (let i = 0; i < points.length; i += 2)
     {
-        return {
-            kind       : 'ellipse',
-            x          : asFiniteNumber(shape.x) ?? 0,
-            y          : asFiniteNumber(shape.y) ?? 0,
-            halfWidth  : asFiniteNumber(shape.halfWidth) ?? 0,
-            halfHeight : asFiniteNumber(shape.halfHeight) ?? 0,
-        };
+        const x = points[i];
+        const y = points[i + 1];
+
+        if (x === undefined || y === undefined)
+        {
+            break;
+        }
+
+        const mapped = applyMatrixPoint(matrix, x, y);
+
+        next.push(mapped.x, mapped.y);
     }
 
-    if (type === 'rectangle')
+    return next;
+}
+
+function ellipsePoints(x: number, y: number, halfWidth: number, halfHeight: number): Array<number>
+{
+    const points: Array<number> = [];
+
+    for (let i = 0; i < OUTLINE_STEPS; i++)
     {
-        return {
-            kind   : 'rectangle',
-            x      : asFiniteNumber(shape.x) ?? 0,
-            y      : asFiniteNumber(shape.y) ?? 0,
-            width  : asFiniteNumber(shape.width) ?? 0,
-            height : asFiniteNumber(shape.height) ?? 0,
-        };
+        const angle = (Math.PI * 2 * i) / OUTLINE_STEPS;
+
+        points.push(
+            x + (Math.cos(angle) * halfWidth),
+            y + (Math.sin(angle) * halfHeight),
+        );
     }
 
-    if (type === 'roundedRectangle')
+    return points;
+}
+
+function roundedRectPoints(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+): Array<number>
+{
+    const r = Math.max(0, Math.min(radius, Math.abs(width) / 2, Math.abs(height) / 2));
+
+    if (r <= 0)
     {
-        return {
-            kind   : 'roundedRectangle',
-            x      : asFiniteNumber(shape.x) ?? 0,
-            y      : asFiniteNumber(shape.y) ?? 0,
-            width  : asFiniteNumber(shape.width) ?? 0,
-            height : asFiniteNumber(shape.height) ?? 0,
-            radius : asFiniteNumber(shape.radius) ?? 0,
-        };
+        return [x, y, x + width, y, x + width, y + height, x, y + height];
     }
 
-    if (type === 'polygon')
-    {
-        const points = readFlatPoints(shape.points);
+    const corners: Array<{ cx: number; cy: number; start: number }> = [
+        { cx: x + width - r, cy: y + r, start: -Math.PI / 2 },
+        { cx: x + width - r, cy: y + height - r, start: 0 },
+        { cx: x + r, cy: y + height - r, start: Math.PI / 2 },
+        { cx: x + r, cy: y + r, start: Math.PI },
+    ];
+    const points: Array<number> = [];
+    const arcSteps = 8;
 
-        if (!points)
+    for (const corner of corners)
+    {
+        for (let i = 0; i <= arcSteps; i++)
+        {
+            const angle = corner.start + (((Math.PI / 2) * i) / arcSteps);
+
+            points.push(
+                corner.cx + (Math.cos(angle) * r),
+                corner.cy + (Math.sin(angle) * r),
+            );
+        }
+    }
+
+    return points;
+}
+
+function outlinePoints(shape: MaskOutlineShape): Array<number> | undefined
+{
+    if (shape.kind === 'polygon')
+    {
+        return shape.points.slice();
+    }
+
+    if (shape.kind === 'rectangle')
+    {
+        return [
+            shape.x,
+            shape.y,
+            shape.x + shape.width,
+            shape.y,
+            shape.x + shape.width,
+            shape.y + shape.height,
+            shape.x,
+            shape.y + shape.height,
+        ];
+    }
+
+    if (shape.kind === 'circle')
+    {
+        return ellipsePoints(shape.x, shape.y, shape.radius, shape.radius);
+    }
+
+    if (shape.kind === 'ellipse')
+    {
+        return ellipsePoints(shape.x, shape.y, shape.halfWidth, shape.halfHeight);
+    }
+
+    if (shape.kind === 'roundedRectangle')
+    {
+        return roundedRectPoints(shape.x, shape.y, shape.width, shape.height, shape.radius);
+    }
+
+    return undefined;
+}
+
+function transformShape(shape: MaskOutlineShape, matrix: unknown): MaskOutlineShape | undefined
+{
+    if (matrixIsIdentity(matrix))
+    {
+        return shape;
+    }
+
+    const nums = readMatrix(matrix);
+
+    if (nums === undefined)
+    {
+        return shape;
+    }
+
+    if (translationOnly(nums))
+    {
+        if (shape.kind === 'polygon')
+        {
+            return { kind: 'polygon', points: transformPoints(shape.points, nums) };
+        }
+
+        if (shape.kind === 'path')
         {
             return undefined;
         }
 
-        return { kind: 'polygon', points };
+        if (shape.kind === 'circle')
+        {
+            return {
+                kind   : 'circle',
+                x      : shape.x + nums.tx,
+                y      : shape.y + nums.ty,
+                radius : shape.radius,
+            };
+        }
+
+        if (shape.kind === 'ellipse')
+        {
+            return {
+                kind       : 'ellipse',
+                x          : shape.x + nums.tx,
+                y          : shape.y + nums.ty,
+                halfWidth  : shape.halfWidth,
+                halfHeight : shape.halfHeight,
+            };
+        }
+
+        if (shape.kind === 'rectangle')
+        {
+            return {
+                kind   : 'rectangle',
+                x      : shape.x + nums.tx,
+                y      : shape.y + nums.ty,
+                width  : shape.width,
+                height : shape.height,
+            };
+        }
+
+        return {
+            kind   : 'roundedRectangle',
+            x      : shape.x + nums.tx,
+            y      : shape.y + nums.ty,
+            width  : shape.width,
+            height : shape.height,
+            radius : shape.radius,
+        };
+    }
+
+    const points = outlinePoints(shape);
+
+    if (points === undefined)
+    {
+        return undefined;
+    }
+
+    return { kind: 'polygon', points: transformPoints(points, nums) };
+}
+
+function primitiveKind(type: unknown): MaskOutlineShape['kind'] | undefined
+{
+    if (type === 'circle' || type === V7_CIRC)
+    {
+        return 'circle';
+    }
+
+    if (type === 'ellipse' || type === V7_ELIP)
+    {
+        return 'ellipse';
+    }
+
+    if (type === 'rectangle' || type === V7_RECT)
+    {
+        return 'rectangle';
+    }
+
+    if (type === 'roundedRectangle' || type === V7_RREC)
+    {
+        return 'roundedRectangle';
+    }
+
+    if (type === 'polygon' || type === V7_POLY)
+    {
+        return 'polygon';
+    }
+
+    return undefined;
+}
+
+function shapeFromPrimitive(shape: ShapePrimitiveLike): MaskOutlineShape | undefined
+{
+    const kind = primitiveKind(shape.type);
+
+    if (kind === 'circle')
+    {
+        return {
+            kind,
+            x      : asFiniteNumber(shape.x) ?? 0,
+            y      : asFiniteNumber(shape.y) ?? 0,
+            radius : asFiniteNumber(shape.radius) ?? 0,
+        };
+    }
+
+    if (kind === 'ellipse')
+    {
+        return {
+            kind,
+            x          : asFiniteNumber(shape.x) ?? 0,
+            y          : asFiniteNumber(shape.y) ?? 0,
+            halfWidth  : asFiniteNumber(shape.halfWidth) ?? asFiniteNumber(shape.width) ?? 0,
+            halfHeight : asFiniteNumber(shape.halfHeight) ?? asFiniteNumber(shape.height) ?? 0,
+        };
+    }
+
+    if (kind === 'rectangle')
+    {
+        return {
+            kind,
+            x      : asFiniteNumber(shape.x) ?? 0,
+            y      : asFiniteNumber(shape.y) ?? 0,
+            width  : asFiniteNumber(shape.width) ?? 0,
+            height : asFiniteNumber(shape.height) ?? 0,
+        };
+    }
+
+    if (kind === 'roundedRectangle')
+    {
+        return {
+            kind,
+            x      : asFiniteNumber(shape.x) ?? 0,
+            y      : asFiniteNumber(shape.y) ?? 0,
+            width  : asFiniteNumber(shape.width) ?? 0,
+            height : asFiniteNumber(shape.height) ?? 0,
+            radius : asFiniteNumber(shape.radius) ?? 0,
+        };
+    }
+
+    if (kind === 'polygon')
+    {
+        const points = readFlatPoints(shape.points);
+
+        if (points === undefined)
+        {
+            return undefined;
+        }
+
+        return { kind, points };
     }
 
     return undefined;
@@ -613,9 +885,16 @@ function shapesFromV7Graphics(node: PixiNode): Array<MaskOutlineShape>
 
         const parsed = shapeFromPrimitive(shape as ShapePrimitiveLike);
 
-        if (parsed)
+        if (parsed === undefined)
         {
-            shapes.push(parsed);
+            continue;
+        }
+
+        const transformed = transformShape(parsed, (entry as { matrix?: unknown }).matrix);
+
+        if (transformed !== undefined)
+        {
+            shapes.push(transformed);
         }
     }
 

@@ -69,9 +69,9 @@ function rendererView(renderer: PixiRendererHandle): PixiRendererViewHandle | un
 
 function rendererType(renderer: PixiRendererHandle): string | undefined
 {
-    if (renderer.type === 2)
+    if (renderer.type === 4)
     {
-        return 'webgpu';
+        return 'canvas';
     }
 
     const webGLVersion = finiteNumber(renderer.gl?.webGLVersion)
@@ -90,6 +90,21 @@ function rendererType(renderer: PixiRendererHandle): string | undefined
     if (renderer.type === 1)
     {
         return 'webgl';
+    }
+
+    if (renderer.type === 2)
+    {
+        if (renderer.uid !== undefined)
+        {
+            return 'webgpu';
+        }
+
+        if (renderer.CONTEXT_UID !== undefined)
+        {
+            return 'canvas';
+        }
+
+        return 'webgpu';
     }
 
     return undefined;
@@ -144,6 +159,13 @@ function antialiasValue(renderer: PixiRendererHandle): string | undefined
     return boolText(renderer.options?.antialias);
 }
 
+function hexFromNumber(value: number): string
+{
+    const hex = (value >>> 0).toString(16).padStart(6, '0');
+
+    return `#${hex.slice(-6)}`;
+}
+
 function backgroundValue(renderer: PixiRendererHandle): string | undefined
 {
     const color = renderer.background?.color;
@@ -153,7 +175,12 @@ function backgroundValue(renderer: PixiRendererHandle): string | undefined
         return nonEmptyString(color);
     }
 
-    if (color !== undefined && typeof color.toHex === 'function')
+    if (typeof color === 'number' && Number.isFinite(color))
+    {
+        return hexFromNumber(color);
+    }
+
+    if (color !== undefined && typeof color === 'object' && typeof color.toHex === 'function')
     {
         return nonEmptyString(color.toHex());
     }

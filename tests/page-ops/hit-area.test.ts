@@ -16,8 +16,15 @@ describe('readHitArea', () =>
         expect(readHitArea(createV7Node({ hitArea: v7HitArea(2, { x: 0, y: 0, radius: 5 }) }))?.kind)
             .toBe('circle');
         expect(readHitArea(
-            createV7Node({ hitArea: v7HitArea(3, { x: 0, y: 0, halfWidth: 4, halfHeight: 2 }) }),
-        )?.kind).toBe('ellipse');
+            createV7Node({ hitArea: v7HitArea(3, { x: 0, y: 0, width: 4, height: 2 }) }),
+        )).toEqual({
+            kind       : 'ellipse',
+            raw        : { type: 3, x: 0, y: 0, width: 4, height: 2 },
+            x          : 0,
+            y          : 0,
+            halfWidth  : 4,
+            halfHeight : 2,
+        });
         expect(readHitArea(
             createV7Node({ hitArea: v7HitArea(4, { x: 0, y: 0, width: 8, height: 6, radius: 2 }) }),
         )?.kind).toBe('roundedRectangle');

@@ -497,25 +497,51 @@ function v8MipLevelCount(texture: PixiTexture, width: number, height: number): n
 {
     const source = texture.source;
     const counted = finiteNumber(source?.mipLevelCount);
+    const generated = source?.autoGenerateMipmaps === true
+        ? mipLevelsFromSize(width, height)
+        : 1;
+
+    if (counted !== undefined && counted > 1)
+    {
+        return counted;
+    }
+
+    if (generated > 1)
+    {
+        return generated;
+    }
 
     if (counted !== undefined && counted > 0)
     {
         return counted;
     }
 
-    if (source?.autoGenerateMipmaps === true)
-    {
-        return mipLevelsFromSize(width, height);
-    }
-
     return 1;
 }
 
-function v7MipmapOff(texture: PixiTexture): boolean
+function isPowerOfTwo(value: number): boolean
+{
+    return value > 0 && (value & (value - 1)) === 0;
+}
+
+function v7MipmapOff(texture: PixiTexture, width: number, height: number): boolean
 {
     const mipmap = textureBaseTexture(texture)?.mipmap;
 
-    return mipmap === 0 || mipmap === 'OFF' || mipmap === 'off';
+    if (mipmap === 0 || mipmap === 'OFF' || mipmap === 'off')
+    {
+        return true;
+    }
+
+    if (
+        (mipmap === 1 || mipmap === 'POW2' || mipmap === 'pow2')
+        && (isPowerOfTwo(width) === false || isPowerOfTwo(height) === false)
+    )
+    {
+        return true;
+    }
+
+    return false;
 }
 
 function v7MipLevelCount(texture: PixiTexture, width: number, height: number): number
@@ -527,7 +553,7 @@ function v7MipLevelCount(texture: PixiTexture, width: number, height: number): n
         return levels;
     }
 
-    if (v7MipmapOff(texture))
+    if (v7MipmapOff(texture, width, height))
     {
         return 1;
     }
@@ -590,7 +616,7 @@ function v7Mem(texture: PixiTexture, width: number, height: number): TextureMem
     }
 
     const bytes = v7BytesPerPixel(texture);
-    const mipmap = v7MipmapOff(texture) ? 0 : mipChainBytes(width, height, bytes);
+    const mipmap = v7MipmapOff(texture, width, height) ? 0 : mipChainBytes(width, height, bytes);
 
     return {
         base: width * height * bytes,
@@ -637,17 +663,17 @@ function v7FilterName(value: unknown): string | undefined
 
 function v7WrapName(value: unknown): string | undefined
 {
-    if (value === 0 || value === 'clamp' || value === 'CLAMP')
+    if (value === 33071 || value === 'clamp' || value === 'CLAMP')
     {
         return 'CLAMP';
     }
 
-    if (value === 1 || value === 'repeat' || value === 'REPEAT')
+    if (value === 10497 || value === 'repeat' || value === 'REPEAT')
     {
         return 'REPEAT';
     }
 
-    if (value === 2 || value === 'mirrored-repeat' || value === 'MIRRORED_REPEAT')
+    if (value === 33648 || value === 'mirrored-repeat' || value === 'MIRRORED_REPEAT')
     {
         return 'MIRRORED_REPEAT';
     }
